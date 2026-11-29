@@ -21,16 +21,34 @@
     const MAX_ZOOM = 2.8;
     const DEFAULT_ZOOM = 1.25;
 
-    // Road colors adapted from IsoCity trafficSystem.ts
+    // Road colors (Clean daytime asphalt, concrete sidewalks, crisp markings)
     const ROAD_COLORS = {
-        ASPHALT: "#4a4a4a",
-        ASPHALT_DARK: "#3a3a3a",
-        ASPHALT_LIGHT: "#5a5a5a",
-        LANE_MARKING: "#ffffff",
+        ASPHALT: "#475569",
+        ASPHALT_DARK: "#334155",
+        ASPHALT_LIGHT: "#64748b",
+        LANE_MARKING: "rgba(248, 250, 252, 0.82)",
         CENTER_LINE: "#fbbf24",
-        SIDEWALK: "#9ca3af",
-        CURB: "#6b7280"
+        SIDEWALK: "#d6dee8",
+        SIDEWALK_HIGHLIGHT: "#eef2f6",
+        CURB_LIGHT: "#94a3b8",
+        CURB_DARK: "#64748b"
     };
+
+    // Lush daytime grass palette
+    const GRASS_SHADES = [
+        "#63ad4b",
+        "#5da646",
+        "#68b250",
+        "#59a043",
+        "#60a948"
+    ];
+
+    // Fast deterministic per-tile hash in [0, 1)
+    function tileHash(x, y) {
+        let h = (x * 374761393 + y * 668265263) ^ 0x5bf03635;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+    }
 
     // ========================================================================
     // 2. COORDINATE TRANSFORMATIONS (from IsoCity utils.ts)
@@ -47,6 +65,43 @@
         const gridX = (adjustedX / (TILE_WIDTH / 2) + adjustedY / (TILE_HEIGHT / 2)) / 2;
         const gridY = (adjustedY / (TILE_HEIGHT / 2) - adjustedX / (TILE_WIDTH / 2)) / 2;
         return { gridX: Math.round(gridX), gridY: Math.round(gridY) };
+    }
+
+    // Map local tile UV coordinates (u, v in [0, 1]) to isometric screen coordinates
+    function tileUV(screenX, screenY, u, v, offsetY = 0) {
+        return {
+            x: screenX + TILE_WIDTH * 0.5 + (u - v) * (TILE_WIDTH * 0.5),
+            y: screenY + offsetY + (u + v) * (TILE_HEIGHT * 0.5)
+        };
+    }
+
+    // Fill a parallelogram in local tile UV space [u0, u1] x [v0, v1]
+    function fillTileRect(ctx, screenX, screenY, u0, v0, u1, v1, fillStyle, offsetY = 0) {
+        const p0 = tileUV(screenX, screenY, u0, v0, offsetY);
+        const p1 = tileUV(screenX, screenY, u1, v0, offsetY);
+        const p2 = tileUV(screenX, screenY, u1, v1, offsetY);
+        const p3 = tileUV(screenX, screenY, u0, v1, offsetY);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y);
+        ctx.closePath();
+        if (fillStyle) ctx.fillStyle = fillStyle;
+        ctx.fill();
+    }
+
+    // Trace an isometric diamond path for a tile with optional inset in px
+    function traceTileDiamond(ctx, screenX, screenY, inset = 0) {
+        const w = TILE_WIDTH;
+        const h = TILE_HEIGHT;
+        const insetY = inset * HEIGHT_RATIO;
+        ctx.beginPath();
+        ctx.moveTo(screenX + w / 2, screenY + insetY);
+        ctx.lineTo(screenX + w - inset, screenY + h / 2);
+        ctx.lineTo(screenX + w / 2, screenY + h - insetY);
+        ctx.lineTo(screenX + inset, screenY + h / 2);
+        ctx.closePath();
     }
 
     // ========================================================================
@@ -269,6 +324,10 @@
 
         hasRoad(x, y) {
             return this.isValidTile(x, y) && this.grid[y][x].type === "road";
+        },
+
+        hasWater(x, y) {
+            return this.isValidTile(x, y) && this.grid[y][x].type === "water";
         },
 
         // --------------------------------------------------------------------
@@ -837,26 +896,43 @@
             // Scale by DPR
             ctx.scale(this.dpr, this.dpr);
 
-            // Bright daytime gradient background
+            // Bright airy daytime sky gradient
             const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-            bgGrad.addColorStop(0, "#cbe8fa");
-            bgGrad.addColorStop(0.45, "#e3f2fd");
-            bgGrad.addColorStop(1, "#f0f9ff");
+            bgGrad.addColorStop(0, "#8cc9f0");
+            bgGrad.addColorStop(0.35, "#bfe3fa");
+            bgGrad.addColorStop(0.72, "#e4f3fd");
+            bgGrad.addColorStop(1, "#f6fbff");
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, width, height);
+
+            // Subtle lightweight atmospheric cloud bands (no blur filters)
+            ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
+            ctx.beginPath();
+            ctx.ellipse(width * 0.18, height * 0.16, 130, 26, 0, 0, Math.PI * 2);
+            ctx.ellipse(width * 0.25, height * 0.145, 75, 20, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "rgba(255, 255, 255, 0.26)";
+            ctx.beginPath();
+            ctx.ellipse(width * 0.78, height * 0.22, 150, 28, 0, 0, Math.PI * 2);
+            ctx.ellipse(width * 0.84, height * 0.205, 85, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
 
             // Apply camera transform
             ctx.save();
             ctx.translate(this.camera.x, this.camera.y);
             ctx.scale(this.camera.zoom, this.camera.zoom);
 
-            // 1. Draw 3D Island Base Skirt (Tactile cliff drop)
+            // 0. Soft Drop Shadow beneath floating island
+            this.drawIslandShadow(ctx);
+
+            // 1. Draw Layered 3D Island Base Skirt
             this.drawIslandCliffs(ctx);
 
-            // 2. Draw Base Diamond Terrain Tiles
+            // 2. Draw Base Diamond Terrain Tiles, Grass & Pond
             this.drawTerrainTiles(ctx);
 
-            // 3. Draw Roads (Autotiled with sidewalks and markings)
+            // 3. Draw Seamless Roads (Sidewalks, Curbs & Markings)
             this.drawRoads(ctx);
 
             // 4. Draw Depth-Sorted Objects & Buildings
@@ -869,117 +945,328 @@
         },
 
         // --------------------------------------------------------------------
-        // 3D Island Cliff Skirt
+        // Soft Floating Island Drop Shadow
+        // --------------------------------------------------------------------
+        drawIslandShadow(ctx) {
+            const top = gridToScreen(0, 0);
+            const right = gridToScreen(this.gridSize - 1, 0);
+            const bottom = gridToScreen(this.gridSize - 1, this.gridSize - 1);
+            const left = gridToScreen(0, this.gridSize - 1);
+
+            const pTop = { x: top.screenX + TILE_WIDTH / 2, y: top.screenY };
+            const pRight = { x: right.screenX + TILE_WIDTH, y: right.screenY + TILE_HEIGHT / 2 };
+            const pBottom = { x: bottom.screenX + TILE_WIDTH / 2, y: bottom.screenY + TILE_HEIGHT };
+            const pLeft = { x: left.screenX, y: left.screenY + TILE_HEIGHT / 2 };
+
+            const layers = [
+                { ox: 8, oy: 44, pad: 10, color: "rgba(15, 23, 42, 0.07)" },
+                { ox: 5, oy: 36, pad: 2, color: "rgba(15, 23, 42, 0.11)" }
+            ];
+
+            layers.forEach(l => {
+                ctx.fillStyle = l.color;
+                ctx.beginPath();
+                ctx.moveTo(pTop.x + l.ox, pTop.y + l.oy - l.pad * 0.6);
+                ctx.lineTo(pRight.x + l.ox + l.pad, pRight.y + l.oy);
+                ctx.lineTo(pBottom.x + l.ox, pBottom.y + l.oy + l.pad * 0.6);
+                ctx.lineTo(pLeft.x + l.ox - l.pad, pLeft.y + l.oy);
+                ctx.closePath();
+                ctx.fill();
+            });
+        },
+
+        // --------------------------------------------------------------------
+        // 3D Island Layered Cutaway Base Skirt
         // --------------------------------------------------------------------
         drawIslandCliffs(ctx) {
-            const cliffDepth = 22;
-            const cliffColorLeft = "#524332";
-            const cliffColorRight = "#413425";
-            const cliffBorder = "#302619";
+            const grassLip = 5;
+            const topsoilDepth = 7;
+            const totalDepth = 26;
 
-            // Bottom-right edge (x = gridSize - 1, y = 0 to gridSize - 1)
+            // Bottom-right edge (x = gridSize - 1, y = 0 to gridSize - 1) — Shaded side
             for (let y = 0; y < this.gridSize; y++) {
                 const x = this.gridSize - 1;
                 const { screenX, screenY } = gridToScreen(x, y);
                 const pRight = { x: screenX + TILE_WIDTH, y: screenY + TILE_HEIGHT / 2 };
                 const pBottom = { x: screenX + TILE_WIDTH / 2, y: screenY + TILE_HEIGHT };
+                const shade = tileHash(x, y) > 0.5 ? "#5f4128" : "#68472c";
 
-                ctx.fillStyle = cliffColorRight;
+                // 1. Overhanging grass lip
+                ctx.fillStyle = "#488b37";
                 ctx.beginPath();
                 ctx.moveTo(pBottom.x, pBottom.y);
                 ctx.lineTo(pRight.x, pRight.y);
-                ctx.lineTo(pRight.x, pRight.y + cliffDepth);
-                ctx.lineTo(pBottom.x, pBottom.y + cliffDepth);
+                ctx.lineTo(pRight.x, pRight.y + grassLip);
+                ctx.lineTo(pBottom.x, pBottom.y + grassLip);
                 ctx.closePath();
                 ctx.fill();
 
-                ctx.strokeStyle = cliffBorder;
-                ctx.lineWidth = 0.5;
+                // 2. Upper topsoil band
+                ctx.fillStyle = "#7c5735";
+                ctx.beginPath();
+                ctx.moveTo(pBottom.x, pBottom.y + grassLip);
+                ctx.lineTo(pRight.x, pRight.y + grassLip);
+                ctx.lineTo(pRight.x, pRight.y + grassLip + topsoilDepth);
+                ctx.lineTo(pBottom.x, pBottom.y + grassLip + topsoilDepth);
+                ctx.closePath();
+                ctx.fill();
+
+                // 3. Lower subsoil / earth layer
+                ctx.fillStyle = shade;
+                ctx.beginPath();
+                ctx.moveTo(pBottom.x, pBottom.y + grassLip + topsoilDepth);
+                ctx.lineTo(pRight.x, pRight.y + grassLip + topsoilDepth);
+                ctx.lineTo(pRight.x, pRight.y + totalDepth);
+                ctx.lineTo(pBottom.x, pBottom.y + totalDepth);
+                ctx.closePath();
+                ctx.fill();
+
+                // Clean subtle bottom border
+                ctx.strokeStyle = "rgba(42, 26, 14, 0.38)";
+                ctx.lineWidth = 0.7;
+                ctx.beginPath();
+                ctx.moveTo(pBottom.x, pBottom.y + totalDepth);
+                ctx.lineTo(pRight.x, pRight.y + totalDepth);
                 ctx.stroke();
             }
 
-            // Bottom-left edge (y = gridSize - 1, x = 0 to gridSize - 1)
+            // Bottom-left edge (y = gridSize - 1, x = 0 to gridSize - 1) — Sunlit side
             for (let x = 0; x < this.gridSize; x++) {
                 const y = this.gridSize - 1;
                 const { screenX, screenY } = gridToScreen(x, y);
                 const pLeft = { x: screenX, y: screenY + TILE_HEIGHT / 2 };
                 const pBottom = { x: screenX + TILE_WIDTH / 2, y: screenY + TILE_HEIGHT };
+                const shade = tileHash(x, y) > 0.5 ? "#87603e" : "#8f6743";
 
-                ctx.fillStyle = cliffColorLeft;
+                // 1. Overhanging grass lip (sunlit)
+                ctx.fillStyle = "#66b04d";
                 ctx.beginPath();
                 ctx.moveTo(pLeft.x, pLeft.y);
                 ctx.lineTo(pBottom.x, pBottom.y);
-                ctx.lineTo(pBottom.x, pBottom.y + cliffDepth);
-                ctx.lineTo(pLeft.x, pLeft.y + cliffDepth);
+                ctx.lineTo(pBottom.x, pBottom.y + grassLip);
+                ctx.lineTo(pLeft.x, pLeft.y + grassLip);
                 ctx.closePath();
                 ctx.fill();
 
-                ctx.strokeStyle = cliffBorder;
-                ctx.lineWidth = 0.5;
+                // 2. Upper topsoil band (sunlit)
+                ctx.fillStyle = "#a5794e";
+                ctx.beginPath();
+                ctx.moveTo(pLeft.x, pLeft.y + grassLip);
+                ctx.lineTo(pBottom.x, pBottom.y + grassLip);
+                ctx.lineTo(pBottom.x, pBottom.y + grassLip + topsoilDepth);
+                ctx.lineTo(pLeft.x, pLeft.y + grassLip + topsoilDepth);
+                ctx.closePath();
+                ctx.fill();
+
+                // 3. Lower subsoil / earth layer (sunlit)
+                ctx.fillStyle = shade;
+                ctx.beginPath();
+                ctx.moveTo(pLeft.x, pLeft.y + grassLip + topsoilDepth);
+                ctx.lineTo(pBottom.x, pBottom.y + grassLip + topsoilDepth);
+                ctx.lineTo(pBottom.x, pBottom.y + totalDepth);
+                ctx.lineTo(pLeft.x, pLeft.y + totalDepth);
+                ctx.closePath();
+                ctx.fill();
+
+                // Subtle sunlit highlight line under grass lip
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+                ctx.lineWidth = 0.6;
+                ctx.beginPath();
+                ctx.moveTo(pLeft.x, pLeft.y + grassLip);
+                ctx.lineTo(pBottom.x, pBottom.y + grassLip);
+                ctx.stroke();
+
+                // Clean subtle bottom border
+                ctx.strokeStyle = "rgba(42, 26, 14, 0.35)";
+                ctx.lineWidth = 0.7;
+                ctx.beginPath();
+                ctx.moveTo(pLeft.x, pLeft.y + totalDepth);
+                ctx.lineTo(pBottom.x, pBottom.y + totalDepth);
                 ctx.stroke();
             }
         },
 
         // --------------------------------------------------------------------
-        // Base Diamond Terrain
+        // Base Diamond Terrain, Grass Variation & Natural Pond
         // --------------------------------------------------------------------
         drawTerrainTiles(ctx) {
+            const isPlacementMode = this.selectedTool === "residential" || this.selectedTool === "road";
+
             for (let y = 0; y < this.gridSize; y++) {
                 for (let x = 0; x < this.gridSize; x++) {
                     const tile = this.grid[y][x];
                     const { screenX, screenY } = gridToScreen(x, y);
 
-                    // Colors for bright daytime
-                    let fillColor = "#5ea349";
-                    let strokeColor = "#498236";
-
-                    // Subtle checkerboard pattern for rich visual depth
-                    if ((x + y) % 2 === 1) {
-                        fillColor = "#589c43";
-                    }
-
                     if (tile.type === "water") {
-                        fillColor = "#0284c7";
-                        strokeColor = "#0369a1";
-                    } else if (tile.type === "road") {
-                        fillColor = "#4a4a4a";
-                        strokeColor = "#383838";
-                    } else if (tile.type === "residential" || tile.building) {
-                        fillColor = "#8894a4"; // concrete/foundation base
-                        strokeColor = "#64748b";
+                        this.drawWaterTile(ctx, screenX, screenY, x, y);
+                        continue;
                     }
 
-                    // Draw isometric diamond
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + TILE_WIDTH / 2, screenY);
-                    ctx.lineTo(screenX + TILE_WIDTH, screenY + TILE_HEIGHT / 2);
-                    ctx.lineTo(screenX + TILE_WIDTH / 2, screenY + TILE_HEIGHT);
-                    ctx.lineTo(screenX, screenY + TILE_HEIGHT / 2);
-                    ctx.closePath();
+                    // Deterministic organic grass variation
+                    const hash = tileHash(x, y);
+                    const grassFill = GRASS_SHADES[Math.floor(hash * GRASS_SHADES.length)];
 
-                    ctx.fillStyle = fillColor;
+                    traceTileDiamond(ctx, screenX, screenY);
+                    ctx.fillStyle = grassFill;
                     ctx.fill();
 
-                    ctx.strokeStyle = strokeColor;
+                    // Micro-overlap stroke in grass color to avoid subpixel seams
+                    ctx.strokeStyle = grassFill;
                     ctx.lineWidth = 0.5;
                     ctx.stroke();
 
-                    // Water shimmer accent
-                    if (tile.type === "water") {
-                        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+                    // Subtle organic grass flecks on open meadow tiles
+                    if (tile.type === "grass" && hash > 0.68) {
+                        const p1 = tileUV(screenX, screenY, 0.32 + hash * 0.25, 0.35 + (hash * 0.3) % 0.28);
+                        const p2 = tileUV(screenX, screenY, 0.58 - (hash * 0.2), 0.62 - (hash * 0.15));
+                        ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+                        ctx.lineWidth = 0.9;
                         ctx.beginPath();
-                        ctx.moveTo(screenX + TILE_WIDTH * 0.4, screenY + TILE_HEIGHT * 0.35);
-                        ctx.lineTo(screenX + TILE_WIDTH * 0.6, screenY + TILE_HEIGHT * 0.35);
-                        ctx.lineTo(screenX + TILE_WIDTH * 0.5, screenY + TILE_HEIGHT * 0.55);
-                        ctx.closePath();
-                        ctx.fill();
+                        ctx.moveTo(p1.x, p1.y);
+                        ctx.lineTo(p1.x - 1.5, p1.y - 2.5);
+                        ctx.moveTo(p2.x, p2.y);
+                        ctx.lineTo(p2.x + 1.5, p2.y - 2.2);
+                        ctx.stroke();
+                    }
+
+                    // Soft lawn-blended pad under houses instead of harsh grey square
+                    if (tile.type === "residential" || tile.building) {
+                        fillTileRect(ctx, screenX, screenY, 0.16, 0.16, 0.84, 0.84, "rgba(235, 241, 232, 0.38)");
+                        fillTileRect(ctx, screenX, screenY, 0.21, 0.21, 0.79, 0.79, "rgba(226, 232, 240, 0.42)");
+                    }
+
+                    // Grid lines: barely perceptible in Inspect mode, crisp in Placement mode
+                    if (tile.type !== "road") {
+                        traceTileDiamond(ctx, screenX, screenY);
+                        if (isPlacementMode) {
+                            ctx.strokeStyle = "rgba(255, 255, 255, 0.36)";
+                            ctx.lineWidth = 0.85;
+                        } else {
+                            ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+                            ctx.lineWidth = 0.45;
+                        }
+                        ctx.stroke();
                     }
                 }
             }
         },
 
+        // Natural layered pond tile with grassy bank/shoreline & shimmer lines
+        drawWaterTile(ctx, screenX, screenY, x, y) {
+            const wN = this.hasWater(x - 1, y);
+            const wE = this.hasWater(x, y - 1);
+            const wS = this.hasWater(x + 1, y);
+            const wW = this.hasWater(x, y + 1);
+
+            const hash = tileHash(x, y);
+            const grassFill = GRASS_SHADES[Math.floor(hash * GRASS_SHADES.length)];
+
+            // 1. Grass perimeter base so banks sit cleanly inside tile
+            traceTileDiamond(ctx, screenX, screenY);
+            ctx.fillStyle = grassFill;
+            ctx.fill();
+            ctx.strokeStyle = grassFill;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+
+            const bank = 0.10;
+            const u0 = wN ? 0 : bank;
+            const v0 = wE ? 0 : bank;
+            const u1 = wS ? 1 : 1 - bank;
+            const v1 = wW ? 1 : 1 - bank;
+            const waterDrop = 2.2;
+
+            // 2. Soft earthen shoreline rim around non-water edges
+            const rim = 0.035;
+            fillTileRect(
+                ctx,
+                screenX,
+                screenY,
+                wN ? 0 : bank - rim,
+                wE ? 0 : bank - rim,
+                wS ? 1 : 1 - bank + rim,
+                wW ? 1 : 1 - bank + rim,
+                "rgba(122, 102, 68, 0.65)"
+            );
+
+            // 3. Recessed bank walls visible along top-left pond shores
+            if (!wN) {
+                const a = tileUV(screenX, screenY, u0, v0);
+                const b = tileUV(screenX, screenY, u0, v1);
+                ctx.fillStyle = "#6c5838";
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.lineTo(b.x, b.y + waterDrop);
+                ctx.lineTo(a.x, a.y + waterDrop);
+                ctx.closePath();
+                ctx.fill();
+            }
+            if (!wE) {
+                const a = tileUV(screenX, screenY, u0, v0);
+                const b = tileUV(screenX, screenY, u1, v0);
+                ctx.fillStyle = "#866e49";
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.lineTo(b.x, b.y + waterDrop);
+                ctx.lineTo(a.x, a.y + waterDrop);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // 4. Layered turquoise-to-deep-blue water surface (recessed)
+            const grad = ctx.createLinearGradient(
+                screenX + TILE_WIDTH * 0.25,
+                screenY + waterDrop,
+                screenX + TILE_WIDTH * 0.78,
+                screenY + TILE_HEIGHT + waterDrop
+            );
+            grad.addColorStop(0, "#22d3ee");
+            grad.addColorStop(0.42, "#0ea5e9");
+            grad.addColorStop(1, "#0369a1");
+
+            fillTileRect(ctx, screenX, screenY, u0, v0, u1, v1, grad, waterDrop);
+
+            // Deeper interior tint where surrounded by water
+            if (wN || wE || wS || wW) {
+                const du0 = wN ? 0.04 : 0.22;
+                const dv0 = wE ? 0.04 : 0.22;
+                const du1 = wS ? 0.96 : 0.78;
+                const dv1 = wW ? 0.96 : 0.78;
+                fillTileRect(ctx, screenX, screenY, du0, dv0, du1, dv1, "rgba(3, 105, 161, 0.22)", waterDrop);
+            }
+
+            // Seal shared water edges cleanly without dark grid lines
+            ctx.strokeStyle = "#0ea5e9";
+            ctx.lineWidth = 0.7;
+            if (wN) {
+                const a = tileUV(screenX, screenY, 0, v0, waterDrop);
+                const b = tileUV(screenX, screenY, 0, v1, waterDrop);
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            }
+            if (wE) {
+                const a = tileUV(screenX, screenY, u0, 0, waterDrop);
+                const b = tileUV(screenX, screenY, u1, 0, waterDrop);
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            }
+
+            // 5. Gentle light water-shimmer lines
+            const s1 = tileUV(screenX, screenY, 0.35 + hash * 0.14, 0.36 + hash * 0.12, waterDrop);
+            const s2 = tileUV(screenX, screenY, 0.56 - hash * 0.10, 0.64 - hash * 0.08, waterDrop);
+            ctx.strokeStyle = "rgba(224, 242, 254, 0.55)";
+            ctx.lineWidth = 1.1;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(s1.x - 5, s1.y);
+            ctx.lineTo(s1.x + 4, s1.y);
+            ctx.moveTo(s2.x - 3.5, s2.y);
+            ctx.lineTo(s2.x + 3.5, s2.y);
+            ctx.stroke();
+        },
+
         // --------------------------------------------------------------------
-        // Road Rendering & Autotiling (from IsoCity roadDrawing.ts)
+        // Seamless Road Rendering, Uniform Outer Curbs & Markings
         // --------------------------------------------------------------------
         drawRoads(ctx) {
             for (let y = 0; y < this.gridSize; y++) {
@@ -993,160 +1280,141 @@
         },
 
         drawRoadTile(ctx, x, y, gridX, gridY) {
-            const w = TILE_WIDTH;
-            const h = TILE_HEIGHT;
-            const cx = x + w / 2;
-            const cy = y + h / 2;
+            const north = this.hasRoad(gridX - 1, gridY); // u = 0 edge
+            const east = this.hasRoad(gridX, gridY - 1);  // v = 0 edge
+            const south = this.hasRoad(gridX + 1, gridY); // u = 1 edge
+            const west = this.hasRoad(gridX, gridY + 1);  // v = 1 edge
 
-            // Check adjacency (IsoCity coordinate scheme)
-            const north = this.hasRoad(gridX - 1, gridY);  // top-left edge
-            const east = this.hasRoad(gridX, gridY - 1);   // top-right edge
-            const south = this.hasRoad(gridX + 1, gridY);  // bottom-right edge
-            const west = this.hasRoad(gridX, gridY + 1);   // bottom-left edge
+            const nw = this.hasRoad(gridX - 1, gridY - 1);
+            const ne = this.hasRoad(gridX + 1, gridY - 1);
+            const se = this.hasRoad(gridX + 1, gridY + 1);
+            const sw = this.hasRoad(gridX - 1, gridY + 1);
 
-            const laneWidth = w * 0.30;
-            const halfLane = laneWidth / 2;
-            const sidewalkW = w * 0.08;
+            const m = 0.16; // Uniform sidewalk margin in local tile UV space
+            const eps = 0.012; // Tiny internal overlap to prevent anti-aliasing seams
 
-            // Corner coordinates
-            const topC = { x: cx, y };
-            const rightC = { x: x + w, y: cy };
-            const bottomC = { x: cx, y: y + h };
-            const leftC = { x, y: cy };
+            // 1. Uniform Sidewalk Base across the full tile
+            fillTileRect(ctx, x, y, 0, 0, 1, 1, ROAD_COLORS.SIDEWALK);
 
-            // Edge midpoints
-            const northMid = { x: x + w * 0.25, y: y + h * 0.25 };
-            const eastMid = { x: x + w * 0.75, y: y + h * 0.25 };
-            const southMid = { x: x + w * 0.75, y: y + h * 0.75 };
-            const westMid = { x: x + w * 0.25, y: y + h * 0.75 };
-
-            // 1. Draw Sidewalks around edges where there is no connecting road
-            ctx.fillStyle = ROAD_COLORS.SIDEWALK;
-            if (!north) {
-                ctx.beginPath();
-                ctx.moveTo(leftC.x, leftC.y);
-                ctx.lineTo(topC.x, topC.y);
-                ctx.lineTo(topC.x - sidewalkW, topC.y + sidewalkW * 0.5);
-                ctx.lineTo(leftC.x + sidewalkW, leftC.y + sidewalkW * 0.5);
-                ctx.closePath();
-                ctx.fill();
-            }
-            if (!east) {
-                ctx.beginPath();
-                ctx.moveTo(topC.x, topC.y);
-                ctx.lineTo(rightC.x, rightC.y);
-                ctx.lineTo(rightC.x - sidewalkW, rightC.y + sidewalkW * 0.5);
-                ctx.lineTo(topC.x + sidewalkW, topC.y + sidewalkW * 0.5);
-                ctx.closePath();
-                ctx.fill();
-            }
-            if (!south) {
-                ctx.beginPath();
-                ctx.moveTo(rightC.x, rightC.y);
-                ctx.lineTo(bottomC.x, bottomC.y);
-                ctx.lineTo(bottomC.x + sidewalkW, bottomC.y - sidewalkW * 0.5);
-                ctx.lineTo(rightC.x - sidewalkW, rightC.y - sidewalkW * 0.5);
-                ctx.closePath();
-                ctx.fill();
-            }
-            if (!west) {
-                ctx.beginPath();
-                ctx.moveTo(bottomC.x, bottomC.y);
-                ctx.lineTo(leftC.x, leftC.y);
-                ctx.lineTo(leftC.x + sidewalkW, leftC.y - sidewalkW * 0.5);
-                ctx.lineTo(bottomC.x - sidewalkW, bottomC.y - sidewalkW * 0.5);
-                ctx.closePath();
-                ctx.fill();
-            }
-
-            // 2. Draw Asphalt Surface
-            ctx.fillStyle = ROAD_COLORS.ASPHALT;
-
-            // Center crossing diamond
-            ctx.beginPath();
-            ctx.moveTo(cx, cy - halfLane);
-            ctx.lineTo(cx + halfLane, cy);
-            ctx.lineTo(cx, cy + halfLane);
-            ctx.lineTo(cx - halfLane, cy);
-            ctx.closePath();
-            ctx.fill();
-
-            // Connecting corridors to adjacent roads
+            // Seal shared sidewalk boundaries cleanly
+            ctx.strokeStyle = ROAD_COLORS.SIDEWALK;
+            ctx.lineWidth = 0.7;
             if (north) {
-                ctx.beginPath();
-                ctx.moveTo(cx - halfLane, cy);
-                ctx.lineTo(northMid.x - halfLane * 0.6, northMid.y + halfLane * 0.3);
-                ctx.lineTo(northMid.x + halfLane * 0.6, northMid.y - halfLane * 0.3);
-                ctx.lineTo(cx, cy - halfLane);
-                ctx.closePath();
-                ctx.fill();
+                const a = tileUV(x, y, 0, 0);
+                const b = tileUV(x, y, 0, 1);
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
             }
             if (east) {
-                ctx.beginPath();
-                ctx.moveTo(cx, cy - halfLane);
-                ctx.lineTo(eastMid.x - halfLane * 0.6, eastMid.y - halfLane * 0.3);
-                ctx.lineTo(eastMid.x + halfLane * 0.6, eastMid.y + halfLane * 0.3);
-                ctx.lineTo(cx + halfLane, cy);
-                ctx.closePath();
-                ctx.fill();
-            }
-            if (south) {
-                ctx.beginPath();
-                ctx.moveTo(cx + halfLane, cy);
-                ctx.lineTo(southMid.x + halfLane * 0.6, southMid.y - halfLane * 0.3);
-                ctx.lineTo(southMid.x - halfLane * 0.6, southMid.y + halfLane * 0.3);
-                ctx.lineTo(cx, cy + halfLane);
-                ctx.closePath();
-                ctx.fill();
-            }
-            if (west) {
-                ctx.beginPath();
-                ctx.moveTo(cx, cy + halfLane);
-                ctx.lineTo(westMid.x + halfLane * 0.6, westMid.y + halfLane * 0.3);
-                ctx.lineTo(westMid.x - halfLane * 0.6, westMid.y - halfLane * 0.3);
-                ctx.lineTo(cx - halfLane, cy);
-                ctx.closePath();
-                ctx.fill();
+                const a = tileUV(x, y, 0, 0);
+                const b = tileUV(x, y, 1, 0);
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
             }
 
-            // If completely isolated road tile, fill whole center
-            if (!north && !east && !south && !west) {
+            // Outer sidewalk curb edges ONLY where bordering non-road tiles
+            const drawEdge = (u0, v0, u1, v1, color, width) => {
+                const a = tileUV(x, y, u0, v0);
+                const b = tileUV(x, y, u1, v1);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
                 ctx.beginPath();
-                ctx.moveTo(cx, cy - halfLane * 1.4);
-                ctx.lineTo(cx + halfLane * 1.4, cy);
-                ctx.lineTo(cx, cy + halfLane * 1.4);
-                ctx.lineTo(cx - halfLane * 1.4, cy);
-                ctx.closePath();
-                ctx.fill();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+            };
+
+            if (!north) drawEdge(0, 0, 0, 1, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 1.0);
+            if (!east) drawEdge(0, 0, 1, 0, ROAD_COLORS.CURB_LIGHT, 0.9);
+            if (!south) drawEdge(1, 0, 1, 1, ROAD_COLORS.CURB_DARK, 1.0);
+            if (!west) drawEdge(0, 1, 1, 1, ROAD_COLORS.CURB_LIGHT, 0.9);
+
+            // 2. Seamless Asphalt Surface
+            fillTileRect(ctx, x, y, m, m, 1 - m, 1 - m, ROAD_COLORS.ASPHALT);
+            if (north) fillTileRect(ctx, x, y, 0, m, m + eps, 1 - m, ROAD_COLORS.ASPHALT);
+            if (south) fillTileRect(ctx, x, y, 1 - m - eps, m, 1, 1 - m, ROAD_COLORS.ASPHALT);
+            if (east) fillTileRect(ctx, x, y, m, 0, 1 - m, m + eps, ROAD_COLORS.ASPHALT);
+            if (west) fillTileRect(ctx, x, y, m, 1 - m - eps, 1 - m, 1, ROAD_COLORS.ASPHALT);
+
+            // Fill diagonal corners only when forming a continuous 2x2 paved plaza
+            if (north && east && nw) fillTileRect(ctx, x, y, 0, 0, m + eps, m + eps, ROAD_COLORS.ASPHALT);
+            if (east && south && ne) fillTileRect(ctx, x, y, 1 - m - eps, 0, 1, m + eps, ROAD_COLORS.ASPHALT);
+            if (south && west && se) fillTileRect(ctx, x, y, 1 - m - eps, 1 - m - eps, 1, 1, ROAD_COLORS.ASPHALT);
+            if (west && north && sw) fillTileRect(ctx, x, y, 0, 1 - m - eps, m + eps, 1, ROAD_COLORS.ASPHALT);
+
+            // Seal asphalt seams across connected road boundaries
+            if (north) drawEdge(0, m, 0, 1 - m, ROAD_COLORS.ASPHALT, 1.1);
+            if (east) drawEdge(m, 0, 1 - m, 0, ROAD_COLORS.ASPHALT, 1.1);
+            if (south) drawEdge(1, m, 1, 1 - m, ROAD_COLORS.ASPHALT, 1.1);
+            if (west) drawEdge(m, 1, 1 - m, 1, ROAD_COLORS.ASPHALT, 1.1);
+
+            // 3. Crisp Inner Curb Lines between Sidewalk & Asphalt
+            if (!north) drawEdge(m, m, m, 1 - m, ROAD_COLORS.CURB_DARK, 0.9);
+            if (!south) drawEdge(1 - m, m, 1 - m, 1 - m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
+            if (!east) drawEdge(m, m, 1 - m, m, ROAD_COLORS.CURB_DARK, 0.9);
+            if (!west) drawEdge(m, 1 - m, 1 - m, 1 - m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
+
+            // Short corner curb returns around connected arms
+            if (north && (!east || !nw)) drawEdge(0, m, m, m, ROAD_COLORS.CURB_DARK, 0.9);
+            if (north && (!west || !sw)) drawEdge(0, 1 - m, m, 1 - m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
+            if (south && (!east || !ne)) drawEdge(1 - m, m, 1, m, ROAD_COLORS.CURB_DARK, 0.9);
+            if (south && (!west || !se)) drawEdge(1 - m, 1 - m, 1, 1 - m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
+            if (east && (!north || !nw)) drawEdge(m, 0, m, m, ROAD_COLORS.CURB_DARK, 0.9);
+            if (east && (!south || !ne)) drawEdge(1 - m, 0, 1 - m, m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
+            if (west && (!north || !sw)) drawEdge(m, 1 - m, m, 1, ROAD_COLORS.CURB_DARK, 0.9);
+            if (west && (!south || !se)) drawEdge(1 - m, 1 - m, 1 - m, 1, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
+
+            // 4. Crisp Road Markings (Dashed Yellow Centerlines & Crosswalks)
+            const connCount = (north ? 1 : 0) + (east ? 1 : 0) + (south ? 1 : 0) + (west ? 1 : 0);
+
+            if (connCount >= 3) {
+                // T-junction or 4-way intersection: clean open asphalt center + crosswalk stripes
+                const drawCrosswalk = (arm) => {
+                    const stripes = [0.25, 0.40, 0.55, 0.70];
+                    stripes.forEach(s => {
+                        if (arm === "north") fillTileRect(ctx, x, y, 0.04, s, 0.14, s + 0.075, ROAD_COLORS.LANE_MARKING);
+                        if (arm === "south") fillTileRect(ctx, x, y, 0.86, s, 0.96, s + 0.075, ROAD_COLORS.LANE_MARKING);
+                        if (arm === "east") fillTileRect(ctx, x, y, s, 0.04, s + 0.075, 0.14, ROAD_COLORS.LANE_MARKING);
+                        if (arm === "west") fillTileRect(ctx, x, y, s, 0.86, s + 0.075, 0.96, ROAD_COLORS.LANE_MARKING);
+                    });
+                };
+                if (north) drawCrosswalk("north");
+                if (east) drawCrosswalk("east");
+                if (south) drawCrosswalk("south");
+                if (west) drawCrosswalk("west");
+                return;
             }
 
-            // 3. Yellow Center Lines
+            // Straight segments, L-turns, and dead-ends: neat dashed yellow centerlines
             ctx.strokeStyle = ROAD_COLORS.CENTER_LINE;
-            ctx.lineWidth = 1.2;
+            ctx.lineWidth = 1.3;
+            ctx.lineCap = "round";
 
-            if (north) {
+            if (north && south && !east && !west) {
+                drawEdge(0.08, 0.5, 0.38, 0.5, ROAD_COLORS.CENTER_LINE, 1.3);
+                drawEdge(0.62, 0.5, 0.92, 0.5, ROAD_COLORS.CENTER_LINE, 1.3);
+            } else if (east && west && !north && !south) {
+                drawEdge(0.5, 0.08, 0.5, 0.38, ROAD_COLORS.CENTER_LINE, 1.3);
+                drawEdge(0.5, 0.62, 0.5, 0.92, ROAD_COLORS.CENTER_LINE, 1.3);
+            } else if (connCount === 2) {
+                // Smooth curved dashed turn
+                const start = north ? tileUV(x, y, 0.06, 0.5)
+                    : south ? tileUV(x, y, 0.94, 0.5)
+                    : tileUV(x, y, 0.5, 0.06);
+                const end = (east && !north && !south) ? tileUV(x, y, 0.5, 0.06)
+                    : (east && (north || south)) ? tileUV(x, y, 0.5, 0.06)
+                    : tileUV(x, y, 0.5, 0.94);
+                const ctrl = tileUV(x, y, 0.5, 0.5);
+                ctx.save();
+                ctx.setLineDash([4, 3]);
                 ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(northMid.x, northMid.y);
+                ctx.moveTo(start.x, start.y);
+                ctx.quadraticCurveTo(ctrl.x, ctrl.y, end.x, end.y);
                 ctx.stroke();
-            }
-            if (east) {
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(eastMid.x, eastMid.y);
-                ctx.stroke();
-            }
-            if (south) {
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(southMid.x, southMid.y);
-                ctx.stroke();
-            }
-            if (west) {
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(westMid.x, westMid.y);
-                ctx.stroke();
+                ctx.restore();
+            } else if (connCount === 1) {
+                if (north) drawEdge(0.08, 0.5, 0.40, 0.5, ROAD_COLORS.CENTER_LINE, 1.3);
+                if (south) drawEdge(0.60, 0.5, 0.92, 0.5, ROAD_COLORS.CENTER_LINE, 1.3);
+                if (east) drawEdge(0.5, 0.08, 0.5, 0.40, ROAD_COLORS.CENTER_LINE, 1.3);
+                if (west) drawEdge(0.5, 0.60, 0.5, 0.92, ROAD_COLORS.CENTER_LINE, 1.3);
             }
         },
 
@@ -1192,28 +1460,41 @@
                 if (item.type === "building") {
                     this.drawHouseSprite(ctx, screenX, screenY, item.tile);
                 } else if (item.type === "tree") {
-                    this.drawTreeSprite(ctx, screenX, screenY);
+                    this.drawTreeSprite(ctx, screenX, screenY, item.x, item.y);
                 }
             });
         },
 
-        // Render house_small.webp on real isometric tile
-        drawHouseSprite(ctx, screenX, screenY, tile) {
+        // Render house_small.webp grounded with daytime shadows on isometric tile
+        drawHouseSprite(ctx, screenX, screenY, tile, isPreview = false) {
+            const cx = screenX + TILE_WIDTH / 2;
+            const cy = screenY + TILE_HEIGHT * 0.56;
+
+            if (!isPreview) {
+                // Directional cast shadow (top-left sun -> down-right cast)
+                ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+                ctx.beginPath();
+                ctx.ellipse(cx + 6, cy + 4, 24, 12, 0.12, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Grounded contact shadow beneath cottage base
+                ctx.fillStyle = "rgba(15, 23, 42, 0.20)";
+                ctx.beginPath();
+                ctx.ellipse(cx, cy + 2, 20, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
             const img = images.house_small;
 
             if (img && img.complete && img.naturalWidth > 0) {
-                // Width scaled proportionally to tile width
-                const destWidth = TILE_WIDTH * 1.25; // ~80px
+                // Proportionally scaled so cottage sits squarely inside its diamond
+                const destWidth = TILE_WIDTH * 1.18;
                 const destHeight = destWidth; // 2048x2048 is 1:1
 
-                // Align center X with tile center
-                const drawX = screenX + TILE_WIDTH / 2 - destWidth / 2;
-
-                // Base rests right on the foundation diamond
-                // In 2048x2048 house_small.webp, building base is at ~88.7% height
+                const drawX = cx - destWidth / 2;
                 const drawY = screenY + TILE_HEIGHT * 0.85 - destHeight * 0.887;
 
-                ctx.drawImage(img, Math.round(drawX), Math.round(drawY), Math.round(destWidth), Math.round(destHeight));
+                ctx.drawImage(img, drawX, drawY, destWidth, destHeight);
             } else {
                 // Fallback procedural isometric building
                 this.drawProceduralHouse(ctx, screenX, screenY);
@@ -1229,21 +1510,21 @@
             const bHeight = 28;
 
             // Walls (Left & Right faces)
-            ctx.fillStyle = "#cbd5e1";
+            ctx.fillStyle = "#e2e8f0";
             ctx.beginPath();
-            ctx.moveTo(screenX + w * 0.2, cy);
-            ctx.lineTo(cx, cy + h * 0.35);
-            ctx.lineTo(cx, cy + h * 0.35 - bHeight);
-            ctx.lineTo(screenX + w * 0.2, cy - bHeight);
+            ctx.moveTo(screenX + w * 0.22, cy);
+            ctx.lineTo(cx, cy + h * 0.34);
+            ctx.lineTo(cx, cy + h * 0.34 - bHeight);
+            ctx.lineTo(screenX + w * 0.22, cy - bHeight);
             ctx.closePath();
             ctx.fill();
 
-            ctx.fillStyle = "#94a3b8";
+            ctx.fillStyle = "#cbd5e1";
             ctx.beginPath();
-            ctx.moveTo(cx, cy + h * 0.35);
-            ctx.lineTo(screenX + w * 0.8, cy);
-            ctx.lineTo(screenX + w * 0.8, cy - bHeight);
-            ctx.lineTo(cx, cy + h * 0.35 - bHeight);
+            ctx.moveTo(cx, cy + h * 0.34);
+            ctx.lineTo(screenX + w * 0.78, cy);
+            ctx.lineTo(screenX + w * 0.78, cy - bHeight);
+            ctx.lineTo(cx, cy + h * 0.34 - bHeight);
             ctx.closePath();
             ctx.fill();
 
@@ -1258,31 +1539,43 @@
             ctx.fill();
         },
 
-        // Render trees.webp on real isometric tile
-        drawTreeSprite(ctx, screenX, screenY) {
+        // Render trees.webp grounded with soft elliptical shadows
+        drawTreeSprite(ctx, screenX, screenY, gridX = 0, gridY = 0) {
+            const hash = tileHash(gridX, gridY);
+            const scaleVar = 0.92 + hash * 0.12;
+            const cx = screenX + TILE_WIDTH / 2 + (hash - 0.5) * 3;
+            const cy = screenY + TILE_HEIGHT * 0.58;
+
+            // Directional cast shadow (top-left sun -> down-right cast)
+            ctx.fillStyle = "rgba(15, 23, 42, 0.12)";
+            ctx.beginPath();
+            ctx.ellipse(cx + 5, cy + 3.5, 16 * scaleVar, 7.5 * scaleVar, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Grounded contact shadow beneath tree cluster
+            ctx.fillStyle = "rgba(15, 23, 42, 0.19)";
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + 1.5, 13 * scaleVar, 6 * scaleVar, 0, 0, Math.PI * 2);
+            ctx.fill();
+
             const img = images.trees;
 
             if (img && img.complete && img.naturalWidth > 0) {
-                const destWidth = TILE_WIDTH * 0.95; // ~60px
+                const destWidth = TILE_WIDTH * 0.94 * scaleVar;
                 const destHeight = destWidth; // 1024x1024 is 1:1
 
-                const drawX = screenX + TILE_WIDTH / 2 - destWidth / 2;
+                const drawX = cx - destWidth / 2;
                 const drawY = screenY + TILE_HEIGHT * 0.82 - destHeight * 0.88;
 
-                ctx.drawImage(img, Math.round(drawX), Math.round(drawY), Math.round(destWidth), Math.round(destHeight));
+                ctx.drawImage(img, drawX, drawY, destWidth, destHeight);
             } else {
                 // Procedural tree fallback
-                const cx = screenX + TILE_WIDTH / 2;
-                const cy = screenY + TILE_HEIGHT * 0.6;
-
-                // Trunk
                 ctx.fillStyle = "#78350f";
                 ctx.fillRect(cx - 2, cy - 8, 4, 10);
 
-                // Leaves
                 ctx.fillStyle = "#15803d";
                 ctx.beginPath();
-                ctx.arc(cx, cy - 14, 10, 0, Math.PI * 2);
+                ctx.arc(cx, cy - 14, 10 * scaleVar, 0, Math.PI * 2);
                 ctx.fill();
             }
         },
@@ -1291,24 +1584,23 @@
         // Tile Highlights, Hover, & Placement Preview
         // --------------------------------------------------------------------
         drawHighlightsAndPreview(ctx) {
-            // 1. Selected Tile Highlight Ring
+            // 1. Selected Building / Tile Highlight Ring (Bright Sky-Blue Glow)
             if (this.selectedTile && this.isValidTile(this.selectedTile.x, this.selectedTile.y)) {
                 const { screenX, screenY } = gridToScreen(this.selectedTile.x, this.selectedTile.y);
-                const w = TILE_WIDTH;
-                const h = TILE_HEIGHT;
 
-                ctx.strokeStyle = "#38bdf8";
-                ctx.lineWidth = 2.5;
-                ctx.beginPath();
-                ctx.moveTo(screenX + w / 2, screenY);
-                ctx.lineTo(screenX + w, screenY + h / 2);
-                ctx.lineTo(screenX + w / 2, screenY + h);
-                ctx.lineTo(screenX, screenY + h / 2);
-                ctx.closePath();
+                traceTileDiamond(ctx, screenX, screenY, 1.2);
+                ctx.fillStyle = "rgba(14, 165, 233, 0.18)";
+                ctx.fill();
+
+                // Soft outer halo stroke
+                ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+                ctx.lineWidth = 4.5;
                 ctx.stroke();
 
-                ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
-                ctx.fill();
+                // Crisp sky-blue selection outline
+                ctx.strokeStyle = "#0ea5e9";
+                ctx.lineWidth = 2.1;
+                ctx.stroke();
             }
 
             // 2. Hovered Tile & Placement Preview
@@ -1317,59 +1609,47 @@
                 const hy = this.hoveredTile.y;
                 const tile = this.grid[hy][hx];
                 const { screenX, screenY } = gridToScreen(hx, hy);
-                const w = TILE_WIDTH;
-                const h = TILE_HEIGHT;
 
                 if (this.selectedTool === "select") {
-                    // Subtle diamond highlight
-                    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-                    ctx.lineWidth = 1.5;
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + w / 2, screenY);
-                    ctx.lineTo(screenX + w, screenY + h / 2);
-                    ctx.lineTo(screenX + w / 2, screenY + h);
-                    ctx.lineTo(screenX, screenY + h / 2);
-                    ctx.closePath();
-                    ctx.stroke();
-
+                    traceTileDiamond(ctx, screenX, screenY, 1);
                     ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
                     ctx.fill();
-                } else if (this.selectedTool === "road") {
-                    // Road Placement Preview
-                    const canPlace = tile.type !== "water" && !tile.building;
-                    ctx.fillStyle = canPlace ? "rgba(251, 191, 36, 0.4)" : "rgba(239, 68, 68, 0.4)";
-                    ctx.strokeStyle = canPlace ? "#fbbf24" : "#ef4444";
-                    ctx.lineWidth = 1.8;
 
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + w / 2, screenY);
-                    ctx.lineTo(screenX + w, screenY + h / 2);
-                    ctx.lineTo(screenX + w / 2, screenY + h);
-                    ctx.lineTo(screenX, screenY + h / 2);
-                    ctx.closePath();
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.90)";
+                    ctx.lineWidth = 1.6;
+                    ctx.stroke();
+                } else if (this.selectedTool === "road") {
+                    const canPlace = tile.type !== "water" && !tile.building;
+                    traceTileDiamond(ctx, screenX, screenY, 1);
+                    ctx.fillStyle = canPlace ? "rgba(16, 185, 129, 0.24)" : "rgba(239, 68, 68, 0.24)";
                     ctx.fill();
+
+                    ctx.strokeStyle = canPlace ? "rgba(16, 185, 129, 0.32)" : "rgba(239, 68, 68, 0.30)";
+                    ctx.lineWidth = 4.5;
+                    ctx.stroke();
+
+                    ctx.strokeStyle = canPlace ? "#10b981" : "#ef4444";
+                    ctx.lineWidth = 2.0;
                     ctx.stroke();
                 } else if (this.selectedTool === "residential") {
-                    // Residential House Placement Preview
                     const canPlace = tile.type === "grass" && !tile.building;
-                    ctx.fillStyle = canPlace ? "rgba(34, 197, 94, 0.35)" : "rgba(239, 68, 68, 0.4)";
-                    ctx.strokeStyle = canPlace ? "#22c55e" : "#ef4444";
-                    ctx.lineWidth = 2.0;
-
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + w / 2, screenY);
-                    ctx.lineTo(screenX + w, screenY + h / 2);
-                    ctx.lineTo(screenX + w / 2, screenY + h);
-                    ctx.lineTo(screenX, screenY + h / 2);
-                    ctx.closePath();
+                    traceTileDiamond(ctx, screenX, screenY, 1);
+                    ctx.fillStyle = canPlace ? "rgba(16, 185, 129, 0.24)" : "rgba(239, 68, 68, 0.24)";
                     ctx.fill();
+
+                    ctx.strokeStyle = canPlace ? "rgba(16, 185, 129, 0.32)" : "rgba(239, 68, 68, 0.30)";
+                    ctx.lineWidth = 4.5;
+                    ctx.stroke();
+
+                    ctx.strokeStyle = canPlace ? "#10b981" : "#ef4444";
+                    ctx.lineWidth = 2.1;
                     ctx.stroke();
 
                     // Semi-transparent ghost preview of house_small
                     if (canPlace && images.house_small && images.house_small.complete) {
                         ctx.save();
                         ctx.globalAlpha = 0.65;
-                        this.drawHouseSprite(ctx, screenX, screenY, tile);
+                        this.drawHouseSprite(ctx, screenX, screenY, tile, true);
                         ctx.restore();
                     }
                 }
