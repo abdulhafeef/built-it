@@ -409,6 +409,10 @@
         initialZoom: DEFAULT_ZOOM,
         lastTouchCenter: null,
 
+        // Lightweight floating income popups (1.2s drift + fade)
+        floatingPopups: [],
+        popupAnimFrameId: null,
+
         // --------------------------------------------------------------------
         // Initialization
         // --------------------------------------------------------------------
@@ -569,6 +573,70 @@
             return this.hasRoad(x - 1, y) || this.hasRoad(x + 1, y) || this.hasRoad(x, y - 1) || this.hasRoad(x, y + 1);
         },
 
+        isAdjacentToTool(tx, ty, targetToolId) {
+            if (!Array.isArray(this.grid) || this.grid.length === 0) return false;
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+            for (let i = 0; i < dirs.length; i++) {
+                const nx = tx + dirs[i][0];
+                const ny = ty + dirs[i][1];
+                if (!this.isValidTile(nx, ny) || !this.grid[ny] || !this.grid[ny][nx]) continue;
+                const b = this.grid[ny][nx].building;
+                if (!b) continue;
+                const spec = resolveBuildingSpec(b);
+                if (spec.toolId === targetToolId || this.grid[ny][nx].type === targetToolId) {
+                    return true;
+                }
+            }
+            return false;
+        },
+
+        getAdjacencyBonus(building, x, y) {
+            const spec = resolveBuildingSpec(building);
+            if (spec.toolId === "residential" && this.isAdjacentToTool(x, y, "parks")) {
+                return { pct: 15, label: "🌳 Park Adjacency (+15% 🪙)" };
+            }
+            if (spec.toolId === "commerce" && this.isAdjacentToTool(x, y, "industry")) {
+                return { pct: 15, label: "🏭 Industry Supply (+15% 🪙)" };
+            }
+            return { pct: 0, label: "" };
+        },
+
+        countConnectedHouses() {
+            if (!Array.isArray(this.grid) || this.grid.length === 0) return 0;
+            let count = 0;
+            for (let y = 0; y < this.gridSize; y++) {
+                if (!this.grid[y]) continue;
+                for (let x = 0; x < this.gridSize; x++) {
+                    const tile = this.grid[y][x];
+                    const b = tile && tile.building;
+                    if (!b) continue;
+                    const spec = resolveBuildingSpec(b);
+                    if (spec.toolId === "residential" && this.isBuildingRoadConnected(x, y)) {
+                        count++;
+                    }
+                }
+            }
+            return count;
+        },
+
+        countBuildingsByTool(toolId, variantId = null) {
+            if (!Array.isArray(this.grid) || this.grid.length === 0) return 0;
+            let count = 0;
+            for (let y = 0; y < this.gridSize; y++) {
+                if (!this.grid[y]) continue;
+                for (let x = 0; x < this.gridSize; x++) {
+                    const tile = this.grid[y][x];
+                    const b = tile && tile.building;
+                    if (!b) continue;
+                    const spec = resolveBuildingSpec(b);
+                    if (spec.toolId === toolId && (!variantId || spec.id === variantId)) {
+                        count++;
+                    }
+                }
+            }
+            return count;
+        },
+
         getParkBonusForTile(tx, ty) {
             let bonusPct = 0;
             for (let y = 0; y < this.gridSize; y++) {
@@ -598,8 +666,9 @@
             };
             const connected = this.isBuildingRoadConnected(x, y);
             const roadEff = connected ? 1.0 : 0.25;
+            const adjacency = this.getAdjacencyBonus(building, x, y);
             const parkBoostPct = spec.id !== "park_tech" ? this.getParkBonusForTile(x, y) : 0;
-            const parkMult = 1 + parkBoostPct / 100;
+            const totalCoinMult = 1 + (adjacency.pct + parkBoostPct) / 100;
 
             const powerOut = spec.powerOutput ? Math.round(pickByTier(spec.powerOutput) * roadEff) : 0;
             const waterOut = spec.waterOutput ? Math.round(pickByTier(spec.waterOutput) * roadEff) : 0;
@@ -616,7 +685,7 @@
                 const goodsNeeded = pickByTier(spec.goodsConsumed);
                 const hasGoods = currentGoods === null || currentGoods >= goodsNeeded;
                 const rawCoins = hasGoods ? pickByTier(spec.coinsPerGoods) : pickByTier(spec.baseCoinsByTier);
-                coinsPerTick = Math.max(1, Math.round(rawCoins * roadEff * parkMult));
+                coinsPerTick = Math.max(1, Math.round(rawCoins * roadEff * totalCoinMult));
                 if (hasGoods) {
                     goodsDeltaPerTick = -goodsNeeded;
                 }
@@ -624,7 +693,7 @@
                 goodsDeltaPerTick = Math.max(1, Math.round(pickByTier(spec.goodsByTier) * roadEff));
             } else {
                 if (spec.coinsByTier) {
-                    coinsPerTick = Math.max(1, Math.round(pickByTier(spec.coinsByTier) * roadEff * parkMult));
+                    coinsPerTick = Math.max(1, Math.round(pickByTier(spec.coinsByTier) * roadEff * totalCoinMult));
                 }
                 if (spec.xpBonusPctByTier) {
                     xpBonusPct = Math.round(pickByTier(spec.xpBonusPctByTier) * roadEff);
@@ -642,6 +711,8 @@
                 displayName,
                 connected,
                 roadEffPct: Math.round(roadEff * 100),
+                adjacencyBonusPct: adjacency.pct,
+                adjacencyLabel: adjacency.label,
                 parkBoostPct,
                 powerOut,
                 waterOut,
@@ -1744,8 +1815,17 @@
                         </div>
                         <div class="inspector-stat">
                             <span class="inspector-stat-label">Utilities</span>
-                            <span class="inspector-stat-val">${utilSummary}${stats.parkBoostPct > 0 ? ` • 🌳+${stats.parkBoostPct}%` : ""}</span>
+                            <span class="inspector-stat-val">${utilSummary}</span>
                         </div>
+                        ${stats.adjacencyBonusPct > 0 ? `
+                        <div class="inspector-stat inspector-synergy-stat">
+                            <span class="inspector-stat-label">Adjacency Bonus</span>
+                            <span class="inspector-stat-val text-emerald">${stats.adjacencyLabel}</span>
+                        </div>` : (spec.toolId === "residential" || spec.toolId === "commerce" ? `
+                        <div class="inspector-stat">
+                            <span class="inspector-stat-label">Adjacency Tip</span>
+                            <span class="inspector-stat-val">${spec.toolId === "residential" ? "+15% 🪙 next to Park" : "+15% 🪙 next to Industry"}</span>
+                        </div>` : "")}
                     </div>
                     <div class="inspector-actions">
                         <button type="button" id="inspector-move-btn" class="inspector-action-btn move">
@@ -1853,6 +1933,73 @@
 
             // 5. Draw Hover & Placement Preview
             this.drawHighlightsAndPreview(ctx);
+
+            // 6. Draw Lightweight Floating Income Popups
+            this.drawFloatingPopups(ctx);
+
+            ctx.restore();
+        },
+
+        // --------------------------------------------------------------------
+        // Floating Economy Popups (1.2s upward drift + fade)
+        // --------------------------------------------------------------------
+        spawnFloatingPopup(x, y, text, color = "#047857") {
+            if (!this.isValidTile(x, y) || !text) return;
+            const now = Date.now();
+            if (this.floatingPopups.length >= 24) {
+                this.floatingPopups.shift();
+            }
+            this.floatingPopups.push({
+                x,
+                y,
+                text,
+                color,
+                createdAt: now,
+                duration: 1200
+            });
+            this.startPopupLoop();
+        },
+
+        startPopupLoop() {
+            if (this.popupAnimFrameId !== null) return;
+            const step = () => {
+                const now = Date.now();
+                this.floatingPopups = this.floatingPopups.filter(p => (now - p.createdAt) < p.duration);
+                this.render();
+                if (this.floatingPopups.length > 0) {
+                    this.popupAnimFrameId = requestAnimationFrame(step);
+                } else {
+                    this.popupAnimFrameId = null;
+                }
+            };
+            this.popupAnimFrameId = requestAnimationFrame(step);
+        },
+
+        drawFloatingPopups(ctx) {
+            if (!this.floatingPopups || this.floatingPopups.length === 0) return;
+            const now = Date.now();
+            this.floatingPopups = this.floatingPopups.filter(p => (now - p.createdAt) < p.duration);
+            if (this.floatingPopups.length === 0) return;
+
+            ctx.save();
+            ctx.font = "800 10.5px Inter, system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            this.floatingPopups.forEach(p => {
+                const progress = Math.max(0, Math.min(1, (now - p.createdAt) / p.duration));
+                const { screenX, screenY } = gridToScreen(p.x, p.y);
+                const cx = screenX + TILE_WIDTH / 2;
+                const yPos = screenY - 12 - progress * 26;
+                const alpha = 1 - progress * progress;
+
+                ctx.globalAlpha = Math.max(0, alpha);
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+                ctx.strokeText(p.text, cx, yPos);
+                ctx.fillStyle = p.color || "#047857";
+                ctx.fillText(p.text, cx, yPos);
+            });
 
             ctx.restore();
         },
@@ -2394,30 +2541,19 @@
             });
         },
 
-        // Unified isometric building renderer with cohesive daytime styling & shadows
+        // Unified isometric building renderer — completely flush on tile diamond with tight contact shadows
         drawBuilding(ctx, screenX, screenY, tile, isPreview = false, overrideVariantId = null) {
             const building = tile ? tile.building : null;
             const variantId = overrideVariantId || (building && (building.variantId || building.type)) || CATEGORY_TO_VARIANT[tile && tile.type] || "house_small";
             const tier = isPreview ? 1 : Math.max(1, Math.min(3, (building && (building.tier || building.level)) || 1));
 
-            const cx = screenX + TILE_WIDTH / 2;
-            const cy = screenY + TILE_HEIGHT * 0.56;
-
             if (!isPreview) {
-                const isLarge = variantId === "house_large";
-                const isMed = variantId === "house_medium";
-                const rx = isLarge ? 29 : (isMed ? 26 : 24);
-                const ry = isLarge ? 14.5 : (isMed ? 13 : 12);
-
-                ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
-                ctx.beginPath();
-                ctx.ellipse(cx + 6, cy + 4, rx, ry, 0.12, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = "rgba(15, 23, 42, 0.20)";
-                ctx.beginPath();
-                ctx.ellipse(cx, cy + 2, rx - 4, ry - 2, 0, 0, Math.PI * 2);
-                ctx.fill();
+                // Subtle flat directional cast shadow on the grass (top-left sun -> bottom-right)
+                fillTileRect(ctx, screenX, screenY, 0.24, 0.24, 0.92, 0.92, "rgba(15, 23, 42, 0.10)", 1.0);
+                // Tight isometric contact shadow hugging the building footprint edges
+                const padMin = variantId === "house_large" ? 0.12 : 0.16;
+                const padMax = variantId === "house_large" ? 0.92 : 0.88;
+                fillTileRect(ctx, screenX, screenY, padMin, padMin, padMax, padMax, "rgba(15, 23, 42, 0.19)", 0.5);
             }
 
             if (variantId === "house_small" || variantId === "house_medium" || variantId === "house_large") {
@@ -2453,7 +2589,8 @@
                     const destWidth = TILE_WIDTH * 1.18;
                     const destHeight = destWidth;
                     const drawX = cx - destWidth / 2;
-                    const drawY = screenY + TILE_HEIGHT * 0.85 - destHeight * 0.887;
+                    // Anchor sprite bottom flush with bottom diamond vertex
+                    const drawY = screenY + TILE_HEIGHT * 0.965 - destHeight * 0.887;
                     ctx.drawImage(img, drawX, drawY, destWidth, destHeight);
                     return;
                 }
@@ -2471,15 +2608,14 @@
 
         drawMediumTownhouse(ctx, screenX, screenY) {
             const cx = screenX + TILE_WIDTH / 2;
-            const baseY = screenY + TILE_HEIGHT * 0.62;
+            const wH = 17;
+            const dH = 10.2;
+            const baseY = screenY + TILE_HEIGHT - dH - 1;
             const h = 23;
-            const wH = 16;
-            const dH = 10;
 
-            // Warm sunlit cream & soft limestone masonry walls with terracotta base trim
             drawIsoBox(ctx, cx, baseY, wH, dH, h, "#fef9ef", "#e5dfd3", "#d97706", "rgba(92, 64, 51, 0.24)");
 
-            // Stone foundation plinth
+            // Stone foundation plinth flush on grass diamond
             ctx.fillStyle = "#94a3b8";
             ctx.beginPath();
             ctx.moveTo(cx - wH, baseY);
@@ -2498,7 +2634,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Pitched shingled gable roof (sunlit left slope, shaded right slope)
             const ridgeH = 12;
             const topY = baseY - h;
             ctx.fillStyle = "#b45309";
@@ -2518,10 +2653,8 @@
             ctx.closePath();
             ctx.fill();
 
-            // Brick chimney
             drawIsoBox(ctx, cx + 6, topY - 4, 2.6, 1.6, 8, "#b91c1c", "#991b1b", "#7f1d1d", null);
 
-            // Crisp dark-trimmed double-story windows & warm amber doorway
             ctx.fillStyle = "#bae6fd";
             ctx.strokeStyle = "#78350f";
             ctx.lineWidth = 0.8;
@@ -2530,7 +2663,6 @@
                 ctx.strokeRect(cx + ox, baseY + oy, 3.6, 4.5);
             });
 
-            // Front porch overhang & door
             ctx.fillStyle = "#9a3412";
             ctx.fillRect(cx - 5.5, baseY - 3.5, 4, 6.5);
             ctx.fillStyle = "#15803d";
@@ -2541,50 +2673,44 @@
 
         drawLargeVilla(ctx, screenX, screenY) {
             const cx = screenX + TILE_WIDTH / 2;
-            const baseY = screenY + TILE_HEIGHT * 0.64;
+            const dH = 11.4;
+            const baseY = screenY + TILE_HEIGHT - dH - 1;
 
-            // Hedged stone garden courtyard base
-            fillTileRect(ctx, screenX, screenY, 0.17, 0.17, 0.83, 0.83, "#cbd5e1");
+            // Stone courtyard terrace flush on tile diamond
+            fillTileRect(ctx, screenX, screenY, 0.14, 0.14, 0.88, 0.88, "#cbd5e1");
 
-            // Main Villa Wing (Sunlit stucco & rich sandstone right facade)
             const hMain = 26;
-            drawIsoBox(ctx, cx - 2, baseY, 18, 11, hMain, "#fffdf7", "#e7e0d2", "#c2410c", "rgba(92, 64, 51, 0.22)");
+            drawIsoBox(ctx, cx - 2, baseY, 19, dH, hMain, "#fffdf7", "#e7e0d2", "#c2410c", "rgba(92, 64, 51, 0.22)");
+            drawIsoBox(ctx, cx + 10, baseY + 2, 9, 5.5, 16, "#fefce8", "#ddd6c5", "#0f766e", "rgba(15, 23, 42, 0.2)");
 
-            // Sunroom / Garden Wing offset right-front
-            drawIsoBox(ctx, cx + 10, baseY + 3, 9, 6, 16, "#fefce8", "#ddd6c5", "#0f766e", "rgba(15, 23, 42, 0.2)");
-
-            // Layered terracotta hipped roof on Main Villa
             const topY = baseY - hMain;
             const ridgeH = 13;
             ctx.fillStyle = "#ea580c";
             ctx.beginPath();
-            ctx.moveTo(cx - 21, topY + 0.5);
-            ctx.lineTo(cx - 2, topY + 11.5);
+            ctx.moveTo(cx - 21.5, topY + 0.5);
+            ctx.lineTo(cx - 2, topY + dH + 0.5);
             ctx.lineTo(cx - 2, topY - ridgeH);
             ctx.closePath();
             ctx.fill();
 
             ctx.fillStyle = "#c2410c";
             ctx.beginPath();
-            ctx.moveTo(cx - 2, topY + 11.5);
-            ctx.lineTo(cx + 17, topY + 0.5);
+            ctx.moveTo(cx - 2, topY + dH + 0.5);
+            ctx.lineTo(cx + 17.5, topY + 0.5);
             ctx.lineTo(cx - 2, topY - ridgeH);
             ctx.closePath();
             ctx.fill();
 
-            // Upper terrace railing on Garden Wing
             ctx.strokeStyle = "#f8fafc";
             ctx.lineWidth = 1.1;
             ctx.beginPath();
-            ctx.moveTo(cx + 2, baseY - 14);
-            ctx.lineTo(cx + 10, baseY - 10);
-            ctx.lineTo(cx + 18, baseY - 14);
+            ctx.moveTo(cx + 2, baseY - 15);
+            ctx.lineTo(cx + 10, baseY - 11);
+            ctx.lineTo(cx + 18, baseY - 15);
             ctx.stroke();
 
-            // Stone chimney
             drawIsoBox(ctx, cx - 9, topY - 4, 2.8, 1.8, 9, "#a8a29e", "#78716c", "#57534e", null);
 
-            // Tall arched villa windows & grand oak double doors
             ctx.fillStyle = "#bae6fd";
             ctx.strokeStyle = "#7c2d12";
             ctx.lineWidth = 0.8;
@@ -2596,41 +2722,42 @@
             ctx.fillStyle = "#7c2d12";
             ctx.fillRect(cx - 6, baseY - 3, 5, 7.5);
 
-            // Lush garden cypress shrubs
             ctx.fillStyle = "#15803d";
             ctx.beginPath();
             ctx.arc(cx - 16, baseY + 3, 3.6, 0, Math.PI * 2);
-            ctx.arc(cx + 17, baseY + 5, 3.4, 0, Math.PI * 2);
+            ctx.arc(cx + 17, baseY + 4, 3.4, 0, Math.PI * 2);
             ctx.fill();
         },
 
-        // Fallback procedural small cottage
+        // Fallback procedural small cottage (flush with bottom vertex)
         drawProceduralHouse(ctx, screenX, screenY) {
             const cx = screenX + TILE_WIDTH / 2;
-            const baseY = screenY + TILE_HEIGHT * 0.58;
-            drawIsoBox(ctx, cx, baseY, 15, 9.5, 19, "#fffbeb", "#e7e0d2", "#dc2626", "rgba(92, 64, 51, 0.2)");
+            const dH = 9.6;
+            const baseY = screenY + TILE_HEIGHT - dH - 1;
+            drawIsoBox(ctx, cx, baseY, 16, dH, 19, "#fffbeb", "#e7e0d2", "#dc2626", "rgba(92, 64, 51, 0.2)");
             ctx.fillStyle = "#b91c1c";
             ctx.beginPath();
             ctx.moveTo(cx, baseY - 29);
             ctx.lineTo(cx + 16, baseY - 19);
-            ctx.lineTo(cx, baseY - 9.5);
+            ctx.lineTo(cx, baseY - 19 + dH);
             ctx.closePath();
             ctx.fill();
             ctx.fillStyle = "#ef4444";
             ctx.beginPath();
             ctx.moveTo(cx, baseY - 29);
             ctx.lineTo(cx - 16, baseY - 19);
-            ctx.lineTo(cx, baseY - 9.5);
+            ctx.lineTo(cx, baseY - 19 + dH);
             ctx.closePath();
             ctx.fill();
         },
 
         drawCommerceCafe(ctx, screenX, screenY, tier = 1) {
             const cx = screenX + TILE_WIDTH / 2;
-            const baseY = screenY + TILE_HEIGHT * 0.60;
+            const dH = 10.2;
+            const baseY = screenY + TILE_HEIGHT - dH - 1;
             const h = 18 + (tier - 1) * 9;
 
-            drawIsoBox(ctx, cx, baseY, 17, 10, h, "#fff7ed", "#e2e8f0", "#0f766e", "rgba(15, 23, 42, 0.18)");
+            drawIsoBox(ctx, cx, baseY, 17, dH, h, "#fff7ed", "#e2e8f0", "#0f766e", "rgba(15, 23, 42, 0.18)");
 
             const awY = baseY - 8;
             ctx.fillStyle = "#0ea5e9";
@@ -2648,7 +2775,6 @@
             ctx.fillStyle = "#fde68a";
             ctx.fillRect(cx + 4, baseY - 11, 7, 7);
 
-            // Outdoor umbrella table
             ctx.fillStyle = "#0f172a";
             ctx.fillRect(cx + 12, baseY - 2, 1.5, 6);
             ctx.fillStyle = "#f97316";
@@ -2669,9 +2795,9 @@
 
         drawSolarGrid(ctx, screenX, screenY, tier = 1) {
             const cx = screenX + TILE_WIDTH / 2;
-            const baseY = screenY + TILE_HEIGHT * 0.56;
+            const baseY = screenY + TILE_HEIGHT * 0.62;
 
-            fillTileRect(ctx, screenX, screenY, 0.20, 0.20, 0.80, 0.80, "#cbd5e1");
+            fillTileRect(ctx, screenX, screenY, 0.15, 0.15, 0.87, 0.87, "#cbd5e1");
 
             const panels = tier === 1 ? [[-9, -3], [5, 2]] : [[-12, -5], [-1, 0], [10, 4], [-5, 6]];
             panels.forEach(([ox, oy]) => {
@@ -2690,26 +2816,27 @@
                 ctx.stroke();
             });
 
-            drawIsoBox(ctx, cx + 11, baseY - 5, 5, 3, 10 + (tier - 1) * 4, "#f8fafc", "#94a3b8", "#334155", null);
+            drawIsoBox(ctx, cx + 11, baseY - 3, 5, 3, 10 + (tier - 1) * 4, "#f8fafc", "#94a3b8", "#334155", null);
             ctx.fillStyle = "#22c55e";
             ctx.beginPath();
-            ctx.arc(cx + 11, baseY - 12 - (tier - 1) * 4, 2, 0, Math.PI * 2);
+            ctx.arc(cx + 11, baseY - 10 - (tier - 1) * 4, 2, 0, Math.PI * 2);
             ctx.fill();
         },
 
         drawWaterStation(ctx, screenX, screenY, tier = 1) {
             const cx = screenX + TILE_WIDTH / 2;
-            const baseY = screenY + TILE_HEIGHT * 0.58;
+            const dH = 6.5;
+            const baseY = screenY + TILE_HEIGHT - dH - 2;
 
-            drawIsoBox(ctx, cx - 6, baseY + 2, 9, 6, 12, "#e0f2fe", "#bae6fd", "#0284c7", "rgba(15, 23, 42, 0.15)");
+            drawIsoBox(ctx, cx - 6, baseY, 10, dH, 12, "#e0f2fe", "#bae6fd", "#0284c7", "rgba(15, 23, 42, 0.15)");
 
-            const tankX = cx + 6;
+            const tankX = cx + 7;
             const tankH = 18 + (tier - 1) * 5;
             ctx.strokeStyle = "#475569";
             ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.moveTo(tankX - 6, baseY); ctx.lineTo(tankX - 3, baseY - tankH);
-            ctx.moveTo(tankX + 6, baseY); ctx.lineTo(tankX + 3, baseY - tankH);
+            ctx.moveTo(tankX - 6, baseY + 1); ctx.lineTo(tankX - 3, baseY - tankH);
+            ctx.moveTo(tankX + 6, baseY + 1); ctx.lineTo(tankX + 3, baseY - tankH);
             ctx.stroke();
 
             const r = tier >= 2 ? 10 : 8;
@@ -2730,10 +2857,11 @@
 
         drawIndustryFoundry(ctx, screenX, screenY, tier = 1) {
             const cx = screenX + TILE_WIDTH / 2;
-            const baseY = screenY + TILE_HEIGHT * 0.60;
+            const dH = 10.8;
+            const baseY = screenY + TILE_HEIGHT - dH - 1;
             const h = 20 + (tier - 1) * 6;
 
-            drawIsoBox(ctx, cx - 2, baseY + 2, 18, 11, h, "#64748b", "#475569", "#334155", "rgba(15, 23, 42, 0.25)");
+            drawIsoBox(ctx, cx - 2, baseY, 18, dH, h, "#64748b", "#475569", "#334155", "rgba(15, 23, 42, 0.25)");
 
             ctx.fillStyle = "#f59e0b";
             ctx.fillRect(cx - 17, baseY - 6, 12, 2.2);
@@ -2753,7 +2881,7 @@
                 ctx.fill();
             }
 
-            drawIsoBox(ctx, cx + 14, baseY + 4, 4, 2.5, 5, "#fbbf24", "#d97706", "#fde68a", null);
+            drawIsoBox(ctx, cx + 14, baseY + 2, 4, 2.5, 5, "#fbbf24", "#d97706", "#fde68a", null);
 
             if (tier === 3) {
                 drawIsoBox(ctx, cx - 4, baseY - h, 8, 5, 6, "#38bdf8", "#0284c7", "#bae6fd", null);
@@ -2762,10 +2890,11 @@
 
         drawEducationAcademy(ctx, screenX, screenY, tier = 1) {
             const cx = screenX + TILE_WIDTH / 2;
-            const baseY = screenY + TILE_HEIGHT * 0.60;
+            const dH = 10.8;
+            const baseY = screenY + TILE_HEIGHT - dH - 1;
             const h = 21 + (tier - 1) * 6;
 
-            drawIsoBox(ctx, cx, baseY + 2, 18, 11, h, "#f8fafc", "#e2e8f0", "#4f46e5", "rgba(30, 41, 59, 0.18)");
+            drawIsoBox(ctx, cx, baseY, 18, dH, h, "#f8fafc", "#e2e8f0", "#4f46e5", "rgba(30, 41, 59, 0.18)");
 
             ctx.fillStyle = "#ffffff";
             for (let c = -11; c <= -3; c += 4) {
@@ -2782,7 +2911,7 @@
             ctx.stroke();
 
             if (tier >= 2) {
-                drawIsoBox(ctx, cx + 13, baseY + 1, 6, 4, 14, "#eef2ff", "#c7d2fe", "#4338ca", null);
+                drawIsoBox(ctx, cx + 13, baseY - 1, 6, 4, 14, "#eef2ff", "#c7d2fe", "#4338ca", null);
             }
             if (tier === 3) {
                 ctx.strokeStyle = "#fbbf24";

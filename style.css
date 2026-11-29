@@ -6467,8 +6467,9 @@ button:focus-visible,
     grid-template-columns: auto auto 1fr auto;
     grid-template-areas:
         "brand stats . actions"
-        "resources resources . .";
-    align-items: center;
+        "resources resources . ."
+        "quest . . .";
+    align-items: start;
     gap: 6px 10px;
 }
 
@@ -6600,14 +6601,222 @@ button:focus-visible,
     height: 42px;
     padding: 0 14px;
     border-radius: var(--city-radius-pill);
-    background: #fef2f2;
-    border: 1px solid var(--city-danger);
-    color: var(--city-danger);
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+    border: 1.5px solid #dc2626;
+    color: #b91c1c;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.22);
+    animation: crisisAlertPulse 1.4s infinite;
+    transition: transform 0.14s ease, background 0.14s ease;
+    white-space: nowrap;
+}
+
+.hud-crisis-pill:hover {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    transform: translateY(-1px);
+}
+
+/* ========================================================================== */
+/* ACTIVE CITY QUEST CARD (Top-Left Compact Collapsible Card)                 */
+/* ========================================================================== */
+
+.city-quest-card {
+    grid-area: quest;
+    pointer-events: auto;
+    width: 280px;
+    max-width: calc(100vw - 32px);
+    padding: 9px 12px 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow: var(--city-shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    color: #0f172a;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.city-quest-card.quest-ready {
+    border-color: rgba(16, 185, 129, 0.55);
+    box-shadow: 0 8px 22px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.city-quest-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.city-quest-heading {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.city-quest-icon {
+    font-size: 1.05rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.city-quest-label-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.city-quest-kicker {
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #0284c7;
+    text-transform: uppercase;
+    line-height: 1.1;
+}
+
+.city-quest-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.city-quest-toggle {
+    width: 24px;
+    height: 24px;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-radius: 7px;
+    background: #f8fafc;
+    color: #475569;
     font-size: 0.78rem;
     font-weight: 800;
-    box-shadow: var(--city-shadow-md);
-    animation: crisisAlertPulse 1.5s infinite;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.city-quest-toggle:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.city-quest-body {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.city-quest-desc {
+    margin: 0 0 7px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #334155;
+    line-height: 1.35;
+}
+
+.city-quest-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.city-quest-bar-track {
+    flex: 1;
+    height: 7px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+
+.city-quest-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0ea5e9 0%, #10b981 100%);
+    transition: width 0.25s ease;
+}
+
+.city-quest-progress-text {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0f172a;
     white-space: nowrap;
+}
+
+.city-quest-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.city-quest-reward {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(217, 119, 6, 0.25);
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.quest-claim-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 11px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32);
+    animation: questClaimGlow 1.5s infinite;
+    white-space: nowrap;
+}
+
+.quest-claim-btn:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+@keyframes questClaimGlow {
+    0%, 100% { box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32); }
+    50% { box-shadow: 0 4px 18px rgba(16, 185, 129, 0.55); }
+}
+
+/* Bright Daytime Crisis Rescue Modal Theme */
+.challenge-modal-card.crisis-modal-theme {
+    border: 2px solid rgba(220, 38, 38, 0.45);
+    box-shadow: 0 20px 50px rgba(220, 38, 38, 0.18), var(--city-shadow-lg);
+}
+
+.challenge-modal-card.crisis-modal-theme .challenge-modal-header {
+    background: linear-gradient(135deg, #fef2f2 0%, #fffbeb 100%);
+    border-bottom: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.challenge-modal-card.crisis-modal-theme .challenge-header-title {
+    color: #991b1b;
+}
+
+.challenge-modal-card.crisis-modal-theme .challenge-header-subtitle {
+    color: #b45309;
 }
 
 @keyframes crisisAlertPulse {
@@ -8115,6 +8324,12 @@ button:focus-visible,
         gap: 4px;
         overflow-x: auto;
         max-width: 100%;
+    }
+    .city-quest-card {
+        order: 5;
+        width: 100%;
+        max-width: 340px;
+        padding: 7px 10px 8px;
     }
     .hud-btn,
     .city-top-hud .sound-toggle-btn {

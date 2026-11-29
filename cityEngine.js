@@ -1704,6 +1704,12 @@
         onCanvasChanged() {
             this.updateServices();
             this.updateHUD();
+            if (window.CityQuestManager && typeof window.CityQuestManager.refresh === "function") {
+                window.CityQuestManager.refresh();
+            }
+            if (window.CityCrisisManager && typeof window.CityCrisisManager.checkMilestones === "function") {
+                window.CityCrisisManager.checkMilestones();
+            }
         },
 
         startEconomyTick() {
@@ -1728,6 +1734,8 @@
             let goodsConsumed = 0;
 
             const grid = window.CityCanvas.grid;
+            const hasPopupFn = typeof window.CityCanvas.spawnFloatingPopup === "function";
+
             for (let y = 0; y < grid.length; y++) {
                 for (let x = 0; x < grid[y].length; x++) {
                     const b = grid[y][x] && grid[y][x].building;
@@ -1737,15 +1745,28 @@
                     if (stats.spec.id === "industry_foundry") {
                         const qty = Math.max(1, Math.floor(stats.goodsDeltaPerTick * utilityPenalty));
                         goodsProduced += qty;
+                        if (hasPopupFn && qty > 0) {
+                            window.CityCanvas.spawnFloatingPopup(x, y, `+${qty} 📦`, "#0284c7");
+                        }
                     } else if (stats.spec.id === "commerce_cafe") {
                         if (stats.goodsDeltaPerTick < 0) {
                             const used = Math.min(availableGoods, Math.abs(stats.goodsDeltaPerTick));
                             availableGoods -= used;
                             goodsConsumed += used;
                         }
-                        coinsEarned += stats.coinsPerTick;
+                        if (stats.coinsPerTick > 0) {
+                            coinsEarned += stats.coinsPerTick;
+                            if (hasPopupFn) {
+                                const bonusSuffix = stats.adjacencyBonusPct > 0 ? " ★" : "";
+                                window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonusSuffix}`, "#b45309");
+                            }
+                        }
                     } else if (stats.coinsPerTick > 0) {
                         coinsEarned += stats.coinsPerTick;
+                        if (hasPopupFn) {
+                            const bonusSuffix = stats.adjacencyBonusPct > 0 ? " ★" : "";
+                            window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonusSuffix}`, "#047857");
+                        }
                     }
                 }
             }
@@ -1771,6 +1792,10 @@
                     void incomePill.offsetWidth;
                     incomePill.classList.add("income-tick-pulse");
                 }
+            }
+
+            if (window.CityCrisisManager && typeof window.CityCrisisManager.onEconomyTick === "function") {
+                window.CityCrisisManager.onEconomyTick();
             }
 
             if (window.saveGameProgress) window.saveGameProgress();
@@ -2493,6 +2518,14 @@
             const mistCountEl = document.getElementById("hud-mistakes-count");
             if (mistCountEl && window.runMistakes) {
                 mistCountEl.textContent = window.runMistakes.length.toString();
+            }
+
+            // Active Quests & Crisis HUD sync
+            if (window.CityQuestManager && typeof window.CityQuestManager.refresh === "function") {
+                window.CityQuestManager.refresh();
+            }
+            if (window.CityCrisisManager && typeof window.CityCrisisManager.updateHUDAlert === "function") {
+                window.CityCrisisManager.updateHUDAlert();
             }
         },
 

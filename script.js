@@ -3382,6 +3382,24 @@ function validateSaveData(data) {
         validatedGoods = Math.floor(data.cityState.economy.goods);
     }
 
+    // Phase 2B Quests & Crisis state (Backward-compatible defaults for older saves)
+    const rawQuest = (data.cityQuestState && typeof data.cityQuestState === "object") ? data.cityQuestState : {};
+    const validatedQuestState = {
+        currentIndex: (typeof rawQuest.currentIndex === "number" && Number.isFinite(rawQuest.currentIndex) && rawQuest.currentIndex >= 0) ? Math.floor(rawQuest.currentIndex) : 0,
+        pythonCorrectCount: (typeof rawQuest.pythonCorrectCount === "number" && Number.isFinite(rawQuest.pythonCorrectCount) && rawQuest.pythonCorrectCount >= 0) ? Math.floor(rawQuest.pythonCorrectCount) : 0,
+        claimedIds: Array.isArray(rawQuest.claimedIds) ? rawQuest.claimedIds.filter(function (id) { return typeof id === "string"; }) : [],
+        collapsed: Boolean(rawQuest.collapsed)
+    };
+
+    const rawCrisis = (data.cityCrisisState && typeof data.cityCrisisState === "object") ? data.cityCrisisState : {};
+    const validatedCrisisState = {
+        activeCrisisId: typeof rawCrisis.activeCrisisId === "string" ? rawCrisis.activeCrisisId : null,
+        resolvedCount: (typeof rawCrisis.resolvedCount === "number" && Number.isFinite(rawCrisis.resolvedCount) && rawCrisis.resolvedCount >= 0) ? Math.floor(rawCrisis.resolvedCount) : 0,
+        ticksSinceLastCrisis: (typeof rawCrisis.ticksSinceLastCrisis === "number" && Number.isFinite(rawCrisis.ticksSinceLastCrisis) && rawCrisis.ticksSinceLastCrisis >= 0) ? Math.floor(rawCrisis.ticksSinceLastCrisis) : 0,
+        lastTriggeredAt: (typeof rawCrisis.lastTriggeredAt === "number" && Number.isFinite(rawCrisis.lastTriggeredAt)) ? rawCrisis.lastTriggeredAt : 0,
+        triggeredMilestones: Array.isArray(rawCrisis.triggeredMilestones) ? rawCrisis.triggeredMilestones.filter(function (id) { return typeof id === "string"; }) : []
+    };
+
     return {
         version: data.version,
         completedLevels: validatedCompleted,
@@ -3402,6 +3420,8 @@ function validateSaveData(data) {
         dailyBuild: data.dailyBuild && typeof data.dailyBuild === "object" ? data.dailyBuild : null,
         cityState: data.cityState && typeof data.cityState === "object" ? data.cityState : null,
         cityCanvasState: data.cityCanvasState && typeof data.cityCanvasState === "object" ? data.cityCanvasState : null,
+        cityQuestState: validatedQuestState,
+        cityCrisisState: validatedCrisisState,
         metrics: data.metrics && typeof data.metrics === "object" ? data.metrics : null
     };
 }
@@ -3502,6 +3522,8 @@ function saveGameProgress() {
             dailyBuild: DailyBuildManager.getData(),
             cityState: (window.CityEngine && window.CityEngine.getState) ? window.CityEngine.getState() : null,
             cityCanvasState: (window.CityCanvas && window.CityCanvas.getState && window.CityCanvas.grid && window.CityCanvas.grid.length > 0) ? window.CityCanvas.getState() : null,
+            cityQuestState: (window.CityQuestManager && typeof window.CityQuestManager.getData === "function") ? window.CityQuestManager.getData() : null,
+            cityCrisisState: (window.CityCrisisManager && typeof window.CityCrisisManager.getData === "function") ? window.CityCrisisManager.getData() : null,
             metrics: {
                 totalQuestionsAttempted: totalQuestionsAttempted,
                 totalCorrectAnswers: totalCorrectAnswers,
@@ -3557,6 +3579,12 @@ function loadGameProgress() {
         window.CityEngine.centerOnDistrict("d1");
         window.CityEngine.render();
         window.CityEngine.updateHUD();
+    }
+    if (window.CityQuestManager && typeof window.CityQuestManager.reset === "function") {
+        window.CityQuestManager.reset();
+    }
+    if (window.CityCrisisManager && typeof window.CityCrisisManager.reset === "function") {
+        window.CityCrisisManager.reset();
     }
 
     updateStartScreenUI(false);
@@ -3701,9 +3729,15 @@ function loadGameProgress() {
         updateLivesDisplay();
         updateHintDisplay();
 
-        // Restore or migrate City Engine & Isometric Canvas state
+        // Restore or migrate City Engine, Isometric Canvas, Quests & Crisis state
         if (window.CityCanvas && valid.cityCanvasState && typeof window.CityCanvas.loadState === "function") {
             window.CityCanvas.loadState(valid.cityCanvasState);
+        }
+        if (window.CityQuestManager && typeof window.CityQuestManager.setData === "function") {
+            window.CityQuestManager.setData(valid.cityQuestState);
+        }
+        if (window.CityCrisisManager && typeof window.CityCrisisManager.setData === "function") {
+            window.CityCrisisManager.setData(valid.cityCrisisState);
         }
         if (window.CityEngine) {
             if (valid.cityState) {
@@ -3788,6 +3822,12 @@ function resetWorldProgressForNewRun() {
             window.CityEngine.economy.goods = 10;
         }
         window.CityEngine.lastKnownCityLevel = 1;
+        if (window.CityQuestManager && typeof window.CityQuestManager.reset === "function") {
+            window.CityQuestManager.reset();
+        }
+        if (window.CityCrisisManager && typeof window.CityCrisisManager.reset === "function") {
+            window.CityCrisisManager.reset();
+        }
         if (window.CityCanvas && typeof window.CityCanvas.initGrid === "function") {
             window.CityCanvas.initGrid();
             window.CityCanvas.render();
@@ -3872,6 +3912,12 @@ function clearSavedProgress() {
             window.CityEngine.economy.goods = 10;
         }
         window.CityEngine.lastKnownCityLevel = 1;
+        if (window.CityQuestManager && typeof window.CityQuestManager.reset === "function") {
+            window.CityQuestManager.reset();
+        }
+        if (window.CityCrisisManager && typeof window.CityCrisisManager.reset === "function") {
+            window.CityCrisisManager.reset();
+        }
         if (window.CityCanvas && typeof window.CityCanvas.initGrid === "function") {
             window.CityCanvas.initGrid();
             window.CityCanvas.render();
@@ -4301,6 +4347,9 @@ const DailyBuildManager = {
                     b.classList.add("btn-correct");
                     AudioManager.playSound("correct");
                     DailyBuildManager.activeRunScore += 1;
+                    if (window.CityQuestManager && typeof window.CityQuestManager.recordCorrectAnswer === "function") {
+                        window.CityQuestManager.recordCorrectAnswer();
+                    }
                 } else {
                     b.classList.add("btn-wrong");
                     btns[q.correct].classList.add("btn-correct");
@@ -4727,6 +4776,9 @@ function handleCodeBuilderAnswer(isCorrect, assembledCode, expectedCode, questio
         // City Builder construction hook
         if (window.CityEngine && window.CityEngine.onCorrectChallengeAnswer) {
             window.CityEngine.onCorrectChallengeAnswer();
+        }
+        if (window.CityQuestManager && typeof window.CityQuestManager.recordCorrectAnswer === "function") {
+            window.CityQuestManager.recordCorrectAnswer();
         }
         if (window.CityEngine && window.CityEngine.updateHUD) {
             window.CityEngine.updateHUD();
@@ -6232,6 +6284,9 @@ function handleAnswer(selectedIndex) {
         if (window.CityEngine && window.CityEngine.onCorrectChallengeAnswer) {
             window.CityEngine.onCorrectChallengeAnswer();
         }
+        if (window.CityQuestManager && typeof window.CityQuestManager.recordCorrectAnswer === "function") {
+            window.CityQuestManager.recordCorrectAnswer();
+        }
         if (window.CityEngine && window.CityEngine.updateHUD) {
             window.CityEngine.updateHUD();
         }
@@ -6508,9 +6563,19 @@ function handleAnswer(selectedIndex) {
 continueButton.addEventListener("click", function () {
     AudioManager.playSound("click");
 
-    // Practice Python (+Coins) & Building Upgrade Check session continuation
+    // Practice Python (+Coins), Crisis Rescue Sprint & legacy Upgrade Check session continuation
     if (window.CityChallengeSession) {
         const sess = window.CityChallengeSession;
+        if (sess.mode === "crisis" && sess.completed) {
+            window.CityChallengeSession = null;
+            if (cityChallengeModal) {
+                const cardEl = cityChallengeModal.querySelector(".challenge-modal-card");
+                if (cardEl) cardEl.classList.remove("crisis-modal-theme");
+                cityChallengeModal.style.display = "none";
+            }
+            if (window.CityEngine) window.CityEngine.updateHUD();
+            return;
+        }
         if (sess.mode === "upgrade" && sess.completed) {
             const tx = sess.x;
             const ty = sess.y;
@@ -8384,10 +8449,45 @@ function pickCityPythonQuestion(preferredDifficulty) {
     return picked;
 }
 
+function pickCrisisPythonQuestion() {
+    const pools = [];
+    if (typeof houseQuestions !== "undefined") pools.push.apply(pools, houseQuestions);
+    if (typeof rocketQuestions !== "undefined") pools.push.apply(pools, rocketQuestions);
+    if (typeof robotQuestions !== "undefined") pools.push.apply(pools, robotQuestions);
+
+    const validMcq = pools.filter(function (q) {
+        return q && Array.isArray(q.options) && q.options.length >= 2 && Number.isInteger(q.correct);
+    });
+    if (validMcq.length === 0) return null;
+
+    const debugCandidates = validMcq.filter(function (q) {
+        return q.type === "bug" || q.type === "output";
+    });
+    const sourcePool = debugCandidates.length > 0 ? debugCandidates : validMcq;
+
+    let unseen = sourcePool.filter(function (q) {
+        return !cityPracticeSeenIds.has(q.id);
+    });
+    if (unseen.length === 0) {
+        unseen = sourcePool.slice();
+    }
+    const picked = unseen[Math.floor(Math.random() * unseen.length)];
+    if (picked && picked.id) cityPracticeSeenIds.add(picked.id);
+    return picked;
+}
+
 function presentCityModalQuestion(meta, question) {
     currentQuestion = question;
     isAnswerLocked = false;
     hintUsedForCurrentQuestion = false;
+
+    if (cityChallengeModal) {
+        const cardEl = cityChallengeModal.querySelector(".challenge-modal-card");
+        if (cardEl) {
+            if (meta && meta.isCrisis) cardEl.classList.add("crisis-modal-theme");
+            else cardEl.classList.remove("crisis-modal-theme");
+        }
+    }
 
     const bIconEl = document.getElementById("challenge-building-icon");
     const bTitleEl = document.getElementById("challenge-building-title");
@@ -8462,6 +8562,31 @@ function loadNextCityChallengeSessionQuestion() {
     if (!sess) return;
     if (window.CityEngine) window.CityEngine.activeChallengeBuildingId = null;
 
+    if (sess.mode === "crisis") {
+        const crisis = sess.crisis || {
+            id: sess.crisisId || "grid_overload",
+            icon: "⚠️",
+            badge: "⚠️ CITY CRISIS",
+            title: "CITY EMERGENCY DISPATCH",
+            subtitle: "SOLVE 2 PYTHON FIXES TO STABILIZE CITY (+200 🪙, +100 XP)"
+        };
+        const stepNum = Math.min(sess.totalRequired || 2, (sess.solvedCount || 0) + 1);
+        const totalSteps = sess.totalRequired || 2;
+        const cq = pickCrisisPythonQuestion() || pickCityPythonQuestion(null);
+        if (!cq) return;
+
+        presentCityModalQuestion({
+            isCrisis: true,
+            icon: crisis.icon || "⚠️",
+            title: "CRISIS RESCUE: " + crisis.title,
+            subtitle: crisis.subtitle || "SOLVE 2 PYTHON DEBUGGING CHECKS (+200 🪙, +100 XP)",
+            stageTag: "EMERGENCY DISPATCH",
+            missionTag: "Rescue Fix " + stepNum + " of " + totalSteps + " • +200 🪙, +100 XP",
+            badgeText: "🚨 FIX " + stepNum + " / " + totalSteps
+        }, cq);
+        return;
+    }
+
     const cityLevel = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function") ? window.CityEngine.getCityLevel() : 1;
     const prefDiff = cityLevel >= 4 ? null : (cityLevel >= 2 ? "EASY" : "VERY EASY");
     const q = pickCityPythonQuestion(prefDiff) || pickCityPythonQuestion(null);
@@ -8469,6 +8594,7 @@ function loadNextCityChallengeSessionQuestion() {
 
     if (sess.mode === "upgrade") {
         presentCityModalQuestion({
+            isCrisis: false,
             icon: "⬆️",
             title: "UPGRADE CHECK: " + (sess.buildingName || "BUILDING").toUpperCase(),
             subtitle: "TIER " + (sess.targetTier - 1) + " ➔ TIER " + sess.targetTier + " • UPGRADE COST: " + sess.cost + " 🪙",
@@ -8479,6 +8605,7 @@ function loadNextCityChallengeSessionQuestion() {
     } else {
         sess.questionsDone = sess.questionsDone || 0;
         presentCityModalQuestion({
+            isCrisis: false,
             icon: "🐍",
             title: "PRACTICE PYTHON (+COINS)",
             subtitle: "EARN +10 XP (+ACADEMY BONUS) & +50 CODECOINS PER CORRECT ANSWER",
@@ -8551,8 +8678,54 @@ function handleCityChallengeModalAnswer(selectedIndex) {
         if (question.concept) {
             ConceptMasteryManager.recordAttempt(question.concept, true);
         }
+        if (window.CityQuestManager && typeof window.CityQuestManager.recordCorrectAnswer === "function") {
+            window.CityQuestManager.recordCorrectAnswer();
+        }
 
-        if (sess.mode === "upgrade") {
+        if (sess.mode === "crisis") {
+            sess.solvedCount = (sess.solvedCount || 0) + 1;
+            const totalReq = sess.totalRequired || 2;
+            const isComplete = sess.solvedCount >= totalReq;
+
+            if (isComplete) {
+                sess.completed = true;
+                const resolvedCrisis = (window.CityCrisisManager && typeof window.CityCrisisManager.resolveActiveCrisis === "function")
+                    ? window.CityCrisisManager.resolveActiveCrisis()
+                    : sess.crisis;
+                const rescueReward = applyPythonChallengeRewards({
+                    baseXp: 100,
+                    baseCoins: 200,
+                    triggerEl: answerButtons[selectedIndex]
+                });
+                AudioManager.playSound("levelCompleted");
+
+                const crisisTitle = (resolvedCrisis && resolvedCrisis.title) || (sess.crisis && sess.crisis.title) || "CITY CRISIS";
+                showToast("achievement", "🚨 CRISIS RESOLVED!", crisisTitle + " Stabilized!", "Awarded +" + rescueReward.earnedCoins + " CodeCoins & +" + rescueReward.earnedXp + " XP!", "🛡️");
+
+                resultBox.className = "result-box result-correct";
+                resultStatus.textContent = "✅ CRISIS STABILIZED! (" + sess.solvedCount + "/" + totalReq + ")";
+                resultXpTag.textContent = "+" + rescueReward.earnedXp + " XP • +" + rescueReward.earnedCoins + " 🪙";
+                resultXpTag.className = "result-pill xp-pill xp-earned";
+                if (resultLifeTag) resultLifeTag.style.display = "none";
+                if (resultPieceTag) {
+                    resultPieceTag.textContent = "🛡️ Rescue Bonus Claimed!";
+                    resultPieceTag.style.display = "inline-flex";
+                }
+                continueButton.textContent = "RETURN TO CITY ➔";
+            } else {
+                AudioManager.playSound("correct");
+                resultBox.className = "result-box result-correct";
+                resultStatus.textContent = "✅ PATCH 1 OF " + totalReq + " APPLIED!";
+                resultXpTag.textContent = "1 MORE FIX TO CLEAR CRISIS";
+                resultXpTag.className = "result-pill xp-pill xp-earned";
+                if (resultLifeTag) resultLifeTag.style.display = "none";
+                if (resultPieceTag) {
+                    resultPieceTag.textContent = "🚨 Complete Fix 2 for +200 🪙 & +100 XP!";
+                    resultPieceTag.style.display = "inline-flex";
+                }
+                continueButton.textContent = "RESCUE STEP " + (sess.solvedCount + 1) + " OF " + totalReq + " ➔";
+            }
+        } else if (sess.mode === "upgrade") {
             let upgraded = false;
             if (window.CityEngine && window.CityEngine.spendCodeCoins(sess.cost)) {
                 if (window.CityCanvas && typeof window.CityCanvas.upgradeBuildingAt === "function") {
@@ -8640,7 +8813,7 @@ function handleCityChallengeModalAnswer(selectedIndex) {
         answerButtons[question.correct].classList.add("btn-correct");
 
         resultBox.className = "result-box result-wrong";
-        resultStatus.textContent = sess.mode === "upgrade" ? "❌ UPGRADE PAUSED (0 🪙 SPENT)" : "❌ INCORRECT";
+        resultStatus.textContent = sess.mode === "crisis" ? "❌ PATCH FAILED — TRY NEXT DIAGNOSTIC" : (sess.mode === "upgrade" ? "❌ UPGRADE PAUSED (0 🪙 SPENT)" : "❌ INCORRECT");
         resultXpTag.textContent = "+0 XP";
         resultXpTag.className = "result-pill xp-pill xp-zero";
         if (resultLifeTag) resultLifeTag.style.display = "none";
@@ -8652,7 +8825,7 @@ function handleCityChallengeModalAnswer(selectedIndex) {
         resultCorrectAnswer.innerHTML = '<span class="correct-label">Correct answer:</span> <span class="correct-val">' + escapeHtml(question.options[question.correct]) + '</span>';
         resultCorrectAnswer.style.display = "block";
         if (resultWrongChoiceNote) resultWrongChoiceNote.style.display = "none";
-        continueButton.textContent = sess.mode === "upgrade" ? "TRY ANOTHER CHECK ➔" : "TRY ANOTHER QUESTION ➔";
+        continueButton.textContent = sess.mode === "crisis" ? "NEXT DIAGNOSTIC CHECK ➔" : (sess.mode === "upgrade" ? "TRY ANOTHER CHECK ➔" : "TRY ANOTHER QUESTION ➔");
     }
 
     if (resultConceptBar && question.concept) {
@@ -8727,6 +8900,9 @@ function startMistakeReviewRetry(mistake) {
             if (sel === correctIdx) {
                 btn.classList.add("btn-correct");
                 AudioManager.playSound("correct");
+                if (window.CityQuestManager && typeof window.CityQuestManager.recordCorrectAnswer === "function") {
+                    window.CityQuestManager.recordCorrectAnswer();
+                }
                 if (!mistake.rewarded) {
                     mistake.rewarded = true;
                     const r = applyPythonChallengeRewards({ baseXp: 10, baseCoins: 50, triggerEl: btn });
@@ -8796,7 +8972,11 @@ if (challengeModalClose) {
     challengeModalClose.addEventListener("click", function () {
         AudioManager.playSound("click");
         window.CityChallengeSession = null;
-        if (cityChallengeModal) cityChallengeModal.style.display = "none";
+        if (cityChallengeModal) {
+            const cardEl = cityChallengeModal.querySelector(".challenge-modal-card");
+            if (cardEl) cardEl.classList.remove("crisis-modal-theme");
+            cityChallengeModal.style.display = "none";
+        }
         if (window.CityEngine) {
             window.CityEngine.closeChallengeModal();
         }
@@ -8913,7 +9093,458 @@ if (recordsToAchBtn) {
     };
 }
 
-// Initialize City Engine at startup
+// ============================================================================
+// PHASE 2B: ACTIVE CITY QUESTS & LIVE CITY CRISIS RESCUE EVENTS
+// ============================================================================
+
+const CITY_QUEST_CHAIN = [
+    {
+        id: "road_planner",
+        icon: "🛣️",
+        title: "Road Planner",
+        desc: "Connect 3 houses to roads",
+        target: 3,
+        rewardCoins: 100,
+        rewardXp: 40,
+        getProgress: function () {
+            return (window.CityCanvas && typeof window.CityCanvas.countConnectedHouses === "function")
+                ? window.CityCanvas.countConnectedHouses()
+                : 0;
+        }
+    },
+    {
+        id: "growing_neighborhood",
+        icon: "🏡",
+        title: "Growing Neighborhood",
+        desc: "Build a Medium House",
+        target: 1,
+        rewardCoins: 150,
+        rewardXp: 50,
+        getProgress: function () {
+            return (window.CityCanvas && typeof window.CityCanvas.countBuildingsByTool === "function")
+                ? window.CityCanvas.countBuildingsByTool("residential", "house_medium")
+                : 0;
+        }
+    },
+    {
+        id: "python_apprentice",
+        icon: "🐍",
+        title: "Python Apprentice",
+        desc: "Answer 3 Python questions correctly",
+        target: 3,
+        rewardCoins: 150,
+        rewardXp: 60,
+        getProgress: function (state) {
+            return state ? (state.pythonCorrectCount || 0) : 0;
+        }
+    },
+    {
+        id: "open_for_business",
+        icon: "🏪",
+        title: "Open for Business",
+        desc: "Reach Level 2 & place 1 Commerce building",
+        target: 2,
+        rewardCoins: 250,
+        rewardXp: 80,
+        getProgress: function () {
+            const lvl = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function")
+                ? window.CityEngine.getCityLevel()
+                : 1;
+            const com = (window.CityCanvas && typeof window.CityCanvas.countBuildingsByTool === "function")
+                ? window.CityCanvas.countBuildingsByTool("commerce")
+                : 0;
+            return (lvl >= 2 ? 1 : 0) + (com >= 1 ? 1 : 0);
+        }
+    },
+    {
+        id: "powering_up",
+        icon: "⚡",
+        title: "Powering Up",
+        desc: "Reach Level 3 & place 1 Services building",
+        target: 2,
+        rewardCoins: 300,
+        rewardXp: 100,
+        getProgress: function () {
+            const lvl = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function")
+                ? window.CityEngine.getCityLevel()
+                : 1;
+            const svc = (window.CityCanvas && typeof window.CityCanvas.countBuildingsByTool === "function")
+                ? window.CityCanvas.countBuildingsByTool("services")
+                : 0;
+            return (lvl >= 3 ? 1 : 0) + (svc >= 1 ? 1 : 0);
+        }
+    }
+];
+
+const CityQuestManager = {
+    state: {
+        currentIndex: 0,
+        pythonCorrectCount: 0,
+        claimedIds: [],
+        collapsed: false
+    },
+
+    init: function () {
+        const toggleBtn = document.getElementById("city-quest-toggle");
+        const claimBtn = document.getElementById("city-quest-claim-btn");
+
+        if (toggleBtn && !toggleBtn.dataset.boundQuest) {
+            toggleBtn.dataset.boundQuest = "1";
+            toggleBtn.addEventListener("click", function () {
+                if (window.AudioManager) AudioManager.playSound("click");
+                CityQuestManager.state.collapsed = !CityQuestManager.state.collapsed;
+                CityQuestManager.refresh();
+                saveGameProgress();
+            });
+        }
+
+        if (claimBtn && !claimBtn.dataset.boundQuest) {
+            claimBtn.dataset.boundQuest = "1";
+            claimBtn.addEventListener("click", function () {
+                CityQuestManager.claimActiveQuest();
+            });
+        }
+
+        this.refresh();
+    },
+
+    reset: function () {
+        this.state = {
+            currentIndex: 0,
+            pythonCorrectCount: 0,
+            claimedIds: [],
+            collapsed: false
+        };
+        this.refresh();
+    },
+
+    getData: function () {
+        return {
+            currentIndex: this.state.currentIndex,
+            pythonCorrectCount: this.state.pythonCorrectCount,
+            claimedIds: this.state.claimedIds.slice(),
+            collapsed: Boolean(this.state.collapsed)
+        };
+    },
+
+    setData: function (saved) {
+        if (!saved || typeof saved !== "object") {
+            this.reset();
+            return;
+        }
+        this.state = {
+            currentIndex: (typeof saved.currentIndex === "number" && saved.currentIndex >= 0) ? Math.floor(saved.currentIndex) : 0,
+            pythonCorrectCount: (typeof saved.pythonCorrectCount === "number" && saved.pythonCorrectCount >= 0) ? Math.floor(saved.pythonCorrectCount) : 0,
+            claimedIds: Array.isArray(saved.claimedIds) ? saved.claimedIds.slice() : [],
+            collapsed: Boolean(saved.collapsed)
+        };
+        this.refresh();
+    },
+
+    recordCorrectAnswer: function () {
+        this.state.pythonCorrectCount = (this.state.pythonCorrectCount || 0) + 1;
+        this.refresh();
+    },
+
+    getActiveQuest: function () {
+        for (let i = 0; i < CITY_QUEST_CHAIN.length; i++) {
+            if (this.state.claimedIds.indexOf(CITY_QUEST_CHAIN[i].id) === -1) {
+                this.state.currentIndex = i;
+                return CITY_QUEST_CHAIN[i];
+            }
+        }
+        this.state.currentIndex = CITY_QUEST_CHAIN.length;
+        return null;
+    },
+
+    getActiveProgress: function (quest) {
+        if (!quest) return 0;
+        const raw = quest.getProgress(this.state);
+        return Math.max(0, Math.min(quest.target, Math.floor(raw || 0)));
+    },
+
+    claimActiveQuest: function () {
+        const quest = this.getActiveQuest();
+        if (!quest) return null;
+
+        const prog = this.getActiveProgress(quest);
+        if (prog < quest.target) return null;
+
+        if (this.state.claimedIds.indexOf(quest.id) === -1) {
+            this.state.claimedIds.push(quest.id);
+        }
+        this.getActiveQuest();
+
+        const claimBtn = document.getElementById("city-quest-claim-btn");
+        const reward = applyPythonChallengeRewards({
+            baseXp: quest.rewardXp,
+            baseCoins: quest.rewardCoins,
+            triggerEl: claimBtn || scoreDisplay
+        });
+
+        if (window.AudioManager) AudioManager.playSound("levelCompleted");
+        if (typeof showToast === "function") {
+            showToast(
+                "achievement",
+                "🏆 QUEST COMPLETE!",
+                quest.title,
+                "Claimed +" + reward.earnedCoins + " CodeCoins & +" + reward.earnedXp + " XP!",
+                quest.icon || "🎯"
+            );
+        }
+
+        this.refresh();
+        saveGameProgress();
+        return reward;
+    },
+
+    refresh: function () {
+        const card = document.getElementById("city-quest-card");
+        if (!card) return;
+
+        const iconEl = document.getElementById("city-quest-icon");
+        const titleEl = document.getElementById("city-quest-title");
+        const toggleBtn = document.getElementById("city-quest-toggle");
+        const bodyEl = document.getElementById("city-quest-body");
+        const descEl = document.getElementById("city-quest-desc");
+        const barEl = document.getElementById("city-quest-bar");
+        const progressEl = document.getElementById("city-quest-progress");
+        const rewardEl = document.getElementById("city-quest-reward");
+        const claimBtn = document.getElementById("city-quest-claim-btn");
+
+        if (bodyEl) bodyEl.style.display = this.state.collapsed ? "none" : "block";
+        if (toggleBtn) toggleBtn.textContent = this.state.collapsed ? "▸" : "▾";
+        card.classList.toggle("collapsed", Boolean(this.state.collapsed));
+
+        const quest = this.getActiveQuest();
+        if (!quest) {
+            card.classList.add("quest-all-done");
+            card.classList.remove("quest-ready");
+            if (iconEl) iconEl.textContent = "🏆";
+            if (titleEl) titleEl.textContent = "All City Quests Complete!";
+            if (descEl) descEl.textContent = "Master Planner! Keep expanding districts & solving Python challenges.";
+            if (barEl) barEl.style.width = "100%";
+            if (progressEl) progressEl.textContent = CITY_QUEST_CHAIN.length + " / " + CITY_QUEST_CHAIN.length;
+            if (rewardEl) rewardEl.textContent = "✅ All Rewards Claimed";
+            if (claimBtn) claimBtn.style.display = "none";
+            return;
+        }
+
+        card.classList.remove("quest-all-done");
+        const prog = this.getActiveProgress(quest);
+        const pct = Math.round((prog / quest.target) * 100);
+        const isReady = prog >= quest.target;
+
+        card.classList.toggle("quest-ready", isReady);
+        if (iconEl) iconEl.textContent = quest.icon || "🎯";
+        if (titleEl) titleEl.textContent = quest.title;
+        if (descEl) descEl.textContent = quest.desc;
+        if (barEl) barEl.style.width = pct + "%";
+        if (progressEl) progressEl.textContent = prog + " / " + quest.target;
+        if (rewardEl) rewardEl.textContent = "+" + quest.rewardCoins + " 🪙 • +" + quest.rewardXp + " XP";
+        if (claimBtn) claimBtn.style.display = isReady ? "inline-flex" : "none";
+    }
+};
+window.CityQuestManager = CityQuestManager;
+
+const CITY_CRISIS_CATALOG = [
+    {
+        id: "grid_overload",
+        icon: "⚡",
+        badge: "⚠️ GRID OVERLOAD",
+        title: "POWER GRID OVERLOAD",
+        subtitle: "CITY EMERGENCY • SOLVE 2 PYTHON FIXES TO STABILIZE (+200 🪙, +100 XP)",
+        desc: "Power fluctuation detected across city feeders! Fix 2 Python bugs to stabilize the grid."
+    },
+    {
+        id: "syntax_outbreak",
+        icon: "🐛",
+        badge: "⚠️ SYNTAX OUTBREAK",
+        title: "SYNTAX BUG OUTBREAK",
+        subtitle: "CITY EMERGENCY • SOLVE 2 PYTHON FIXES TO PATCH CITY (+200 🪙, +100 XP)",
+        desc: "A wild SyntaxError swarm hit district servers! Solve 2 Python fixes to patch all nodes."
+    },
+    {
+        id: "traffic_jam",
+        icon: "🚦",
+        badge: "⚠️ TRAFFIC BOTTLENECK",
+        title: "TRAFFIC BOTTLENECK",
+        subtitle: "TRANSIT CRISIS • SOLVE 2 PYTHON FIXES TO CLEAR ROADS (+200 🪙, +100 XP)",
+        desc: "Intersection signals jammed downtown! Solve 2 Python checks to restore traffic flow."
+    }
+];
+
+const CityCrisisManager = {
+    state: {
+        activeCrisisId: null,
+        resolvedCount: 0,
+        ticksSinceLastCrisis: 0,
+        lastTriggeredAt: 0,
+        triggeredMilestones: []
+    },
+
+    init: function () {
+        const alertBtn = document.getElementById("hud-crisis-alert");
+        if (alertBtn && !alertBtn.dataset.boundCrisis) {
+            alertBtn.dataset.boundCrisis = "1";
+            alertBtn.addEventListener("click", function () {
+                if (window.AudioManager) AudioManager.playSound("click");
+                CityCrisisManager.openModal();
+            });
+        }
+        this.updateHUDAlert();
+    },
+
+    reset: function () {
+        this.state = {
+            activeCrisisId: null,
+            resolvedCount: 0,
+            ticksSinceLastCrisis: 0,
+            lastTriggeredAt: 0,
+            triggeredMilestones: []
+        };
+        this.updateHUDAlert();
+    },
+
+    getData: function () {
+        return {
+            activeCrisisId: this.state.activeCrisisId || null,
+            resolvedCount: this.state.resolvedCount || 0,
+            ticksSinceLastCrisis: this.state.ticksSinceLastCrisis || 0,
+            lastTriggeredAt: this.state.lastTriggeredAt || 0,
+            triggeredMilestones: Array.isArray(this.state.triggeredMilestones) ? this.state.triggeredMilestones.slice() : []
+        };
+    },
+
+    setData: function (saved) {
+        if (!saved || typeof saved !== "object") {
+            this.reset();
+            return;
+        }
+        this.state = {
+            activeCrisisId: typeof saved.activeCrisisId === "string" ? saved.activeCrisisId : null,
+            resolvedCount: (typeof saved.resolvedCount === "number" && saved.resolvedCount >= 0) ? Math.floor(saved.resolvedCount) : 0,
+            ticksSinceLastCrisis: (typeof saved.ticksSinceLastCrisis === "number" && saved.ticksSinceLastCrisis >= 0) ? Math.floor(saved.ticksSinceLastCrisis) : 0,
+            lastTriggeredAt: (typeof saved.lastTriggeredAt === "number") ? saved.lastTriggeredAt : 0,
+            triggeredMilestones: Array.isArray(saved.triggeredMilestones) ? saved.triggeredMilestones.slice() : []
+        };
+        this.updateHUDAlert();
+    },
+
+    getActiveCrisis: function () {
+        if (!this.state.activeCrisisId) return null;
+        return CITY_CRISIS_CATALOG.find(function (c) { return c.id === CityCrisisManager.state.activeCrisisId; }) || CITY_CRISIS_CATALOG[0];
+    },
+
+    updateHUDAlert: function () {
+        const alertEl = document.getElementById("hud-crisis-alert");
+        if (!alertEl) return;
+        const active = this.getActiveCrisis();
+        if (active) {
+            alertEl.style.display = "inline-flex";
+            alertEl.textContent = "⚠️ CITY CRISIS";
+            alertEl.title = active.title + " — Click to solve 2 Python fixes (+200 🪙, +100 XP)";
+        } else {
+            alertEl.style.display = "none";
+        }
+    },
+
+    triggerCrisis: function (typeId, opts) {
+        if (this.state.activeCrisisId && !(opts && opts.force)) {
+            return this.getActiveCrisis();
+        }
+        let chosen = typeId ? CITY_CRISIS_CATALOG.find(function (c) { return c.id === typeId; }) : null;
+        if (!chosen) {
+            chosen = CITY_CRISIS_CATALOG[(this.state.resolvedCount || 0) % CITY_CRISIS_CATALOG.length];
+        }
+        this.state.activeCrisisId = chosen.id;
+        this.state.ticksSinceLastCrisis = 0;
+        this.state.lastTriggeredAt = Date.now();
+        this.updateHUDAlert();
+
+        if (typeof showToast === "function") {
+            showToast("warning", "⚠️ CITY CRISIS!", chosen.title, "Click ⚠️ CITY CRISIS in the Top HUD to solve 2 Python fixes (+200 🪙, +100 XP)!", chosen.icon || "🚨");
+        }
+        if (window.AudioManager && !(opts && opts.silent)) {
+            AudioManager.playSound("wrong");
+        }
+        saveGameProgress();
+        return chosen;
+    },
+
+    checkMilestones: function () {
+        if (this.state.activeCrisisId) return null;
+        const triggered = this.state.triggeredMilestones || [];
+        const cityLvl = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function") ? window.CityEngine.getCityLevel() : 1;
+        const stats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function") ? window.CityCanvas.getCityStats() : { buildingCount: 0 };
+        const powerShortage = Boolean(window.CityEngine && window.CityEngine.services && window.CityEngine.services.powerShortage);
+
+        if (triggered.indexOf("m_6_buildings") === -1 && stats.buildingCount >= 6) {
+            triggered.push("m_6_buildings");
+            this.state.triggeredMilestones = triggered;
+            return this.triggerCrisis("traffic_jam");
+        }
+        if (triggered.indexOf("m_level_2") === -1 && cityLvl >= 2) {
+            triggered.push("m_level_2");
+            this.state.triggeredMilestones = triggered;
+            return this.triggerCrisis("syntax_outbreak");
+        }
+        if (triggered.indexOf("m_grid_or_lvl3") === -1 && (powerShortage || cityLvl >= 3)) {
+            triggered.push("m_grid_or_lvl3");
+            this.state.triggeredMilestones = triggered;
+            return this.triggerCrisis("grid_overload");
+        }
+        return null;
+    },
+
+    onEconomyTick: function () {
+        if (this.state.activeCrisisId) return null;
+        this.state.ticksSinceLastCrisis = (this.state.ticksSinceLastCrisis || 0) + 1;
+        const milestoneTriggered = this.checkMilestones();
+        if (milestoneTriggered) return milestoneTriggered;
+
+        const stats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function") ? window.CityCanvas.getCityStats() : { buildingCount: 0 };
+        if (stats.buildingCount >= 4 && this.state.ticksSinceLastCrisis >= 18) {
+            return this.triggerCrisis();
+        }
+        return null;
+    },
+
+    openModal: function () {
+        const crisis = this.getActiveCrisis();
+        if (!crisis || !cityChallengeModal) return;
+        if (window.CityEngine) window.CityEngine.activeChallengeBuildingId = null;
+
+        window.CityChallengeSession = {
+            mode: "crisis",
+            crisisId: crisis.id,
+            crisis: crisis,
+            solvedCount: 0,
+            totalRequired: 2,
+            completed: false
+        };
+        loadNextCityChallengeSessionQuestion();
+        cityChallengeModal.style.display = "flex";
+    },
+
+    resolveActiveCrisis: function () {
+        const resolved = this.getActiveCrisis();
+        this.state.activeCrisisId = null;
+        this.state.resolvedCount = (this.state.resolvedCount || 0) + 1;
+        this.state.ticksSinceLastCrisis = 0;
+        this.updateHUDAlert();
+        saveGameProgress();
+        return resolved;
+    }
+};
+window.CityCrisisManager = CityCrisisManager;
+window.triggerCityCrisis = function (typeId) {
+    return CityCrisisManager.triggerCrisis(typeId, { force: true });
+};
+
+// Initialize City Engine, Quests & Crisis Manager at startup
+CityQuestManager.init();
+CityCrisisManager.init();
 if (window.CityEngine && typeof window.CityEngine.init === "function") {
     window.CityEngine.init();
     window.CityEngine.updateHUD();
