@@ -162,7 +162,9 @@
         },
 
         // Interaction state
-        selectedTool: "select", // "select" | "road" | "residential"
+        selectedTool: "select", // "select" | "road" | "residential" | "move"
+        roadSubMode: "build",   // "build" | "remove"
+        movingBuilding: null,   // { building, fromX, fromY } | null
         hoveredTile: null,
         selectedTile: null,
         selectedBuilding: null,
@@ -426,11 +428,23 @@
             // Keyboard navigation
             window.addEventListener("keydown", (e) => {
                 if (e.key === "Escape") {
-                    this.dismissInspector();
-                    this.setTool("select");
+                    if (this.selectedTool === "move") {
+                        this.cancelMoveBuilding(true);
+                    } else {
+                        this.dismissInspector();
+                        this.setTool("select");
+                    }
                 } else if (e.key === " " && document.activeElement === document.body) {
                     e.preventDefault();
                     this.recenter();
+                }
+            });
+
+            // Right-click cancels building move mode safely
+            this.canvas.addEventListener("contextmenu", (e) => {
+                if (this.selectedTool === "move") {
+                    e.preventDefault();
+                    this.cancelMoveBuilding(true);
                 }
             });
         },
@@ -450,6 +464,13 @@
         handlePointerDown(e) {
             if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
 
+            // Right-click exits move mode safely without panning or losing the building
+            if (e.button === 2 && this.selectedTool === "move") {
+                e.preventDefault();
+                this.cancelMoveBuilding(true);
+                return;
+            }
+
             const { canvasX, canvasY, worldX, worldY } = this.getCanvasCoords(e);
             this.isPointerDown = true;
             this.hasPanned = false;
@@ -458,11 +479,15 @@
 
             const { gridX, gridY } = screenToGrid(worldX, worldY);
 
-            // If Road tool active and primary button, start road drag placement
+            // If Road tool active and primary button, start road drag placement/removal
             if (this.selectedTool === "road" && e.button === 0 && this.isValidTile(gridX, gridY)) {
                 this.isRoadDragging = true;
                 this.placedRoadTilesInDrag.clear();
-                this.placeRoadAt(gridX, gridY);
+                if (this.roadSubMode === "remove") {
+                    this.removeRoadAt(gridX, gridY);
+                } else {
+                    this.placeRoadAt(gridX, gridY);
+                }
             }
         },
 
@@ -492,9 +517,13 @@
                     this.camera.x = this.panStartCamera.x + dx;
                     this.camera.y = this.panStartCamera.y + dy;
                     this.requestRender();
-                } else if (this.isRoadDragging && this.isValidTile(gridX, gridY)) {
-                    // Placing road tiles along dragged path
-                    this.placeRoadAt(gridX, gridY);
+                } else if (this.isRoadDragging && this.selectedTool === "road" && this.isValidTile(gridX, gridY)) {
+                    // Placing or removing road tiles along dragged path
+                    if (this.roadSubMode === "remove") {
+                        this.removeRoadAt(gridX, gridY);
+                    } else {
+                        this.placeRoadAt(gridX, gridY);
+                    }
                 }
             }
         },
@@ -511,14 +540,19 @@
             this.isRoadDragging = false;
             this.placedRoadTilesInDrag.clear();
 
-            // If this was a clean click without significant drag
-            if (!wasPanning && this.isValidTile(gridX, gridY)) {
+            // If this was a clean primary click without significant drag
+            if (e.button === 0 && !wasPanning && this.isValidTile(gridX, gridY)) {
                 this.handleTileClick(gridX, gridY);
             }
         },
 
         handleTileClick(x, y) {
             const tile = this.grid[y][x];
+
+            if (this.selectedTool === "move") {
+                this.completeMoveBuilding(x, y);
+                return;
+            }
 
             if (this.selectedTool === "select") {
                 this.selectedTile = { x, y };
@@ -545,7 +579,11 @@
                 }
                 this.render();
             } else if (this.selectedTool === "road") {
-                this.placeRoadAt(x, y);
+                if (this.roadSubMode === "remove") {
+                    this.removeRoadAt(x, y);
+                } else {
+                    this.placeRoadAt(x, y);
+                }
             } else if (this.selectedTool === "residential") {
                 this.placeResidentialAt(x, y);
             }
@@ -710,6 +748,20 @@
             this.render();
         },
 
+        removeRoadAt(x, y) {
+            if (this.selectedTool !== "road" || this.roadSubMode !== "remove") return;
+            if (!this.isValidTile(x, y)) return;
+            const key = `${x},${y}`;
+            if (this.placedRoadTilesInDrag.has(key)) return;
+            this.placedRoadTilesInDrag.add(key);
+
+            const tile = this.grid[y][x];
+            if (tile.type !== "road" || tile.building) return;
+
+            tile.type = "grass";
+            this.render();
+        },
+
         placeResidentialAt(x, y) {
             if (!this.isValidTile(x, y)) return;
             const tile = this.grid[y][x];
@@ -739,24 +791,159 @@
         },
 
         // --------------------------------------------------------------------
-        // Floating Build Toolbar Setup
+        // Building Movement (Relocate)
+        // --------------------------------------------------------------------
+        startMoveBuilding(building, x, y) {
+            if (!building || !this.isValidTile(x, y)) return;
+
+            // Ensure building reference exists on source tile
+            const sourceTile = this.grid[y][x];
+            const buildingRef = sourceTile.building || building;
+            if (!sourceTile.building) {
+                sourceTile.building = buildingRef;
+            }
+
+            this.movingBuilding = {
+                building: buildingRef,
+                fromX: x,
+                fromY: y
+            };
+            this.selectedTool = "move";
+            this.selectedTile = { x, y };
+            this.selectedBuilding = buildingRef;
+
+            if (this.inspectorEl) {
+                this.inspectorEl.style.display = "none";
+            }
+
+            this.updateToolbarActiveState();
+            this.updateDockSubbar();
+            this.render();
+        },
+
+        completeMoveBuilding(targetX, targetY) {
+            if (!this.movingBuilding || !this.isValidTile(targetX, targetY)) return;
+
+            const { building, fromX, fromY } = this.movingBuilding;
+            const destTile = this.grid[targetY][targetX];
+
+            // Only relocate onto open grass tiles (excluding occupied/road/water/tree)
+            if (destTile.type !== "grass" || destTile.building) {
+                return;
+            }
+
+            // Free old tile
+            if (this.isValidTile(fromX, fromY)) {
+                this.grid[fromY][fromX].type = "grass";
+                this.grid[fromY][fromX].building = null;
+            }
+
+            // Occupy new tile while preserving building identity, level, and state
+            building.x = targetX;
+            building.y = targetY;
+            destTile.type = "residential";
+            destTile.building = building;
+
+            this.movingBuilding = null;
+            this.selectedTool = "select";
+            this.selectedTile = { x: targetX, y: targetY };
+            this.selectedBuilding = building;
+
+            this.updateToolbarActiveState();
+            this.updateDockSubbar();
+            this.showInspector(building, targetX, targetY);
+            this.render();
+        },
+
+        cancelMoveBuilding(reopenInspector = true) {
+            if (!this.movingBuilding) return;
+
+            const { building, fromX, fromY } = this.movingBuilding;
+            this.movingBuilding = null;
+            this.selectedTool = "select";
+
+            this.updateToolbarActiveState();
+            this.updateDockSubbar();
+
+            if (reopenInspector && this.isValidTile(fromX, fromY)) {
+                this.selectedTile = { x: fromX, y: fromY };
+                this.selectedBuilding = building;
+                this.showInspector(building, fromX, fromY);
+            } else {
+                this.selectedTile = null;
+                this.selectedBuilding = null;
+            }
+
+            this.render();
+        },
+
+        // --------------------------------------------------------------------
+        // Floating Build Toolbar & Sub-Bar Setup
         // --------------------------------------------------------------------
         setupBuildToolbar() {
             const toolbar = document.getElementById("city-build-toolbar");
             if (!toolbar) return;
 
-            // Clear previous toolbar and rebuild with exact required categories
+            // Clear previous toolbar and rebuild with crisp uniform 20x20 SVGs
             toolbar.innerHTML = "";
 
             const tools = [
-                { id: "select", icon: "👆", label: "Inspect", active: true, enabled: true },
-                { id: "residential", icon: "🏠", label: "Residential", active: false, enabled: true },
-                { id: "roads", icon: "🛣️", label: "Roads", active: false, enabled: true },
-                { id: "industry", icon: "🏭", label: "Industry", active: false, enabled: false },
-                { id: "commerce", icon: "🛒", label: "Commerce", active: false, enabled: false },
-                { id: "services", icon: "⚡", label: "Services", active: false, enabled: false },
-                { id: "education", icon: "🎓", label: "Education", active: false, enabled: false },
-                { id: "parks", icon: "🌳", label: "Parks/Landmarks", active: false, enabled: false }
+                {
+                    id: "select",
+                    label: "Inspect",
+                    active: true,
+                    enabled: true,
+                    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-6.5 1.8L9 20z"/><path d="M13 13l5 5"/></svg>`
+                },
+                {
+                    id: "residential",
+                    label: "Residential",
+                    active: false,
+                    enabled: true,
+                    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg>`
+                },
+                {
+                    id: "roads",
+                    label: "Roads",
+                    active: false,
+                    enabled: true,
+                    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20L9 4"/><path d="M18 20L15 4"/><path d="M12 5v2"/><path d="M12 11v2"/><path d="M12 17v2"/></svg>`
+                },
+                {
+                    id: "industry",
+                    label: "Industry",
+                    active: false,
+                    enabled: false,
+                    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M4 21V10l6 4v-4l6 4V5h4v16"/><path d="M8 17h1"/><path d="M13 17h1"/></svg>`
+                },
+                {
+                    id: "commerce",
+                    label: "Commerce",
+                    active: false,
+                    enabled: false,
+                    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M9.5 20v-4.5h5V20"/></svg>`
+                },
+                {
+                    id: "services",
+                    label: "Services",
+                    active: false,
+                    enabled: false,
+                    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-12h-7z"/></svg>`
+                },
+                {
+                    id: "education",
+                    label: "Education",
+                    active: false,
+                    enabled: false,
+                    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 10v6"/></svg>`
+                },
+                {
+                    id: "parks",
+                    label: "Parks/Landmarks",
+                    active: false,
+                    enabled: false,
+                    svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-5"/><path d="M7 16h10l-3-5h2l-4-6-4 6h2z"/></svg>`
+                }
             ];
 
             tools.forEach(t => {
@@ -765,9 +952,10 @@
                 btn.className = `build-tool-btn ${t.active ? "active" : ""} ${!t.enabled ? "disabled" : ""}`;
                 btn.setAttribute("data-tool-id", t.id);
                 btn.title = t.enabled ? `${t.label} Tool` : `${t.label} (Coming Soon)`;
+                if (!t.enabled) btn.setAttribute("aria-disabled", "true");
 
                 btn.innerHTML = `
-                    <span class="tool-icon">${t.icon}</span>
+                    <span class="tool-icon" aria-hidden="true">${t.svg}</span>
                     <span class="tool-label">${t.label}</span>
                     ${!t.enabled ? '<span class="tool-future-badge">SOON</span>' : ""}
                 `;
@@ -780,25 +968,107 @@
 
                 toolbar.appendChild(btn);
             });
+
+            this.updateDockSubbar();
         },
 
-        setTool(tool) {
-            this.selectedTool = tool;
-
-            // Update toolbar button highlights
+        updateToolbarActiveState() {
             const buttons = document.querySelectorAll(".city-build-toolbar .build-tool-btn");
             buttons.forEach(btn => {
                 const id = btn.getAttribute("data-tool-id");
-                const matches = (id === tool) || (id === "roads" && tool === "road");
+                const matches = (id === this.selectedTool) || (id === "roads" && this.selectedTool === "road");
                 if (matches) {
                     btn.classList.add("active");
+                    btn.setAttribute("aria-pressed", "true");
                 } else {
                     btn.classList.remove("active");
+                    btn.setAttribute("aria-pressed", "false");
                 }
             });
+        },
 
-            // If switching away from select, dismiss inspector
-            if (tool !== "select") {
+        getDockSubbarEl() {
+            let subbar = document.getElementById("city-dock-subbar");
+            if (!subbar) {
+                const dock = document.getElementById("city-bottom-dock");
+                const toolbar = document.getElementById("city-build-toolbar");
+                if (dock) {
+                    subbar = document.createElement("div");
+                    subbar.id = "city-dock-subbar";
+                    subbar.className = "city-dock-subbar";
+                    subbar.style.display = "none";
+                    if (toolbar) dock.insertBefore(subbar, toolbar);
+                    else dock.appendChild(subbar);
+                }
+            }
+            return subbar;
+        },
+
+        updateDockSubbar() {
+            const subbar = this.getDockSubbarEl();
+            if (!subbar) return;
+
+            if (this.selectedTool === "road") {
+                subbar.innerHTML = `
+                    <div class="dock-subbar-pill">
+                        <button type="button" id="road-mode-build-btn" class="dock-subbar-btn ${this.roadSubMode === "build" ? "active" : ""}" data-road-mode="build">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                            <span>Build Road</span>
+                        </button>
+                        <button type="button" id="road-mode-remove-btn" class="dock-subbar-btn danger ${this.roadSubMode === "remove" ? "active" : ""}" data-road-mode="remove">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
+                            <span>Remove Road</span>
+                        </button>
+                    </div>
+                `;
+                subbar.style.display = "flex";
+
+                const buildBtn = document.getElementById("road-mode-build-btn");
+                const removeBtn = document.getElementById("road-mode-remove-btn");
+                if (buildBtn) buildBtn.addEventListener("click", () => this.setRoadSubMode("build"));
+                if (removeBtn) removeBtn.addEventListener("click", () => this.setRoadSubMode("remove"));
+            } else if (this.selectedTool === "move" && this.movingBuilding) {
+                const name = this.movingBuilding.building?.name || "Building";
+                subbar.innerHTML = `
+                    <div class="dock-subbar-pill move-banner">
+                        <span class="dock-subbar-status">Relocating <strong>${name}</strong> &bull; Click an emerald grass tile</span>
+                        <button type="button" id="city-cancel-move-btn" class="dock-subbar-btn cancel-move">
+                            <span>Cancel Move</span>
+                        </button>
+                    </div>
+                `;
+                subbar.style.display = "flex";
+
+                const cancelBtn = document.getElementById("city-cancel-move-btn");
+                if (cancelBtn) cancelBtn.addEventListener("click", () => this.cancelMoveBuilding(true));
+            } else {
+                subbar.style.display = "none";
+                subbar.innerHTML = "";
+            }
+        },
+
+        setRoadSubMode(mode) {
+            this.roadSubMode = mode === "remove" ? "remove" : "build";
+            this.placedRoadTilesInDrag.clear();
+            this.updateDockSubbar();
+            this.render();
+        },
+
+        setTool(tool) {
+            if (tool !== "move") {
+                this.movingBuilding = null;
+            }
+            if (tool === "road" && this.selectedTool !== "road") {
+                this.roadSubMode = "build";
+            }
+            this.placedRoadTilesInDrag.clear();
+
+            this.selectedTool = tool;
+            this.updateToolbarActiveState();
+            this.updateDockSubbar();
+
+            // If switching away from select/move, dismiss inspector
+            if (tool !== "select" && tool !== "move") {
                 this.dismissInspector();
             }
 
@@ -849,6 +1119,15 @@
                             <span class="inspector-stat-val">Low-Density Urban</span>
                         </div>
                     </div>
+                    <div class="inspector-actions">
+                        <button type="button" class="inspector-action-btn" id="inspector-move-btn">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/><path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/>
+                                <path d="M2 12h20"/><path d="M12 2v20"/>
+                            </svg>
+                            <span>Move / Relocate</span>
+                        </button>
+                    </div>
                 </div>
             `;
 
@@ -857,6 +1136,11 @@
             const closeBtn = document.getElementById("inspector-close-btn");
             if (closeBtn) {
                 closeBtn.addEventListener("click", () => this.dismissInspector());
+            }
+
+            const moveBtn = document.getElementById("inspector-move-btn");
+            if (moveBtn) {
+                moveBtn.addEventListener("click", () => this.startMoveBuilding(building, x, y));
             }
         },
 
@@ -1087,20 +1371,19 @@
         },
 
         // --------------------------------------------------------------------
-        // Base Diamond Terrain, Grass Variation & Natural Pond
+        // Base Diamond Terrain, Grass Variation & Seamless Natural Pond
         // --------------------------------------------------------------------
         drawTerrainTiles(ctx) {
-            const isPlacementMode = this.selectedTool === "residential" || this.selectedTool === "road";
+            const isPlacementMode =
+                this.selectedTool === "residential" ||
+                this.selectedTool === "road" ||
+                this.selectedTool === "move";
+            const waterTiles = [];
 
             for (let y = 0; y < this.gridSize; y++) {
                 for (let x = 0; x < this.gridSize; x++) {
                     const tile = this.grid[y][x];
                     const { screenX, screenY } = gridToScreen(x, y);
-
-                    if (tile.type === "water") {
-                        this.drawWaterTile(ctx, screenX, screenY, x, y);
-                        continue;
-                    }
 
                     // Deterministic organic grass variation
                     const hash = tileHash(x, y);
@@ -1114,6 +1397,11 @@
                     ctx.strokeStyle = grassFill;
                     ctx.lineWidth = 0.5;
                     ctx.stroke();
+
+                    if (tile.type === "water") {
+                        waterTiles.push({ x, y, screenX, screenY, hash });
+                        continue;
+                    }
 
                     // Subtle organic grass flecks on open meadow tiles
                     if (tile.type === "grass" && hash > 0.68) {
@@ -1135,7 +1423,7 @@
                         fillTileRect(ctx, screenX, screenY, 0.21, 0.21, 0.79, 0.79, "rgba(226, 232, 240, 0.42)");
                     }
 
-                    // Grid lines: barely perceptible in Inspect mode, crisp in Placement mode
+                    // Grid lines: barely perceptible in Inspect mode, crisp in Placement/Move mode
                     if (tile.type !== "road") {
                         traceTileDiamond(ctx, screenX, screenY);
                         if (isPlacementMode) {
@@ -1149,120 +1437,127 @@
                     }
                 }
             }
+
+            if (waterTiles.length > 0) {
+                this.drawWaterPond(ctx, waterTiles);
+            }
         },
 
-        // Natural layered pond tile with grassy bank/shoreline & shimmer lines
-        drawWaterTile(ctx, screenX, screenY, x, y) {
-            const wN = this.hasWater(x - 1, y);
-            const wE = this.hasWater(x, y - 1);
-            const wS = this.hasWater(x + 1, y);
-            const wW = this.hasWater(x, y + 1);
-
-            const hash = tileHash(x, y);
-            const grassFill = GRASS_SHADES[Math.floor(hash * GRASS_SHADES.length)];
-
-            // 1. Grass perimeter base so banks sit cleanly inside tile
-            traceTileDiamond(ctx, screenX, screenY);
-            ctx.fillStyle = grassFill;
-            ctx.fill();
-            ctx.strokeStyle = grassFill;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
-
+        // Continuous seamless pond renderer (shorelines ONLY along grass borders)
+        drawWaterPond(ctx, waterTiles) {
             const bank = 0.10;
-            const u0 = wN ? 0 : bank;
-            const v0 = wE ? 0 : bank;
-            const u1 = wS ? 1 : 1 - bank;
-            const v1 = wW ? 1 : 1 - bank;
-            const waterDrop = 2.2;
-
-            // 2. Soft earthen shoreline rim around non-water edges
             const rim = 0.035;
-            fillTileRect(
-                ctx,
-                screenX,
-                screenY,
-                wN ? 0 : bank - rim,
-                wE ? 0 : bank - rim,
-                wS ? 1 : 1 - bank + rim,
-                wW ? 1 : 1 - bank + rim,
-                "rgba(122, 102, 68, 0.65)"
+            const waterDrop = 2.2;
+            const seamOverlap = 0.015;
+
+            // Compute shared world-space bounds so water gradient flows seamlessly across tiles
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            waterTiles.forEach(({ screenX, screenY }) => {
+                if (screenX < minX) minX = screenX;
+                if (screenY < minY) minY = screenY;
+                if (screenX + TILE_WIDTH > maxX) maxX = screenX + TILE_WIDTH;
+                if (screenY + TILE_HEIGHT > maxY) maxY = screenY + TILE_HEIGHT;
+            });
+
+            const pondGrad = ctx.createLinearGradient(
+                minX + (maxX - minX) * 0.22,
+                minY + waterDrop,
+                minX + (maxX - minX) * 0.80,
+                maxY + waterDrop
             );
+            pondGrad.addColorStop(0, "#22d3ee");
+            pondGrad.addColorStop(0.45, "#0ea5e9");
+            pondGrad.addColorStop(1, "#0369a1");
 
-            // 3. Recessed bank walls visible along top-left pond shores
-            if (!wN) {
-                const a = tileUV(screenX, screenY, u0, v0);
-                const b = tileUV(screenX, screenY, u0, v1);
-                ctx.fillStyle = "#6c5838";
+            // Pass 1: Recessed grassy/earthen shoreline rim ONLY along non-water borders
+            waterTiles.forEach(({ x, y, screenX, screenY }) => {
+                const wN = this.hasWater(x - 1, y);
+                const wE = this.hasWater(x, y - 1);
+                const wS = this.hasWater(x + 1, y);
+                const wW = this.hasWater(x, y + 1);
+
+                const u0 = wN ? 0 : bank;
+                const v0 = wE ? 0 : bank;
+                const u1 = wS ? 1 : 1 - bank;
+                const v1 = wW ? 1 : 1 - bank;
+
+                // Soft earthy shoreline rim along grass borders
+                if (!wN) fillTileRect(ctx, screenX, screenY, bank - rim, v0, bank, v1, "rgba(122, 102, 68, 0.65)");
+                if (!wE) fillTileRect(ctx, screenX, screenY, u0, bank - rim, u1, bank, "rgba(122, 102, 68, 0.65)");
+                if (!wS) fillTileRect(ctx, screenX, screenY, 1 - bank, v0, 1 - bank + rim, v1, "rgba(122, 102, 68, 0.55)");
+                if (!wW) fillTileRect(ctx, screenX, screenY, u0, 1 - bank, u1, 1 - bank + rim, "rgba(122, 102, 68, 0.55)");
+
+                // Outer corner rim fillets
+                if (!wN && !wE) fillTileRect(ctx, screenX, screenY, bank - rim, bank - rim, bank, bank, "rgba(122, 102, 68, 0.65)");
+                if (!wE && !wS) fillTileRect(ctx, screenX, screenY, 1 - bank, bank - rim, 1 - bank + rim, bank, "rgba(122, 102, 68, 0.6)");
+                if (!wS && !wW) fillTileRect(ctx, screenX, screenY, 1 - bank, 1 - bank, 1 - bank + rim, 1 - bank + rim, "rgba(122, 102, 68, 0.55)");
+                if (!wW && !wN) fillTileRect(ctx, screenX, screenY, bank - rim, 1 - bank, bank, 1 - bank + rim, "rgba(122, 102, 68, 0.6)");
+
+                // Recessed bank walls visible along top-left pond shores
+                if (!wN) {
+                    const a = tileUV(screenX, screenY, u0, v0);
+                    const b = tileUV(screenX, screenY, u0, v1);
+                    ctx.fillStyle = "#6c5838";
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
+                    ctx.lineTo(b.x, b.y + waterDrop);
+                    ctx.lineTo(a.x, a.y + waterDrop);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                if (!wE) {
+                    const a = tileUV(screenX, screenY, u0, v0);
+                    const b = tileUV(screenX, screenY, u1, v0);
+                    ctx.fillStyle = "#866e49";
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
+                    ctx.lineTo(b.x, b.y + waterDrop);
+                    ctx.lineTo(a.x, a.y + waterDrop);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            });
+
+            // Pass 2: Continuous recessed water surface using shared world-space gradient
+            waterTiles.forEach(({ x, y, screenX, screenY }) => {
+                const wN = this.hasWater(x - 1, y);
+                const wE = this.hasWater(x, y - 1);
+                const wS = this.hasWater(x + 1, y);
+                const wW = this.hasWater(x, y + 1);
+
+                const u0 = wN ? -seamOverlap : bank;
+                const v0 = wE ? -seamOverlap : bank;
+                const u1 = wS ? 1 + seamOverlap : 1 - bank;
+                const v1 = wW ? 1 + seamOverlap : 1 - bank;
+
+                fillTileRect(ctx, screenX, screenY, u0, v0, u1, v1, pondGrad, waterDrop);
+
+                // Subtle deep-center shading away from shorelines
+                if (wN || wE || wS || wW) {
+                    const du0 = wN ? -seamOverlap : 0.24;
+                    const dv0 = wE ? -seamOverlap : 0.24;
+                    const du1 = wS ? 1 + seamOverlap : 0.76;
+                    const dv1 = wW ? 1 + seamOverlap : 0.76;
+                    fillTileRect(ctx, screenX, screenY, du0, dv0, du1, dv1, "rgba(3, 105, 161, 0.16)", waterDrop);
+                }
+            });
+
+            // Pass 3: Gentle light water-shimmer lines
+            waterTiles.forEach(({ screenX, screenY, hash }) => {
+                const s1 = tileUV(screenX, screenY, 0.35 + hash * 0.14, 0.36 + hash * 0.12, waterDrop);
+                const s2 = tileUV(screenX, screenY, 0.56 - hash * 0.10, 0.64 - hash * 0.08, waterDrop);
+                ctx.strokeStyle = "rgba(224, 242, 254, 0.50)";
+                ctx.lineWidth = 1.1;
+                ctx.lineCap = "round";
                 ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                ctx.lineTo(b.x, b.y);
-                ctx.lineTo(b.x, b.y + waterDrop);
-                ctx.lineTo(a.x, a.y + waterDrop);
-                ctx.closePath();
-                ctx.fill();
-            }
-            if (!wE) {
-                const a = tileUV(screenX, screenY, u0, v0);
-                const b = tileUV(screenX, screenY, u1, v0);
-                ctx.fillStyle = "#866e49";
-                ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                ctx.lineTo(b.x, b.y);
-                ctx.lineTo(b.x, b.y + waterDrop);
-                ctx.lineTo(a.x, a.y + waterDrop);
-                ctx.closePath();
-                ctx.fill();
-            }
-
-            // 4. Layered turquoise-to-deep-blue water surface (recessed)
-            const grad = ctx.createLinearGradient(
-                screenX + TILE_WIDTH * 0.25,
-                screenY + waterDrop,
-                screenX + TILE_WIDTH * 0.78,
-                screenY + TILE_HEIGHT + waterDrop
-            );
-            grad.addColorStop(0, "#22d3ee");
-            grad.addColorStop(0.42, "#0ea5e9");
-            grad.addColorStop(1, "#0369a1");
-
-            fillTileRect(ctx, screenX, screenY, u0, v0, u1, v1, grad, waterDrop);
-
-            // Deeper interior tint where surrounded by water
-            if (wN || wE || wS || wW) {
-                const du0 = wN ? 0.04 : 0.22;
-                const dv0 = wE ? 0.04 : 0.22;
-                const du1 = wS ? 0.96 : 0.78;
-                const dv1 = wW ? 0.96 : 0.78;
-                fillTileRect(ctx, screenX, screenY, du0, dv0, du1, dv1, "rgba(3, 105, 161, 0.22)", waterDrop);
-            }
-
-            // Seal shared water edges cleanly without dark grid lines
-            ctx.strokeStyle = "#0ea5e9";
-            ctx.lineWidth = 0.7;
-            if (wN) {
-                const a = tileUV(screenX, screenY, 0, v0, waterDrop);
-                const b = tileUV(screenX, screenY, 0, v1, waterDrop);
-                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-            }
-            if (wE) {
-                const a = tileUV(screenX, screenY, u0, 0, waterDrop);
-                const b = tileUV(screenX, screenY, u1, 0, waterDrop);
-                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-            }
-
-            // 5. Gentle light water-shimmer lines
-            const s1 = tileUV(screenX, screenY, 0.35 + hash * 0.14, 0.36 + hash * 0.12, waterDrop);
-            const s2 = tileUV(screenX, screenY, 0.56 - hash * 0.10, 0.64 - hash * 0.08, waterDrop);
-            ctx.strokeStyle = "rgba(224, 242, 254, 0.55)";
-            ctx.lineWidth = 1.1;
-            ctx.lineCap = "round";
-            ctx.beginPath();
-            ctx.moveTo(s1.x - 5, s1.y);
-            ctx.lineTo(s1.x + 4, s1.y);
-            ctx.moveTo(s2.x - 3.5, s2.y);
-            ctx.lineTo(s2.x + 3.5, s2.y);
-            ctx.stroke();
+                ctx.moveTo(s1.x - 5, s1.y);
+                ctx.lineTo(s1.x + 4, s1.y);
+                ctx.moveTo(s2.x - 3.5, s2.y);
+                ctx.lineTo(s2.x + 3.5, s2.y);
+                ctx.stroke();
+            });
         },
 
         // --------------------------------------------------------------------
@@ -1603,7 +1898,7 @@
                 ctx.stroke();
             }
 
-            // 2. Hovered Tile & Placement Preview
+            // 2. Hovered Tile & Placement / Move / Road Edit Preview
             if (this.hoveredTile && this.isValidTile(this.hoveredTile.x, this.hoveredTile.y)) {
                 const hx = this.hoveredTile.x;
                 const hy = this.hoveredTile.y;
@@ -1619,18 +1914,33 @@
                     ctx.lineWidth = 1.6;
                     ctx.stroke();
                 } else if (this.selectedTool === "road") {
-                    const canPlace = tile.type !== "water" && !tile.building;
-                    traceTileDiamond(ctx, screenX, screenY, 1);
-                    ctx.fillStyle = canPlace ? "rgba(16, 185, 129, 0.24)" : "rgba(239, 68, 68, 0.24)";
-                    ctx.fill();
+                    if (this.roadSubMode === "remove") {
+                        const canRemove = tile.type === "road" && !tile.building;
+                        traceTileDiamond(ctx, screenX, screenY, 1);
+                        ctx.fillStyle = canRemove ? "rgba(239, 68, 68, 0.30)" : "rgba(239, 68, 68, 0.10)";
+                        ctx.fill();
 
-                    ctx.strokeStyle = canPlace ? "rgba(16, 185, 129, 0.32)" : "rgba(239, 68, 68, 0.30)";
-                    ctx.lineWidth = 4.5;
-                    ctx.stroke();
+                        ctx.strokeStyle = canRemove ? "rgba(239, 68, 68, 0.34)" : "rgba(239, 68, 68, 0.18)";
+                        ctx.lineWidth = 4.5;
+                        ctx.stroke();
 
-                    ctx.strokeStyle = canPlace ? "#10b981" : "#ef4444";
-                    ctx.lineWidth = 2.0;
-                    ctx.stroke();
+                        ctx.strokeStyle = canRemove ? "#ef4444" : "rgba(239, 68, 68, 0.50)";
+                        ctx.lineWidth = canRemove ? 2.2 : 1.4;
+                        ctx.stroke();
+                    } else {
+                        const canPlace = tile.type !== "water" && !tile.building;
+                        traceTileDiamond(ctx, screenX, screenY, 1);
+                        ctx.fillStyle = canPlace ? "rgba(16, 185, 129, 0.24)" : "rgba(239, 68, 68, 0.24)";
+                        ctx.fill();
+
+                        ctx.strokeStyle = canPlace ? "rgba(16, 185, 129, 0.32)" : "rgba(239, 68, 68, 0.30)";
+                        ctx.lineWidth = 4.5;
+                        ctx.stroke();
+
+                        ctx.strokeStyle = canPlace ? "#10b981" : "#ef4444";
+                        ctx.lineWidth = 2.0;
+                        ctx.stroke();
+                    }
                 } else if (this.selectedTool === "residential") {
                     const canPlace = tile.type === "grass" && !tile.building;
                     traceTileDiamond(ctx, screenX, screenY, 1);
@@ -1649,6 +1959,27 @@
                     if (canPlace && images.house_small && images.house_small.complete) {
                         ctx.save();
                         ctx.globalAlpha = 0.65;
+                        this.drawHouseSprite(ctx, screenX, screenY, tile, true);
+                        ctx.restore();
+                    }
+                } else if (this.selectedTool === "move" && this.movingBuilding) {
+                    const canMove = tile.type === "grass" && !tile.building;
+                    traceTileDiamond(ctx, screenX, screenY, 1);
+                    ctx.fillStyle = canMove ? "rgba(16, 185, 129, 0.26)" : "rgba(239, 68, 68, 0.26)";
+                    ctx.fill();
+
+                    ctx.strokeStyle = canMove ? "rgba(16, 185, 129, 0.34)" : "rgba(239, 68, 68, 0.32)";
+                    ctx.lineWidth = 4.5;
+                    ctx.stroke();
+
+                    ctx.strokeStyle = canMove ? "#10b981" : "#ef4444";
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+
+                    // Ghost preview of the relocated building on valid grass tiles
+                    if (canMove) {
+                        ctx.save();
+                        ctx.globalAlpha = 0.68;
                         this.drawHouseSprite(ctx, screenX, screenY, tile, true);
                         ctx.restore();
                     }

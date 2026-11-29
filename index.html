@@ -130,6 +130,8 @@
 
             <!-- City-Builder Bottom Dock (Build Toolbar) -->
             <div class="city-bottom-dock" id="city-bottom-dock">
+                <!-- Contextual Sub-Bar (Road Build/Remove & Building Move Mode) -->
+                <div id="city-dock-subbar" class="city-dock-subbar" style="display: none;" role="region" aria-label="Tool Mode Options"></div>
                 <!-- City Construction & Build Toolbar -->
                 <nav class="city-build-toolbar" id="city-build-toolbar" aria-label="City Construction &amp; Build Tools">
                     <button type="button" class="build-tool-btn active" data-tool-id="select" title="Inspect Tool" aria-pressed="true">
@@ -286,12 +288,12 @@
                 </div>
 
                 <!-- Orientation Strip: WHERE AM I? WHAT AM I LEARNING? WHAT DO I NEED TO DO? -->
-                <div class="challenge-orientation-bar" id="challenge-orientation-bar" style="display: flex; gap: 8px; font-size: 0.75rem; color: #94a3b8; font-weight: 700; margin-bottom: 8px; align-items: center;">
-                    <span id="orientation-world-tag" style="color: #38bdf8;">🐍 PYTHON WORLD</span>
+                <div class="challenge-orientation-bar" id="challenge-orientation-bar" style="display: flex; gap: 8px; font-size: 0.75rem; color: #64748b; font-weight: 700; margin-bottom: 8px; align-items: center;">
+                    <span id="orientation-world-tag" style="color: #0284c7;">🐍 PYTHON WORLD</span>
                     <span>•</span>
-                    <span id="orientation-stage-tag" style="color: #f1f5f9;">CHAPTER 1: PYTHON BASICS</span>
+                    <span id="orientation-stage-tag" style="color: #0f172a;">CHAPTER 1: PYTHON BASICS</span>
                     <span>•</span>
-                    <span id="orientation-mission-tag" style="color: #4ade80;">1. Python Basics</span>
+                    <span id="orientation-mission-tag" style="color: #059669;">1. Python Basics</span>
                 </div>
 
                 <p id="question-text">Loading question...</p>

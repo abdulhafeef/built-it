@@ -1386,7 +1386,7 @@
         bindEvents() {
             // Camera Mouse Drag
             this.viewport.addEventListener("mousedown", (e) => {
-                if (e.target.closest(".camera-controls-panel, .district-jump-nav, .building-inspect-panel, #city-canvas, .city-contextual-inspector")) return;
+                if (e.target.closest(".camera-controls-panel, .district-jump-nav, .building-inspect-panel, #city-canvas, .city-contextual-inspector, .city-bottom-dock, .city-dock-subbar")) return;
                 Camera.isDragging = true;
                 Camera.dragStartX = e.clientX;
                 Camera.dragStartY = e.clientY;
@@ -1419,7 +1419,7 @@
 
             // Mobile Touch Support
             this.viewport.addEventListener("touchstart", (e) => {
-                if (e.target.closest(".camera-controls-panel, .district-jump-nav, .building-inspect-panel, #city-canvas, .city-contextual-inspector")) return;
+                if (e.target.closest(".camera-controls-panel, .district-jump-nav, .building-inspect-panel, #city-canvas, .city-contextual-inspector, .city-bottom-dock, .city-dock-subbar")) return;
                 if (e.touches.length === 1) {
                     Camera.isDragging = true;
                     Camera.dragStartX = e.touches[0].clientX;
@@ -1767,9 +1767,9 @@
                     actionBtnHtml = `<button id="inspect-action-btn" class="btn-action secondary-btn" type="button">📖 REVIEW MISTAKES</button>`;
                 }
             } else if (b.hasIncident) {
-                statusBadge = `<span class="badge-status badge-locked" style="background: rgba(239, 68, 68, 0.3); color: #fca5a5; border-color: #ef4444;">⚠️ INCIDENT ACTIVE</span>`;
+                statusBadge = `<span class="badge-status badge-locked" style="background: rgba(239, 68, 68, 0.14); color: #dc2626; border-color: #ef4444;">⚠️ INCIDENT ACTIVE</span>`;
                 actionBtnHtml = `
-                <button id="inspect-incident-btn" class="btn-action danger-btn" type="button" style="background: #dc2626; border-color: #ef4444;">
+                <button id="inspect-incident-btn" class="btn-action danger-btn" type="button" style="background: #dc2626; border-color: #ef4444; color: #ffffff;">
                     <span>⚠️ RESOLVE INCIDENT (REVENGE CHALLENGE) ➔</span>
                 </button>`;
             } else if (isCompleted) {
@@ -1838,7 +1838,7 @@
             <div class="inspect-urban-grid">
                 <div class="inspect-urban-stat">
                     <span class="urban-stat-label">🛣️ Road:</span>
-                    <span class="urban-stat-val" style="color: #4ade80;">Connected</span>
+                    <span class="urban-stat-val" style="color: #059669;">Connected</span>
                 </div>
                 <div class="inspect-urban-stat">
                     <span class="urban-stat-label">⚡ Power:</span>
@@ -1866,21 +1866,21 @@
             ${b.category === "industrial" && b.urbanRole && b.urbanRole.produces && !isLocked ? `
             <div class="inspect-production-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 0.76rem; font-weight: 800; color: #fbbf24;">FACTORY OUTPUT</span>
-                    <span style="font-size: 0.72rem; color: #94a3b8;">${b.productionState.toUpperCase()}</span>
+                    <span style="font-size: 0.76rem; font-weight: 800; color: #b45309;">FACTORY OUTPUT</span>
+                    <span style="font-size: 0.72rem; color: #64748b;">${b.productionState.toUpperCase()}</span>
                 </div>
-                <div style="font-size: 0.82rem; font-weight: 700; color: #f8fafc;">
+                <div style="font-size: 0.82rem; font-weight: 700; color: #0f172a;">
                     ${b.urbanRole.produces.icon} ${b.urbanRole.produces.name}: +${b.urbanRole.produces.amount} units / batch
                 </div>
             </div>` : ''}
 
             ${b.category === "commercial" && b.urbanRole && b.urbanRole.crafts && !isLocked ? `
-            <div class="inspect-production-card" style="border-color: #34d399;">
+            <div class="inspect-production-card" style="border-color: #10b981;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 0.76rem; font-weight: 800; color: #34d399;">COMMERCIAL ASSEMBLY</span>
-                    <span style="font-size: 0.72rem; color: #94a3b8;">ACTIVE</span>
+                    <span style="font-size: 0.76rem; font-weight: 800; color: #059669;">COMMERCIAL ASSEMBLY</span>
+                    <span style="font-size: 0.72rem; color: #64748b;">ACTIVE</span>
                 </div>
-                <div style="font-size: 0.8rem; color: #f8fafc;">
+                <div style="font-size: 0.8rem; color: #0f172a;">
                     Consumes 2 Silicon Wafers ➔ Yields 2 Construction Kits 🏗️
                 </div>
             </div>` : ''}
