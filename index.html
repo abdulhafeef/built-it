@@ -17,11 +17,11 @@
         <!-- ============================================== -->
         <header class="city-top-hud" id="city-top-hud" role="banner">
             <div class="hud-brand-group">
+                <h1 class="city-game-title">BUILD IT!</h1>
                 <div class="brand-pill">
                     <span class="pill-dot"></span>
                     <span class="brand-world-text">🐍 PYTHON WORLD</span>
                 </div>
-                <h1 class="city-game-title">BUILD IT!</h1>
                 <div class="city-status-pill" id="city-status-pill" title="City Development Level &amp; Population">
                     <span class="city-status-icon">🏙️</span>
                     <span id="city-level-text" class="city-level-text">LEVEL 1 • SETTLEMENT</span>
@@ -92,7 +92,7 @@
                     <span class="hud-btn-label">REVIEW</span>
                     <span id="hud-mistakes-count" class="hud-badge">0</span>
                 </button>
-                <button id="sound-toggle-btn" class="sound-toggle-btn" type="button" aria-label="Toggle game sound">
+                <button id="sound-toggle-btn" class="sound-toggle-btn" type="button" title="Toggle Game Sound" aria-label="Toggle game sound">
                     <span id="sound-toggle-icon" class="sound-icon">🔊</span>
                     <span id="sound-toggle-label" class="sound-label">Sound ON</span>
                 </button>
@@ -131,45 +131,94 @@
             <!-- City-Builder Bottom Dock (Build Toolbar) -->
             <div class="city-bottom-dock" id="city-bottom-dock">
                 <!-- City Construction & Build Toolbar -->
-                <nav class="city-build-toolbar" id="city-build-toolbar" aria-label="City Construction & Build Tools">
-                    <button type="button" class="build-tool-btn active" data-tool-id="select">
-                        <span class="tool-icon">👆</span>
+                <nav class="city-build-toolbar" id="city-build-toolbar" aria-label="City Construction &amp; Build Tools">
+                    <button type="button" class="build-tool-btn active" data-tool-id="select" title="Inspect Tool" aria-pressed="true">
+                        <span class="tool-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 3l14 9-6.5 1.8L9 20z"/>
+                                <path d="M13 13l5 5"/>
+                            </svg>
+                        </span>
                         <span class="tool-label">Inspect</span>
                     </button>
-                    <button type="button" class="build-tool-btn" data-tool-id="residential">
-                        <span class="tool-icon">🏠</span>
+                    <button type="button" class="build-tool-btn" data-tool-id="residential" title="Residential Tool">
+                        <span class="tool-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 10.5L12 3l9 7.5"/>
+                                <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+                                <path d="M9.5 21v-6h5v6"/>
+                            </svg>
+                        </span>
                         <span class="tool-label">Residential</span>
                     </button>
-                    <button type="button" class="build-tool-btn" data-tool-id="roads">
-                        <span class="tool-icon">🛣️</span>
+                    <button type="button" class="build-tool-btn" data-tool-id="roads" title="Roads Tool">
+                        <span class="tool-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 20L9 4"/>
+                                <path d="M18 20L15 4"/>
+                                <path d="M12 5v2"/>
+                                <path d="M12 11v2"/>
+                                <path d="M12 17v2"/>
+                            </svg>
+                        </span>
                         <span class="tool-label">Roads</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="industry" title="Industry (Phase 1B)">
-                        <span class="tool-icon">🏭</span>
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="industry" title="Industry (Coming Soon)" aria-disabled="true">
+                        <span class="tool-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 21h18"/>
+                                <path d="M4 21V10l6 4v-4l6 4V5h4v16"/>
+                                <path d="M8 17h1"/>
+                                <path d="M13 17h1"/>
+                            </svg>
+                        </span>
                         <span class="tool-label">Industry</span>
                         <span class="tool-future-badge">SOON</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="commerce" title="Commerce (Phase 1B)">
-                        <span class="tool-icon">🛒</span>
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="commerce" title="Commerce (Coming Soon)" aria-disabled="true">
+                        <span class="tool-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 9l1.5-5h15L21 9"/>
+                                <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>
+                                <path d="M5 11.5V20h14v-8.5"/>
+                                <path d="M9.5 20v-4.5h5V20"/>
+                            </svg>
+                        </span>
                         <span class="tool-label">Commerce</span>
                         <span class="tool-future-badge">SOON</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="services" title="Services (Phase 1B)">
-                        <span class="tool-icon">⚡</span>
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="services" title="Services (Coming Soon)" aria-disabled="true">
+                        <span class="tool-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M13 2L4 14h7l-1 8 10-12h-7z"/>
+                            </svg>
+                        </span>
                         <span class="tool-label">Services</span>
                         <span class="tool-future-badge">SOON</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="education" title="Education (Phase 1B)">
-                        <span class="tool-icon">🎓</span>
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="education" title="Education (Coming Soon)" aria-disabled="true">
+                        <span class="tool-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 10l10-5 10 5-10 5z"/>
+                                <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>
+                                <path d="M22 10v6"/>
+                            </svg>
+                        </span>
                         <span class="tool-label">Education</span>
                         <span class="tool-future-badge">SOON</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="parks" title="Parks / Landmarks (Phase 1B)">
-                        <span class="tool-icon">🌳</span>
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="parks" title="Parks/Landmarks (Coming Soon)" aria-disabled="true">
+                        <span class="tool-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 21v-5"/>
+                                <path d="M7 16h10l-3-5h2l-4-6-4 6h2z"/>
+                            </svg>
+                        </span>
                         <span class="tool-label">Parks/Landmarks</span>
                         <span class="tool-future-badge">SOON</span>
                     </button>
-                </nav>            </div>
+                </nav>
+            </div>
 
             <!-- Floating Build Mode Catalog Drawer (Bottom Slide-Up) -->
             <div id="city-build-drawer" class="city-build-drawer" style="display: none;" role="region" aria-label="City Construction Catalog">
