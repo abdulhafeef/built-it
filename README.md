@@ -102,3 +102,4 @@ built-it/
 ## 📄 Attribution
 
 Portions of the isometric projection math, road rendering, and visual assets are adapted from **IsoCity** by Alex Milich (`amilich`) under the MIT License. See [ATTRIBUTION.md](ATTRIBUTION.md) for full license details.
+
