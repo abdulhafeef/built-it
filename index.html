@@ -1,150 +1,128 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f1219">
+    <meta name="theme-color" content="#bae6fd">
     <meta name="description" content="BUILD IT! — Isometric Python City-Builder. Master Python coding challenges and construct your living metropolis.">
     <title>BUILD IT! — Metropolis Builder</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 
-<body class="isocity-body">
+<body class="coc-body">
 
-    <div class="game-container isocity-shell">
+    <div class="game-container coc-hud-shell">
 
         <!-- ============================================== -->
-        <!-- 0A. ISOCITY FIXED LEFT SIDEBAR                 -->
+        <!-- 1. FULLSCREEN ISOMETRIC CITY VIEWPORT          -->
         <!-- ============================================== -->
-        <aside id="city-build-toolbar" class="city-sidebar city-build-toolbar" aria-label="City Construction &amp; Build Tools">
-            <div class="sidebar-header">
-                <div class="sidebar-brand-row">
-                    <span class="sidebar-brand-title">BUILD IT!</span>
-                    <div class="sidebar-header-actions">
-                        <button id="hud-guide-btn" class="sidebar-icon-btn" type="button" title="City Architect Handbook &amp; Guide" aria-label="City Guide">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10"/>
-                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                                <line x1="12" y1="17" x2="12.01" y2="17"/>
-                            </svg>
-                        </button>
+        <main id="city-viewport" class="city-viewport" role="region" aria-label="Interactive Isometric Python City">
+            <!-- HTML5 Isometric City Canvas (100vw x 100vh) -->
+            <canvas id="city-canvas" class="city-canvas" tabindex="0"></canvas>
+
+            <!-- Backward-compatibility SVG elements -->
+            <svg id="city-svg" class="city-svg" style="display: none;" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+                <g id="city-camera-root"></g>
+            </svg>
+
+            <!-- ========================================== -->
+            <!-- CORNER 1: TOP-LEFT (Profile + Quest Pill)  -->
+            <!-- ========================================== -->
+            <div class="coc-corner coc-corner-top-left" role="region" aria-label="City Profile and Quests">
+                <div class="coc-profile-badge" id="city-top-hud">
+                    <div class="coc-level-shield" aria-hidden="true">
+                        <span id="city-level-num" class="coc-level-num">1</span>
                     </div>
-                </div>
-                <div class="sidebar-world-tag">
-                    <span class="pill-dot"></span>
-                    <span>PYTHON WORLD</span>
-                </div>
-            </div>
-
-            <div class="sidebar-scroll">
-                <div class="sidebar-section">
-                    <div class="sidebar-section-label">TOOLS</div>
-                    <div id="sidebar-tools-list" class="sidebar-tools-list"></div>
-                </div>
-
-                <div class="sidebar-divider"></div>
-
-                <div class="sidebar-section">
-                    <div class="sidebar-section-label">ZONES</div>
-                    <div id="sidebar-zones-list" class="sidebar-tools-list"></div>
-                </div>
-
-                <div class="sidebar-divider"></div>
-
-                <div class="sidebar-section">
-                    <div class="sidebar-section-label">BUILDINGS</div>
-                    <div id="sidebar-buildings-list" class="sidebar-tools-list"></div>
-                </div>
-            </div>
-
-            <div class="sidebar-footer">
-                <div class="sidebar-footer-grid">
-                    <button id="hud-daily-btn" class="sidebar-footer-btn" type="button" title="Daily Engineering Challenge" aria-label="Daily Challenge">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                            <line x1="16" y1="2" x2="16" y2="6"/>
-                            <line x1="8" y1="2" x2="8" y2="6"/>
-                            <line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
-                        <span id="hud-daily-badge" class="hud-badge-dot"></span>
-                    </button>
-                    <button id="hud-achievements-btn" class="sidebar-footer-btn" type="button" title="Trophy Room &amp; Achievements" aria-label="Achievements">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
-                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
-                            <path d="M4 22h16"/>
-                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
-                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
-                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
-                        </svg>
-                        <span id="hud-achievements-count" class="sidebar-mini-badge">0/16</span>
-                    </button>
-                    <button id="hud-review-btn" class="sidebar-footer-btn" type="button" title="Mistake Review System" aria-label="Mistake Review">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-                        </svg>
-                        <span id="hud-mistakes-count" class="sidebar-mini-badge">0</span>
-                    </button>
-                    <button id="hud-new-game-btn" class="sidebar-footer-btn" type="button" title="New Run &amp; Settings" aria-label="Settings">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-        </aside>
-
-        <!-- ============================================== -->
-        <!-- 0B. ISOCITY MAIN COLUMN (TOPBAR + STATS + MAP) -->
-        <!-- ============================================== -->
-        <div class="isocity-main-column">
-
-            <!-- TopBar (h-14, bg-card, border-b) -->
-            <header class="city-top-hud isocity-topbar" id="city-top-hud" role="banner">
-                <div class="topbar-left">
-                    <div class="topbar-city-info">
-                        <div class="topbar-city-title-row">
+                    <div class="coc-profile-info">
+                        <div class="coc-profile-title-row">
                             <h1 class="city-game-title">Python Metropolis</h1>
                             <span id="city-level-text" class="city-level-badge">LEVEL 1 • SETTLEMENT</span>
                         </div>
-                        <div class="topbar-sub-row">
-                            <svg class="topbar-sun-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.591-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.591z"/>
-                            </svg>
-                            <button type="button" class="res-income-pill" id="hud-income-pill" title="Passive City Revenue runs every 10s (Click for breakdown)">
-                                <span id="hud-income-rate">+5🪙 / 10s</span>
-                            </button>
+                        <div class="coc-profile-meta-row">
+                            <div class="coc-xp-bar-wrap" title="Experience progress toward next City Level">
+                                <div class="coc-xp-bar-track">
+                                    <div id="city-xp-progress-fill" class="coc-xp-bar-fill" style="width: 0%;"></div>
+                                </div>
+                                <span id="city-xp-progress-label" class="coc-xp-bar-label">0 / 50 XP</span>
+                            </div>
+                            <span id="city-pop-text" class="coc-pop-chip">👥 POP: 0</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Center StatBadge Row -->
-                <div class="topbar-stats" id="hud-resources-group" title="City Population, XP, Streak, CodeCoins &amp; Goods">
-                    <div class="stat-badge-col">
-                        <span class="stat-badge-label">POPULATION</span>
-                        <span id="city-pop-text" class="stat-badge-val">POP: 0</span>
+                <!-- Compact Collapsible City Quest Trigger + Expandable Card -->
+                <div class="coc-quest-cluster">
+                    <button id="city-quest-pill-btn" class="coc-quest-pill-btn" type="button" title="Toggle Active City Quest" aria-expanded="false">
+                        <span id="city-quest-pill-icon" class="coc-quest-pill-icon">📜</span>
+                        <span class="coc-quest-pill-label">City Quest</span>
+                        <span id="city-quest-pill-badge" class="coc-quest-pill-badge">0/3</span>
+                    </button>
+
+                    <section id="city-quest-card" class="city-quest-card collapsed" style="display: none;" aria-label="Active City Quest">
+                        <div class="city-quest-header">
+                            <div class="city-quest-heading">
+                                <span id="city-quest-icon" class="city-quest-icon">🛣️</span>
+                                <div class="city-quest-label-wrap">
+                                    <span class="city-quest-kicker">CITY QUEST</span>
+                                    <span id="city-quest-title" class="city-quest-title">Road Planner</span>
+                                </div>
+                            </div>
+                            <button id="city-quest-toggle" class="city-quest-toggle" type="button" title="Collapse Quest" aria-label="Collapse Active Quest">✕</button>
+                        </div>
+                        <div id="city-quest-body" class="city-quest-body">
+                            <p id="city-quest-desc" class="city-quest-desc">Connect 3 houses to roads</p>
+                            <div class="city-quest-progress-row">
+                                <div class="city-quest-bar-track">
+                                    <div id="city-quest-bar" class="city-quest-bar-fill" style="width: 0%;"></div>
+                                </div>
+                                <span id="city-quest-progress" class="city-quest-progress-text">0 / 3</span>
+                            </div>
+                            <div class="city-quest-footer">
+                                <span id="city-quest-reward" class="city-quest-reward">+100 🪙 • +40 XP</span>
+                                <button id="city-quest-claim-btn" class="quest-claim-btn" type="button" style="display: none;">Claim Reward</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- CORNER 2: TOP-RIGHT (Resources + Health)   -->
+            <!-- ========================================== -->
+            <div class="coc-corner coc-corner-top-right" role="region" aria-label="City Resources &amp; Health">
+                <div class="coc-resource-stack" id="hud-resources-group" title="CodeCoins, Goods, XP &amp; Streak">
+                    <button id="hud-crisis-alert" class="hud-crisis-pill" type="button" style="display: none;" title="Click to launch 2-question Python Crisis Rescue Sprint (+200 CodeCoins, +100 XP)" aria-label="City Crisis Active - Click to Rescue">
+                        <span>⚠️ CITY CRISIS</span>
+                    </button>
+
+                    <div class="coc-res-row">
+                        <div class="coc-res-pill coins" id="hud-coins-status">
+                            <span class="coc-res-icon">🪙</span>
+                            <div class="coc-res-text">
+                                <span id="res-coins" class="coc-res-val">250</span>
+                                <button type="button" class="res-income-pill" id="hud-income-pill" title="Passive City Revenue runs every 10s (Click for breakdown)">
+                                    <span id="hud-income-rate">+5🪙/10s</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="coc-res-pill goods" id="hud-goods-status">
+                            <span class="coc-res-icon">📦</span>
+                            <span id="res-goods" class="coc-res-val">10</span>
+                        </div>
+
+                        <div class="coc-res-pill xp" title="Total Experience Points">
+                            <span id="score" class="coc-res-val">⭐ 0 XP</span>
+                        </div>
+
+                        <div class="coc-res-pill streak" title="Current Answer Streak">
+                            <span id="streak" class="coc-res-val">🔥 0</span>
+                        </div>
                     </div>
-                    <div class="stat-badge-col" id="hud-coins-status">
-                        <span class="stat-badge-label">CODECOINS</span>
-                        <span class="stat-badge-val text-green"><span id="res-coins">250</span> 🪙</span>
-                    </div>
-                    <div class="stat-badge-col" id="hud-goods-status">
-                        <span class="stat-badge-label">GOODS</span>
-                        <span class="stat-badge-val text-sky"><span id="res-goods">10</span> 📦</span>
-                    </div>
-                    <div class="stat-badge-col">
-                        <span class="stat-badge-label">EXPERIENCE</span>
-                        <span id="score" class="stat-badge-val text-blue-accent">⭐ 0 XP</span>
-                    </div>
-                    <div class="stat-badge-col">
-                        <span class="stat-badge-label">STREAK</span>
-                        <span id="streak" class="stat-badge-val text-amber">🔥 0</span>
-                    </div>
+
                     <!-- Legacy supply IDs preserved quietly for test compatibility -->
                     <span id="res-silicon" style="display: none;">5</span>
                     <span id="res-circuits" style="display: none;">2</span>
@@ -152,106 +130,105 @@
                     <span id="res-kits" style="display: none;">3</span>
                 </div>
 
-                <!-- Right Action Cluster -->
-                <div class="topbar-actions">
-                    <button id="hud-crisis-alert" class="hud-crisis-pill" type="button" style="display: none;" title="Click to launch 2-question Python Crisis Rescue Sprint (+200 CodeCoins, +100 XP)" aria-label="City Crisis Active - Click to Rescue">
-                        <span>⚠️ CITY CRISIS</span>
-                    </button>
-                    <button id="hud-practice-btn" class="isocity-btn isocity-btn-primary hud-btn-practice" type="button" title="Practice Python anytime to earn +10 XP &amp; +50 CodeCoins per correct answer">
-                        <span>🐍 Practice Python (+Coins)</span>
-                    </button>
-                    <button id="sound-toggle-btn" class="isocity-btn isocity-btn-ghost sound-toggle-btn" type="button" title="Toggle Game Sound" aria-label="Toggle game sound">
-                        <span id="sound-toggle-icon" class="sound-icon">🔊</span>
-                        <span id="sound-toggle-label" class="sound-label">Sound ON</span>
-                    </button>
-                </div>
-            </header>
+                <!-- Slim City Health Pill Directly Underneath -->
+                <button type="button" id="coc-health-pill" class="coc-health-pill" title="City Utilities, Happiness &amp; Academy XP Bonus (Click to view City Overview)" aria-label="City Health Summary">
+                    <span class="health-chip" id="hud-power-status" title="Electrical Grid Demand vs Capacity">
+                        <span>⚡</span><span id="res-power">15/120 MW</span>
+                    </span>
+                    <span class="health-divider">•</span>
+                    <span class="health-chip" id="hud-water-status" title="Water Infrastructure Demand vs Capacity">
+                        <span>💧</span><span id="res-water">10/150 kL</span>
+                    </span>
+                    <span class="health-divider">•</span>
+                    <span class="health-chip" title="City Happiness">
+                        <span>😊</span><span id="stats-happiness">70%</span>
+                    </span>
+                    <span class="health-divider">•</span>
+                    <span class="health-chip accent" title="AI Academy XP Bonus">
+                        <span>🎓</span><span id="stats-xp-bonus">+0%</span>
+                    </span>
+                </button>
+            </div>
 
-            <!-- StatsPanel Sub-Strip (h-8, bg-secondary/50, border-b) -->
-            <div class="isocity-stats-strip" role="status" aria-label="City Utilities &amp; Performance">
-                <div class="mini-stat-item" id="hud-power-status" title="Electrical Grid Demand vs Capacity">
-                    <span class="mini-stat-icon">⚡</span>
-                    <span class="mini-stat-label">Power</span>
-                    <span id="res-power" class="mini-stat-val">15/120 MW</span>
-                </div>
-                <div class="mini-stat-item" id="hud-water-status" title="Water Infrastructure Demand vs Capacity">
-                    <span class="mini-stat-icon">💧</span>
-                    <span class="mini-stat-label">Water</span>
-                    <span id="res-water" class="mini-stat-val">10/150 kL</span>
-                </div>
-                <div class="mini-stat-item" title="City Happiness">
-                    <span class="mini-stat-icon">😊</span>
-                    <span class="mini-stat-label">Happiness</span>
-                    <span id="stats-happiness" class="mini-stat-val text-green">70%</span>
-                </div>
-                <div class="mini-stat-item" title="AI Academy XP Bonus">
-                    <span class="mini-stat-icon">🎓</span>
-                    <span class="mini-stat-label">XP Bonus</span>
-                    <span id="stats-xp-bonus" class="mini-stat-val text-blue-accent">+0%</span>
+            <!-- ========================================== -->
+            <!-- CORNER 3: BOTTOM-LEFT (Practice + Utility) -->
+            <!-- ========================================== -->
+            <div class="coc-corner coc-corner-bottom-left" role="region" aria-label="Python Practice and Menu">
+                <button id="hud-practice-btn" class="coc-attack-btn hud-btn-practice" type="button" title="Practice Python anytime to earn +10 XP &amp; +50 CodeCoins per correct answer">
+                    <span class="coc-attack-icon" aria-hidden="true">🐍</span>
+                    <span class="coc-attack-text">
+                        <strong>Practice Python</strong>
+                        <small>+50 🪙 • +10 XP</small>
+                    </span>
+                </button>
+
+                <div class="coc-utility-icons">
+                    <button id="hud-daily-btn" class="coc-icon-btn" type="button" title="Daily Engineering Challenge" aria-label="Daily Challenge">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        <span id="hud-daily-badge" class="hud-badge-dot"></span>
+                    </button>
+
+                    <button id="hud-achievements-btn" class="coc-icon-btn" type="button" title="Trophy Room &amp; Achievements" aria-label="Achievements">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                            <path d="M4 22h16"/>
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                        </svg>
+                        <span id="hud-achievements-count" class="coc-mini-badge">0/16</span>
+                    </button>
+
+                    <button id="hud-review-btn" class="coc-icon-btn" type="button" title="Mistake Review System" aria-label="Mistake Review">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                        </svg>
+                        <span id="hud-mistakes-count" class="coc-mini-badge">0</span>
+                    </button>
+
+                    <button id="hud-guide-btn" class="coc-icon-btn" type="button" title="City Architect Handbook &amp; Guide" aria-label="City Guide">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </button>
+
+                    <button id="sound-toggle-btn" class="coc-icon-btn sound-toggle-btn" type="button" title="Toggle Game Sound" aria-label="Toggle game sound">
+                        <span id="sound-toggle-icon" class="sound-icon">🔊</span>
+                        <span id="sound-toggle-label" class="sr-only">Sound ON</span>
+                    </button>
+
+                    <button id="hud-new-game-btn" class="coc-icon-btn" type="button" title="Settings &amp; Reset Run" aria-label="Settings &amp; Reset">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                        </svg>
+                    </button>
                 </div>
             </div>
 
-            <!-- ============================================== -->
-            <!-- 1. MAIN INTERACTIVE ISOMETRIC CITY VIEWPORT    -->
-            <!-- ============================================== -->
-            <main id="city-viewport" class="city-viewport" role="region" aria-label="Interactive Isometric Python City">
-                <!-- HTML5 Isometric City Canvas -->
-                <canvas id="city-canvas" class="city-canvas" tabindex="0"></canvas>
-
-                <!-- Backward-compatibility SVG elements -->
-                <svg id="city-svg" class="city-svg" style="display: none;" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
-                    <g id="city-camera-root"></g>
-                </svg>
-
-                <!-- Floating Active City Quest Card (Top-Left, IsoCity Card Style) -->
-                <section id="city-quest-card" class="city-quest-card deco-border" aria-label="Active City Quest">
-                    <div class="city-quest-header">
-                        <div class="city-quest-heading">
-                            <span id="city-quest-icon" class="city-quest-icon">🛣️</span>
-                            <div class="city-quest-label-wrap">
-                                <span class="city-quest-kicker">CITY QUEST</span>
-                                <span id="city-quest-title" class="city-quest-title">Road Planner</span>
+            <!-- ========================================== -->
+            <!-- CORNER 4: BOTTOM-RIGHT (Map, Inspect, Shop)-->
+            <!-- ========================================== -->
+            <div class="coc-corner coc-corner-bottom-right" role="region" aria-label="Build Shop, Inspect &amp; Map Controls">
+                <!-- Collapsible Minimap & Zoom Cluster -->
+                <div class="coc-minimap-widget">
+                    <div id="city-minimap-card" class="isocity-minimap-card" style="display: none;" aria-label="City Minimap">
+                        <div class="minimap-header-row">
+                            <span class="minimap-header-label">CITY MAP</span>
+                            <div class="minimap-quick-btns">
+                                <button id="cam-recenter" class="camera-btn mini" type="button" title="Recenter Camera (Space)" aria-label="Recenter Camera">🎯</button>
+                                <button id="cam-overview" class="camera-btn mini" type="button" title="City Overview" aria-label="City Overview">🌐</button>
                             </div>
                         </div>
-                        <button id="city-quest-toggle" class="city-quest-toggle" type="button" title="Collapse / Expand Quest" aria-label="Toggle Active Quest">▾</button>
-                    </div>
-                    <div id="city-quest-body" class="city-quest-body">
-                        <p id="city-quest-desc" class="city-quest-desc">Connect 3 houses to roads</p>
-                        <div class="city-quest-progress-row">
-                            <div class="city-quest-bar-track">
-                                <div id="city-quest-bar" class="city-quest-bar-fill" style="width: 0%;"></div>
-                            </div>
-                            <span id="city-quest-progress" class="city-quest-progress-text">0 / 3</span>
-                        </div>
-                        <div class="city-quest-footer">
-                            <span id="city-quest-reward" class="city-quest-reward">+100 🪙 • +40 XP</span>
-                            <button id="city-quest-claim-btn" class="quest-claim-btn" type="button" style="display: none;">Claim Reward</button>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Floating Contextual Building Inspector (Top-Right, IsoCity TileInfoPanel) -->
-                <div id="city-contextual-inspector" class="city-contextual-inspector" style="display: none;" role="dialog" aria-label="Building Inspector"></div>
-
-                <!-- Bottom-Center Floating Context Sub-Bar (House Sizes / Road Build-Remove / Move Mode) -->
-                <div class="city-bottom-dock" id="city-bottom-dock">
-                    <div id="city-dock-subbar" class="city-dock-subbar" style="display: none;" role="region" aria-label="Tool Options &amp; Building Selector"></div>
-                </div>
-
-                <!-- Bottom-Right Floating IsoCity MiniMap & Camera Cluster -->
-                <div class="isocity-minimap-cluster">
-                    <div class="camera-controls-panel" aria-label="Camera Controls">
-                        <div class="camera-btn-group">
-                            <button id="cam-zoom-in" class="camera-btn" type="button" title="Zoom In (+)" aria-label="Zoom In">＋</button>
-                            <button id="cam-zoom-out" class="camera-btn" type="button" title="Zoom Out (-)" aria-label="Zoom Out">－</button>
-                            <button id="cam-recenter" class="camera-btn" type="button" title="Recenter Camera (Space)" aria-label="Recenter Camera">🎯</button>
-                            <button id="cam-overview" class="camera-btn" type="button" title="City Overview" aria-label="City Overview">🌐</button>
-                        </div>
-                        <div id="cam-zoom-badge" class="camera-zoom-badge">125% • District View</div>
-                    </div>
-
-                    <div id="city-minimap-card" class="isocity-minimap-card" aria-label="City Minimap">
-                        <div class="minimap-header-label">MINIMAP</div>
                         <canvas id="city-minimap-canvas" width="140" height="140" class="minimap-canvas"></canvas>
                         <div class="minimap-legend">
                             <span><i class="dot-r"></i>R</span>
@@ -260,30 +237,83 @@
                             <span><i class="dot-s"></i>S</span>
                         </div>
                     </div>
+
+                    <div class="coc-map-controls-bar" aria-label="Camera &amp; Minimap Controls">
+                        <button id="cam-zoom-in" class="coc-map-btn" type="button" title="Zoom In (+)" aria-label="Zoom In">＋</button>
+                        <button id="cam-zoom-out" class="coc-map-btn" type="button" title="Zoom Out (-)" aria-label="Zoom Out">－</button>
+                        <button id="hud-minimap-toggle" class="coc-map-btn map-toggle" type="button" title="Toggle Minimap" aria-label="Toggle Minimap" aria-expanded="false">
+                            <span>🗺️</span>
+                            <span id="cam-zoom-badge" class="camera-zoom-badge">125%</span>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Legacy Drawer / Panel Hooks Preserved -->
-                <div id="city-build-drawer" class="city-build-drawer" style="display: none;" role="region" aria-label="City Construction Catalog">
-                    <div class="build-drawer-header">
-                        <div class="drawer-title-group">
-                            <span id="build-drawer-icon" class="drawer-icon">🏠</span>
+                <!-- Compact Inspect / Move Toggle -->
+                <button id="hud-inspect-btn" class="coc-inspect-btn active" data-tool-id="select" type="button" title="Inspect &amp; Move Buildings" aria-pressed="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 3l14 9-6.5 1.8L9 20z"/>
+                        <path d="M13 13l5 5"/>
+                    </svg>
+                    <span>Inspect / Move</span>
+                </button>
+
+                <!-- Prominent Clash-of-Clans Style Shop Button -->
+                <button id="hud-shop-btn" class="coc-shop-btn" type="button" title="Open Construction Shop" aria-haspopup="dialog" aria-expanded="false">
+                    <span class="coc-shop-icon" aria-hidden="true">🏗️</span>
+                    <span class="coc-shop-label">Shop</span>
+                </button>
+            </div>
+
+            <!-- Floating Contextual Building Inspector (Below Top-Right Pills) -->
+            <div id="city-contextual-inspector" class="city-contextual-inspector" style="display: none;" role="dialog" aria-label="Building Inspector"></div>
+
+            <!-- Bottom-Center Floating Placement Banner ("Placing: [Item] — Cancel" / Move / Roads) -->
+            <div class="city-bottom-dock" id="city-bottom-dock">
+                <div id="city-dock-subbar" class="city-dock-subbar" style="display: none;" role="region" aria-label="Active Placement Mode"></div>
+            </div>
+
+            <!-- Categorized Shop Modal / Drawer -->
+            <div id="city-shop-modal" class="coc-shop-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="city-shop-title">
+                <div class="coc-shop-drawer">
+                    <div class="coc-shop-header">
+                        <div class="coc-shop-title-group">
+                            <span class="coc-shop-header-icon">🏗️</span>
                             <div>
-                                <h3 id="build-drawer-title" class="drawer-title">RESIDENTIAL ZONING</h3>
-                                <span id="build-drawer-desc" class="drawer-desc">Construct houses and apartments to grow city population.</span>
+                                <h2 id="city-shop-title" class="coc-shop-title">CITY CONSTRUCTION SHOP</h2>
+                                <p class="coc-shop-subtitle">Pick a structure or road tool, then click an open grass tile to build</p>
                             </div>
                         </div>
-                        <button id="build-drawer-close" class="modal-close-btn" type="button" aria-label="Close Build Drawer">✕</button>
+                        <div class="coc-shop-header-right">
+                            <span id="city-shop-coins" class="coc-shop-coins-pill">🪙 250</span>
+                            <button id="city-shop-close" class="modal-close-btn" type="button" aria-label="Close Shop">✕</button>
+                        </div>
                     </div>
-                    <div id="build-drawer-grid" class="build-drawer-grid"></div>
-                </div>
 
-                <aside id="building-inspect-panel" class="building-inspect-panel" aria-label="Building Inspection" style="display: none;"></aside>
+                    <div id="city-shop-tabs" class="coc-shop-tabs" role="tablist" aria-label="Shop Categories"></div>
+                    <div id="city-shop-grid" class="coc-shop-grid" role="tabpanel"></div>
+                </div>
+            </div>
+
+            <!-- Legacy Drawer / Panel Hooks Preserved -->
+            <div id="city-build-drawer" class="city-build-drawer" style="display: none;" role="region" aria-label="City Construction Catalog">
+                <div class="build-drawer-header">
+                    <div class="drawer-title-group">
+                        <span id="build-drawer-icon" class="drawer-icon">🏠</span>
+                        <div>
+                            <h3 id="build-drawer-title" class="drawer-title">RESIDENTIAL ZONING</h3>
+                            <span id="build-drawer-desc" class="drawer-desc">Construct houses and apartments to grow city population.</span>
+                        </div>
+                    </div>
+                    <button id="build-drawer-close" class="modal-close-btn" type="button" aria-label="Close Build Drawer">✕</button>
+                </div>
+                <div id="build-drawer-grid" class="build-drawer-grid"></div>
+            </div>
+
+            <aside id="building-inspect-panel" class="building-inspect-panel" aria-label="Building Inspection" style="display: none;"></aside>
 
                 <!-- Toast Container -->
                 <div id="toast-container" class="toast-container" aria-live="polite"></div>
             </main>
-
-        </div><!-- /.isocity-main-column -->
 
         <!-- ============================================== -->
         <!-- 2. CITY CHALLENGE & CONSTRUCTION MODAL         -->
@@ -329,12 +359,12 @@
                 </div>
 
                 <!-- Orientation Strip: WHERE AM I? WHAT AM I LEARNING? WHAT DO I NEED TO DO? -->
-                <div class="challenge-orientation-bar" id="challenge-orientation-bar" style="display: flex; gap: 8px; font-size: 0.75rem; color: #94a3b8; font-weight: 700; margin-bottom: 8px; align-items: center;">
-                    <span id="orientation-world-tag" style="color: #93c5fd;">🐍 PYTHON WORLD</span>
+                <div class="challenge-orientation-bar" id="challenge-orientation-bar" style="display: flex; gap: 8px; font-size: 0.75rem; color: #64748b; font-weight: 700; margin-bottom: 8px; align-items: center;">
+                    <span id="orientation-world-tag" style="color: #0284c7;">🐍 PYTHON WORLD</span>
                     <span>•</span>
-                    <span id="orientation-stage-tag" style="color: #e2e8f0;">CHAPTER 1: PYTHON BASICS</span>
+                    <span id="orientation-stage-tag" style="color: #0f172a;">CHAPTER 1: PYTHON BASICS</span>
                     <span>•</span>
-                    <span id="orientation-mission-tag" style="color: #4ade80;">1. Python Basics</span>
+                    <span id="orientation-mission-tag" style="color: #059669;">1. Python Basics</span>
                 </div>
 
                 <p id="question-text">Loading question...</p>
@@ -1132,8 +1162,6 @@
 
         <!-- Celebration Confetti Canvas -->
         <canvas id="confetti-canvas" class="confetti-canvas" style="display: none;"></canvas>
-
-    </div>
 
     <!-- SCRIPTS -->
     <script src="cityCanvas.js"></script>

@@ -965,21 +965,27 @@
             // Center on District 1 initially
             this.centerOnDistrict("d1");
 
-            // Income pill click breakdown
+            // Income & Health pill click breakdown
+            const showCityEconomySummary = () => {
+                const stats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function")
+                    ? window.CityCanvas.getCityStats()
+                    : { coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
+                const msg = `Every 10s: +${stats.coinsPerTick} 🪙, +${stats.goodsPerTick} 📦 • Power ${this.services.powerDemand}/${this.services.powerCapacity} MW • Water ${this.services.waterDemand}/${this.services.waterCapacity} kL • Happiness ${Math.round(stats.happinessPct)}%` +
+                    (stats.xpBonusPct > 0 ? ` • Academy XP +${stats.xpBonusPct}%` : "");
+                if (window.showToast) {
+                    window.showToast("", "CITY HEALTH & ECONOMY", msg, "", "📊");
+                } else {
+                    this.spawnFloatingToast(`📊 ${msg}`);
+                }
+            };
+
             const incomePill = document.getElementById("hud-income-pill");
             if (incomePill) {
-                incomePill.addEventListener("click", () => {
-                    const stats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function")
-                        ? window.CityCanvas.getCityStats()
-                        : { coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
-                    const msg = `Every 10s: +${stats.coinsPerTick} 🪙, +${stats.goodsPerTick} 📦 • Happiness ${stats.happinessPct}%` +
-                        (stats.xpBonusPct > 0 ? ` • Academy XP +${stats.xpBonusPct}%` : "");
-                    if (window.showToast) {
-                        window.showToast("", "CITY ECONOMY REPORT", msg, "", "📊");
-                    } else {
-                        this.spawnFloatingToast(`📊 ${msg}`);
-                    }
-                });
+                incomePill.addEventListener("click", showCityEconomySummary);
+            }
+            const healthPill = document.getElementById("coc-health-pill");
+            if (healthPill) {
+                healthPill.addEventListener("click", showCityEconomySummary);
             }
 
             // Bind Guide Modal
@@ -2436,14 +2442,33 @@
             const population = cStats.population + residentCapacity + (levelInfo.totalXp * 2);
 
             const levelTextEl = document.getElementById("city-level-text");
+            const levelNumEl = document.getElementById("city-level-num");
+            const xpBarFillEl = document.getElementById("city-xp-progress-fill");
+            const xpBarLabelEl = document.getElementById("city-xp-progress-label");
             const popTextEl = document.getElementById("city-pop-text");
-            if (levelTextEl) levelTextEl.textContent = levelInfo.label;
-            if (popTextEl) popTextEl.textContent = `POP: ${population.toLocaleString()}`;
 
-            // Notify player & unlock Bottom Dock categories on Level Up
+            if (levelTextEl) levelTextEl.textContent = levelInfo.label;
+            if (levelNumEl) levelNumEl.textContent = String(levelInfo.level);
+            if (xpBarFillEl || xpBarLabelEl) {
+                const thresholds = [0, 50, 150, 300, 500, 750];
+                const curFloor = thresholds[Math.min(thresholds.length - 1, levelInfo.level - 1)] || 0;
+                const nextXp = levelInfo.nextLevelXp;
+                const pct = nextXp
+                    ? Math.max(0, Math.min(100, Math.round(((levelInfo.totalXp - curFloor) / Math.max(1, nextXp - curFloor)) * 100)))
+                    : 100;
+                if (xpBarFillEl) xpBarFillEl.style.width = `${pct}%`;
+                if (xpBarLabelEl) {
+                    xpBarLabelEl.textContent = nextXp
+                        ? `${levelInfo.totalXp} / ${nextXp} XP`
+                        : `${levelInfo.totalXp} XP • MAX`;
+                }
+            }
+            if (popTextEl) popTextEl.textContent = `👥 POP: ${population.toLocaleString()}`;
+
+            // Notify player & unlock Shop categories on Level Up
             if (this._levelInitialized && levelInfo.level > this.lastKnownCityLevel) {
                 const unlockNames = {
-                    2: "Commerce (Python Café)",
+                    2: "Commerce (Python Café) & Gardens",
                     3: "Services (Solar Grid & Water Station)",
                     4: "Industry (Data Foundry)",
                     5: "Education (AI Academy)",
@@ -2453,7 +2478,7 @@
                     if (unlockNames[lv]) {
                         if (window.AudioManager) window.AudioManager.playSound("achievement");
                         if (window.showToast) {
-                            window.showToast("achievement", `🎉 CITY LEVEL ${lv} UNLOCKED!`, unlockNames[lv], "New category unlocked in your Bottom Build Dock!", "🏙️");
+                            window.showToast("achievement", `🎉 CITY LEVEL ${lv} UNLOCKED!`, unlockNames[lv], "New category unlocked in your City Shop!", "🏙️");
                         } else {
                             this.spawnFloatingToast(`🎉 LEVEL ${lv}: Unlocked ${unlockNames[lv]}!`);
                         }
@@ -2464,9 +2489,11 @@
 
             // Core Economy HUD: CodeCoins, Goods & Passive Income Rate
             const elCoins = document.getElementById("res-coins");
+            const elShopCoins = document.getElementById("city-shop-coins");
             const elGoods = document.getElementById("res-goods");
             const elIncomeRate = document.getElementById("hud-income-rate");
             if (elCoins) elCoins.textContent = this.getCodeCoins().toLocaleString();
+            if (elShopCoins) elShopCoins.textContent = `🪙 ${this.getCodeCoins().toLocaleString()}`;
             if (elGoods) elGoods.textContent = this.getGoods().toLocaleString();
             if (elIncomeRate) {
                 const parts = [];
