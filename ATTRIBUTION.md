@@ -1,7 +1,7 @@
 # Third-Party Code & Asset Attribution
 
 ## IsoCity
-Portions of the isometric canvas rendering, coordinate math, road drawing, and building visual assets in `BUILD IT!` are adapted from or based on **IsoCity** by Alex Milich (amilich).
+Portions of the isometric canvas rendering, coordinate math, road/water rendering, sprite positioning pipeline, UI design system, and building/terrain sprite sheets in `BUILD IT!` are adapted from or based on **IsoCity** by Alex Milich (`amilich`), including files in `assets/` (`water.webp`, `sprites_red_water_new*.webp`, `mansion_alternates.webp`, and `assets/buildings/*.webp`).
 
 - Repository: https://github.com/amilich/isometric-city
 - License: MIT License

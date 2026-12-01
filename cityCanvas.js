@@ -21,27 +21,43 @@
     const MAX_ZOOM = 2.8;
     const DEFAULT_ZOOM = 1.25;
 
-    // Road colors (Clean daytime asphalt, concrete sidewalks, crisp markings)
+    // IsoCity exact road colors (trafficSystem.ts)
     const ROAD_COLORS = {
-        ASPHALT: "#475569",
-        ASPHALT_DARK: "#334155",
-        ASPHALT_LIGHT: "#64748b",
-        LANE_MARKING: "rgba(248, 250, 252, 0.82)",
+        ASPHALT: "#4a4a4a",
+        ASPHALT_DARK: "#3a3a3a",
+        ASPHALT_LIGHT: "#5a5a5a",
+        LANE_MARKING: "#ffffff",
         CENTER_LINE: "#fbbf24",
-        SIDEWALK: "#d6dee8",
-        SIDEWALK_HIGHLIGHT: "#eef2f6",
-        CURB_LIGHT: "#94a3b8",
-        CURB_DARK: "#64748b"
+        SIDEWALK: "#9ca3af",
+        SIDEWALK_HIGHLIGHT: "#cbd5e1",
+        CURB_LIGHT: "#6b7280",
+        CURB_DARK: "#4b5563"
     };
 
-    // Lush daytime grass palette
+    // IsoCity exact terrain & base tile colors (drawing.ts)
     const GRASS_SHADES = [
-        "#63ad4b",
-        "#5da646",
-        "#68b250",
-        "#59a043",
-        "#60a948"
+        "#4a7c3f",
+        "#47773c",
+        "#4c7f41",
+        "#46753b",
+        "#4d8142"
     ];
+
+    const GRASS_STROKE = "#2d4a26";
+
+    const GREY_TILE_COLORS = {
+        top: "#6b7280",
+        left: "#4b5563",
+        right: "#9ca3af",
+        stroke: "#374151"
+    };
+
+    const BEACH_COLORS = {
+        fill: "#d4a574",
+        curb: "#b8956a"
+    };
+
+    const ISOCITY_CAR_COLORS = ["#d97777", "#d4a01f", "#2ba67a", "#4d84c8", "#9a6ac9"];
 
     // Fast deterministic per-tile hash in [0, 1)
     function tileHash(x, y) {
@@ -105,10 +121,18 @@
     }
 
     // ========================================================================
-    // 3. ASSET LOADER
+    // 3. ISOCITY ASSET LOADER & SPRITE SHEET REGISTRY (renderConfig.ts + buildingSprite.ts)
     // ========================================================================
     const images = {};
     const assetSources = {
+        sprites_main: "assets/sprites_red_water_new.webp",
+        sprites_shops: "assets/sprites_red_water_new_shops.webp",
+        sprites_parks: "assets/sprites_red_water_new_parks.webp",
+        sprites_services: "assets/sprites_red_water_new_services.webp",
+        sprites_infra: "assets/sprites_red_water_new_services-2.webp",
+        sprites_farm: "assets/sprites_red_water_new_farm.webp",
+        sprites_mansions: "assets/mansion_alternates.webp",
+        water: "assets/water.webp",
         house_small: "assets/buildings/house_small.webp",
         trees: "assets/buildings/trees.webp"
     };
@@ -125,9 +149,12 @@
             img.onload = () => {
                 images[key] = img;
                 loadedCount++;
+                if (key === "sprites_main" && typeof window.renderStartSpriteGallery === "function") {
+                    window.renderStartSpriteGallery();
+                }
+                if (onReady) onReady();
                 if (loadedCount >= total) {
                     assetsLoaded = true;
-                    if (onReady) onReady();
                 }
             };
             img.onerror = () => {
@@ -140,6 +167,72 @@
             };
             img.src = src;
         });
+    }
+
+    // Exact IsoCity SPRITE_PACK_SPRITES4 coordinates, scaling, and offsets (renderConfig.ts)
+    const ISOCITY_MAIN_SPRITES = {
+        house_small:       { sheet: "sprites_main", cols: 5, rows: 6, col: 3, row: 3, scale: 1.08, vOffset: -0.20, hOffset: 0, rowShift: 0.10 },
+        house_medium:      { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 3, scale: 1.00, vOffset: -0.05, hOffset: 0, rowShift: 0.10 },
+        house_large:       { sheet: "sprites_main", cols: 5, rows: 6, col: 2, row: 3, scale: 1.00, vOffset: -0.35, hOffset: 0, rowShift: 0.10 },
+        commerce_cafe:     { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 4, scale: 1.00, vOffset: -0.30, hOffset: 0, rowShift: 0.05 },
+        commerce_t2:       { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 3, scale: 1.00, vOffset: -0.15, hOffset: 0, rowShift: 0.10 },
+        commerce_t3:       { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 0, scale: 1.00, vOffset: -0.40, hOffset: 0, rowShift: 0 },
+        service_solar:     { sheet: "sprites_main", cols: 5, rows: 6, col: 2, row: 2, scale: 1.00, vOffset: -0.30, hOffset: 0, rowShift: 0.20 },
+        service_water:     { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 2, scale: 0.90, vOffset: -0.50, hOffset: 0, rowShift: 0.20 },
+        industry_foundry:  { sheet: "sprites_main", cols: 5, rows: 6, col: 3, row: 4, scale: 1.00, vOffset: -0.30, hOffset: 0, rowShift: 0.05 },
+        industry_t2:       { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 4, scale: 1.00, vOffset: -0.50, hOffset: 0, rowShift: 0.05, cropBottom: 0.08 },
+        education_academy: { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 1, scale: 1.05, vOffset: -0.35, hOffset: 0, rowShift: 0.10 },
+        education_t3:      { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 2, scale: 0.95, vOffset: -0.55, hOffset: 0, rowShift: 0.20 },
+        park_tech:         { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 1, scale: 1.00, vOffset: -0.125, hOffset: 0, rowShift: 0.10 },
+        tree:              { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 3, scale: 1.00, vOffset: -0.30, hOffset: 0, rowShift: 0.10 }
+    };
+
+    function drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, gridX, gridY, allowFlip = true) {
+        if (!spriteSpec) return false;
+        const img = images[spriteSpec.sheet];
+        if (!img || !img.complete || !(img.naturalWidth > 0 || img.width > 0)) {
+            return false;
+        }
+
+        const sheetW = img.naturalWidth || img.width;
+        const sheetH = img.naturalHeight || img.height;
+        const cellW = Math.floor(sheetW / spriteSpec.cols);
+        const cellH = Math.floor(sheetH / spriteSpec.rows);
+
+        const sx = spriteSpec.col * cellW;
+        const sy = spriteSpec.row * cellH + (spriteSpec.rowShift || 0) * cellH;
+        const sw = cellW;
+        const sh = cellH * (1 - (spriteSpec.cropBottom || 0));
+
+        const globalScale = 0.8;
+        const scaleMultiplier = (spriteSpec.scale || 1) * globalScale;
+        const destWidth = TILE_WIDTH * 1.2 * scaleMultiplier;
+        const aspectRatio = sh / sw;
+        const destHeight = destWidth * aspectRatio;
+
+        const drawX = screenX + TILE_WIDTH / 2 - destWidth / 2 + (spriteSpec.hOffset || 0) * TILE_WIDTH;
+        const verticalPush = destHeight * 0.15 + (spriteSpec.vOffset || 0) * TILE_HEIGHT;
+        const drawY = screenY + TILE_HEIGHT - destHeight + verticalPush;
+
+        const mirrorSeed = ((gridX || 0) * 47 + (gridY || 0) * 83) % 100;
+        const isFlipped = allowFlip && mirrorSeed < 50;
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (isFlipped) {
+            const centerX = Math.round(drawX + destWidth / 2);
+            ctx.translate(centerX, 0);
+            ctx.scale(-1, 1);
+            ctx.translate(-centerX, 0);
+        }
+        ctx.drawImage(
+            img,
+            sx, sy, sw, sh,
+            Math.round(drawX), Math.round(drawY),
+            Math.round(destWidth), Math.round(destHeight)
+        );
+        ctx.restore();
+        return true;
     }
 
     // ========================================================================
@@ -881,6 +974,9 @@
                 });
             }
 
+            // Mouse move / pan / minimap events
+            this.bindMiniMapEvents();
+
             // Keyboard navigation
             window.addEventListener("keydown", (e) => {
                 if (e.key === "Escape") {
@@ -895,6 +991,33 @@
                     this.recenter();
                 }
             });
+        },
+
+        bindMiniMapEvents() {
+            const mmCanvas = document.getElementById("city-minimap-canvas");
+            if (!mmCanvas || mmCanvas.dataset.boundMm) return;
+            mmCanvas.dataset.boundMm = "1";
+
+            let mmDragging = false;
+            const navTo = (e) => {
+                if (!this.container) return;
+                const rect = mmCanvas.getBoundingClientRect();
+                const cx = Math.max(0, Math.min(140, e.clientX - rect.left));
+                const cy = Math.max(0, Math.min(140, e.clientY - rect.top));
+                const gx = Math.max(0, Math.min(this.gridSize - 1, Math.floor((cx / 140) * this.gridSize)));
+                const gy = Math.max(0, Math.min(this.gridSize - 1, Math.floor((cy / 140) * this.gridSize)));
+                const pos = gridToScreen(gx, gy);
+                const cRect = this.container.getBoundingClientRect();
+                const w = cRect.width || window.innerWidth;
+                const h = cRect.height || window.innerHeight;
+                this.camera.x = w / 2 - (pos.screenX + TILE_WIDTH / 2) * this.camera.zoom;
+                this.camera.y = h / 2 - (pos.screenY + TILE_HEIGHT / 2) * this.camera.zoom;
+                this.render();
+            };
+
+            mmCanvas.addEventListener("mousedown", (e) => { mmDragging = true; navTo(e); });
+            window.addEventListener("mousemove", (e) => { if (mmDragging) navTo(e); });
+            window.addEventListener("mouseup", () => { mmDragging = false; });
         },
 
         // --------------------------------------------------------------------
@@ -1440,21 +1563,32 @@
         // Floating Build Toolbar Setup & Dynamic Level Unlocks
         // --------------------------------------------------------------------
         setupBuildToolbar() {
-            const toolbar = document.getElementById("city-build-toolbar");
-            if (!toolbar) return;
-
             const tools = [
-                { id: "select", label: "Inspect", unlockLevel: 1, svg: '<path d="M5 3l14 9-6.5 1.8L9 20z"/><path d="M13 13l5 5"/>' },
-                { id: "residential", label: "Residential", unlockLevel: 1, svg: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/>' },
-                { id: "roads", label: "Roads", unlockLevel: 1, svg: '<path d="M6 20L9 4"/><path d="M18 20L15 4"/><path d="M12 5v2"/><path d="M12 11v2"/><path d="M12 17v2"/>' },
-                { id: "industry", label: "Industry", unlockLevel: 4, svg: '<path d="M3 21h18"/><path d="M4 21V10l6 4v-4l6 4V5h4v16"/><path d="M8 17h1"/><path d="M13 17h1"/>' },
-                { id: "commerce", label: "Commerce", unlockLevel: 2, svg: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M9.5 20v-4.5h5V20"/>' },
-                { id: "services", label: "Services", unlockLevel: 3, svg: '<path d="M13 2L4 14h7l-1 8 10-12h-7z"/>' },
-                { id: "education", label: "Education", unlockLevel: 5, svg: '<path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 10v6"/>' },
-                { id: "parks", label: "Parks/Landmarks", unlockLevel: 6, svg: '<path d="M12 21v-5"/><path d="M7 16h10l-3-5h2l-4-6-4 6h2z"/>' }
+                { id: "select", section: "tools", label: "Inspect", unlockLevel: 1, costText: "", svg: '<path d="M5 3l14 9-6.5 1.8L9 20z"/><path d="M13 13l5 5"/>' },
+                { id: "roads", section: "tools", label: "Road", unlockLevel: 1, costText: "$10", svg: '<path d="M6 20L9 4"/><path d="M18 20L15 4"/><path d="M12 5v2"/><path d="M12 11v2"/><path d="M12 17v2"/>' },
+                { id: "residential", section: "zones", label: "Residential", unlockLevel: 1, costText: "50+", svg: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/>' },
+                { id: "commerce", section: "zones", label: "Commercial", unlockLevel: 2, costText: "120", svg: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M9.5 20v-4.5h5V20"/>' },
+                { id: "industry", section: "zones", label: "Industrial", unlockLevel: 4, costText: "180", svg: '<path d="M3 21h18"/><path d="M4 21V10l6 4v-4l6 4V5h4v16"/><path d="M8 17h1"/><path d="M13 17h1"/>' },
+                { id: "services", section: "buildings", label: "Services", unlockLevel: 3, costText: "150", svg: '<path d="M13 2L4 14h7l-1 8 10-12h-7z"/>' },
+                { id: "education", section: "buildings", label: "Education", unlockLevel: 5, costText: "220", svg: '<path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 10v6"/>' },
+                { id: "parks", section: "buildings", label: "Parks", unlockLevel: 6, costText: "250", svg: '<path d="M12 21v-5"/><path d="M7 16h10l-3-5h2l-4-6-4 6h2z"/>' }
             ];
 
-            toolbar.innerHTML = "";
+            const secTools = document.getElementById("sidebar-tools-list");
+            const secZones = document.getElementById("sidebar-zones-list");
+            const secBuildings = document.getElementById("sidebar-buildings-list");
+            const toolbar = document.getElementById("city-build-toolbar");
+
+            if (secTools && secZones && secBuildings) {
+                secTools.innerHTML = "";
+                secZones.innerHTML = "";
+                secBuildings.innerHTML = "";
+            } else if (toolbar) {
+                toolbar.innerHTML = "";
+            } else {
+                return;
+            }
+
             tools.forEach(t => {
                 const btn = document.createElement("button");
                 btn.type = "button";
@@ -1464,12 +1598,12 @@
 
                 btn.innerHTML = `
                     <span class="tool-icon" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             ${t.svg}
                         </svg>
                     </span>
                     <span class="tool-label">${t.label}</span>
-                    ${t.unlockLevel > 1 ? `<span class="tool-future-badge">LVL ${t.unlockLevel}</span>` : ""}
+                    ${t.unlockLevel > 1 ? `<span class="tool-future-badge">LVL ${t.unlockLevel}</span>` : (t.costText ? `<span class="tool-cost-badge">${t.costText} 🪙</span>` : "")}
                 `;
 
                 btn.addEventListener("click", () => {
@@ -1490,7 +1624,13 @@
                     this.setTool(t.id === "roads" ? "road" : t.id);
                 });
 
-                toolbar.appendChild(btn);
+                if (secTools && secZones && secBuildings) {
+                    if (t.section === "tools") secTools.appendChild(btn);
+                    else if (t.section === "zones") secZones.appendChild(btn);
+                    else secBuildings.appendChild(btn);
+                } else if (toolbar) {
+                    toolbar.appendChild(btn);
+                }
             });
 
             this.refreshBuildDock();
@@ -1793,18 +1933,22 @@
             const utilSummary = utilParts.join(" • ") || "Self-Sustaining";
 
             this.inspectorEl.innerHTML = `
-                <div class="inspector-card">
+                <div class="inspector-card isocity-tile-card">
                     <div class="inspector-header">
                         <div class="inspector-title-row">
                             <span class="inspector-icon">${spec.icon}</span>
                             <div>
-                                <h4 class="inspector-title">${stats.displayName}</h4>
-                                <span class="inspector-subtitle">${spec.category.toUpperCase()} • TILE (${x}, ${y})</span>
+                                <h4 class="inspector-title">Tile (${x}, ${y})</h4>
+                                <span class="inspector-subtitle">${stats.displayName}</span>
                             </div>
                         </div>
                         <button type="button" class="inspector-close-btn" id="inspector-close-btn" aria-label="Close">✕</button>
                     </div>
                     <div class="inspector-body">
+                        <div class="inspector-stat">
+                            <span class="inspector-stat-label">Category</span>
+                            <span class="inspector-stat-val inspector-zone-badge zone-${spec.toolId}">${spec.category}</span>
+                        </div>
                         <div class="inspector-stat">
                             <span class="inspector-stat-label">Road Access</span>
                             <span class="inspector-stat-val ${roadClass}">${roadText}</span>
@@ -1824,12 +1968,12 @@
                         </div>` : (spec.toolId === "residential" || spec.toolId === "commerce" ? `
                         <div class="inspector-stat">
                             <span class="inspector-stat-label">Adjacency Tip</span>
-                            <span class="inspector-stat-val">${spec.toolId === "residential" ? "+15% 🪙 next to Park" : "+15% 🪙 next to Industry"}</span>
+                            <span class="inspector-stat-val inspector-muted-tip">${spec.toolId === "residential" ? "+15% 🪙 next to Park" : "+15% 🪙 next to Industry"}</span>
                         </div>` : "")}
                     </div>
                     <div class="inspector-actions">
                         <button type="button" id="inspector-move-btn" class="inspector-action-btn move">
-                            <span>📍 Move</span>
+                            <span>📍 Move Building</span>
                         </button>
                     </div>
                 </div>
@@ -1883,67 +2027,114 @@
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-            // Scale by DPR
+            // Scale by DPR & preserve IsoCity pixel-crisp sprite rendering
             ctx.scale(this.dpr, this.dpr);
+            ctx.imageSmoothingEnabled = false;
 
-            // Bright airy daytime sky gradient
+            // Exact IsoCity atmospheric background gradient (CanvasIsometricGrid.tsx:1005-1013)
             const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-            bgGrad.addColorStop(0, "#8cc9f0");
-            bgGrad.addColorStop(0.35, "#bfe3fa");
-            bgGrad.addColorStop(0.72, "#e4f3fd");
-            bgGrad.addColorStop(1, "#f6fbff");
+            bgGrad.addColorStop(0, "#0f1419");
+            bgGrad.addColorStop(0.5, "#141c24");
+            bgGrad.addColorStop(1, "#1a2a1f");
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, width, height);
-
-            // Subtle lightweight atmospheric cloud bands (no blur filters)
-            ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
-            ctx.beginPath();
-            ctx.ellipse(width * 0.18, height * 0.16, 130, 26, 0, 0, Math.PI * 2);
-            ctx.ellipse(width * 0.25, height * 0.145, 75, 20, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = "rgba(255, 255, 255, 0.26)";
-            ctx.beginPath();
-            ctx.ellipse(width * 0.78, height * 0.22, 150, 28, 0, 0, Math.PI * 2);
-            ctx.ellipse(width * 0.84, height * 0.205, 85, 22, 0, 0, Math.PI * 2);
-            ctx.fill();
 
             // Apply camera transform
             ctx.save();
             ctx.translate(this.camera.x, this.camera.y);
             ctx.scale(this.camera.zoom, this.camera.zoom);
 
-            // 0. Soft Drop Shadow beneath floating island
+            // 0. Soft island drop shadow & sculpted isometric island base skirt
             this.drawIslandShadow(ctx);
-
-            // 1. Draw Layered 3D Island Base Skirt
             this.drawIslandCliffs(ctx);
 
-            // 2. Draw Base Diamond Terrain Tiles, Grass & Pond
+            // 1. IsoCity terrain tiles (green grass, grey building foundations, seamless water + sandy beaches)
             this.drawTerrainTiles(ctx);
 
-            // 3. Draw Seamless Roads (Sidewalks, Curbs & Markings)
+            // 2. Seamless IsoCity roads (outer sidewalks, curbs, asphalt, yellow lines & crosswalks)
             this.drawRoads(ctx);
 
-            // 3b. Draw Grounded Blue Selection Highlight UNDERNEATH Buildings
+            // 3. Selection highlight underneath buildings (#60a5fa)
             this.drawTileSelectionHighlight(ctx);
 
-            // 4. Draw Depth-Sorted Objects & Buildings
+            // 4. Depth-sorted IsoCity sprite buildings & trees
             this.drawObjectsAndBuildings(ctx);
 
-            // 5. Draw Hover & Placement Preview
+            // 5. Hover, placement & move previews
             this.drawHighlightsAndPreview(ctx);
 
-            // 6. Draw Lightweight Floating Income Popups
+            // 6. Floating economy popups (+Coins / +Goods)
             this.drawFloatingPopups(ctx);
 
             ctx.restore();
+
+            // 7. Sync live IsoCity MiniMap
+            this.renderMiniMap();
+        },
+
+        renderMiniMap() {
+            const mm = document.getElementById("city-minimap-canvas");
+            if (!mm || typeof mm.getContext !== "function" || !Array.isArray(this.grid) || this.grid.length === 0) return;
+            const mctx = mm.getContext("2d");
+            if (!mctx) return;
+
+            const size = 140;
+            const scale = size / this.gridSize;
+            mctx.fillStyle = "#0b1723";
+            mctx.fillRect(0, 0, size, size);
+
+            for (let y = 0; y < this.gridSize; y++) {
+                if (!this.grid[y]) continue;
+                for (let x = 0; x < this.gridSize; x++) {
+                    const tile = this.grid[y][x];
+                    let color = "#2d5a3d";
+                    if (tile.type === "water") color = "#0ea5e9";
+                    else if (tile.type === "road") color = "#6b7280";
+                    else if (tile.type === "tree") color = "#166534";
+                    else if (tile.building) {
+                        const tid = tile.building.toolId || resolveBuildingSpec(tile.building).toolId;
+                        if (tid === "residential") color = "#22c55e";
+                        else if (tid === "commerce") color = "#38bdf8";
+                        else if (tid === "industry") color = "#f59e0b";
+                        else if (tid === "services" || tid === "education") color = "#c084fc";
+                        else if (tid === "parks") color = "#84cc16";
+                    }
+                    mctx.fillStyle = color;
+                    mctx.fillRect(x * scale, y * scale, Math.ceil(scale), Math.ceil(scale));
+                }
+            }
+
+            if (this.canvas) {
+                const cW = this.canvas.width / this.dpr;
+                const cH = this.canvas.height / this.dpr;
+                const toGrid = (sx, sy) => {
+                    const ax = (sx - this.camera.x) / this.camera.zoom;
+                    const ay = (sy - this.camera.y) / this.camera.zoom;
+                    return {
+                        gx: (ax / (TILE_WIDTH / 2) + ay / (TILE_HEIGHT / 2)) / 2,
+                        gy: (ay / (TILE_HEIGHT / 2) - ax / (TILE_WIDTH / 2)) / 2
+                    };
+                };
+                const tl = toGrid(0, 0);
+                const tr = toGrid(cW, 0);
+                const br = toGrid(cW, cH);
+                const bl = toGrid(0, cH);
+                mctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+                mctx.lineWidth = 1.8;
+                mctx.beginPath();
+                mctx.moveTo(tl.gx * scale, tl.gy * scale);
+                mctx.lineTo(tr.gx * scale, tr.gy * scale);
+                mctx.lineTo(br.gx * scale, br.gy * scale);
+                mctx.lineTo(bl.gx * scale, bl.gy * scale);
+                mctx.closePath();
+                mctx.stroke();
+            }
         },
 
         // --------------------------------------------------------------------
         // Floating Economy Popups (1.2s upward drift + fade)
         // --------------------------------------------------------------------
-        spawnFloatingPopup(x, y, text, color = "#047857") {
+        spawnFloatingPopup(x, y, text, color = "#4ade80") {
             if (!this.isValidTile(x, y) || !text) return;
             const now = Date.now();
             if (this.floatingPopups.length >= 24) {
@@ -1982,7 +2173,7 @@
             if (this.floatingPopups.length === 0) return;
 
             ctx.save();
-            ctx.font = "800 10.5px Inter, system-ui, sans-serif";
+            ctx.font = "800 10.5px 'DM Sans', system-ui, sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
 
@@ -1993,11 +2184,16 @@
                 const yPos = screenY - 12 - progress * 26;
                 const alpha = 1 - progress * progress;
 
+                const popupColor = p.color === "#047857" ? "#4ade80"
+                    : p.color === "#b45309" ? "#fbbf24"
+                    : p.color === "#0284c7" ? "#38bdf8"
+                    : (p.color || "#4ade80");
+
                 ctx.globalAlpha = Math.max(0, alpha);
-                ctx.lineWidth = 3;
-                ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+                ctx.lineWidth = 3.2;
+                ctx.strokeStyle = "rgba(15, 20, 25, 0.92)";
                 ctx.strokeText(p.text, cx, yPos);
-                ctx.fillStyle = p.color || "#047857";
+                ctx.fillStyle = popupColor;
                 ctx.fillText(p.text, cx, yPos);
             });
 
@@ -2005,7 +2201,7 @@
         },
 
         // --------------------------------------------------------------------
-        // Soft Floating Island Drop Shadow
+        // Subtle Floating Island Shadow & Cutaway Base Skirt
         // --------------------------------------------------------------------
         drawIslandShadow(ctx) {
             const top = gridToScreen(0, 0);
@@ -2019,8 +2215,8 @@
             const pLeft = { x: left.screenX, y: left.screenY + TILE_HEIGHT / 2 };
 
             const layers = [
-                { ox: 8, oy: 44, pad: 10, color: "rgba(15, 23, 42, 0.07)" },
-                { ox: 5, oy: 36, pad: 2, color: "rgba(15, 23, 42, 0.11)" }
+                { ox: 6, oy: 28, pad: 8, color: "rgba(0, 0, 0, 0.25)" },
+                { ox: 3, oy: 22, pad: 2, color: "rgba(0, 0, 0, 0.35)" }
             ];
 
             layers.forEach(l => {
@@ -2035,119 +2231,51 @@
             });
         },
 
-        // --------------------------------------------------------------------
-        // 3D Island Layered Cutaway Base Skirt
-        // --------------------------------------------------------------------
         drawIslandCliffs(ctx) {
-            const grassLip = 5;
-            const topsoilDepth = 7;
-            const totalDepth = 26;
+            const grassLip = 4;
+            const earthDepth = 16;
 
-            // Bottom-right edge (x = gridSize - 1, y = 0 to gridSize - 1) — Shaded side
             for (let y = 0; y < this.gridSize; y++) {
                 const x = this.gridSize - 1;
                 const { screenX, screenY } = gridToScreen(x, y);
                 const pRight = { x: screenX + TILE_WIDTH, y: screenY + TILE_HEIGHT / 2 };
                 const pBottom = { x: screenX + TILE_WIDTH / 2, y: screenY + TILE_HEIGHT };
-                const shade = tileHash(x, y) > 0.5 ? "#5f4128" : "#68472c";
 
-                // 1. Overhanging grass lip
-                ctx.fillStyle = "#488b37";
+                ctx.fillStyle = "#2d4a26";
                 ctx.beginPath();
-                ctx.moveTo(pBottom.x, pBottom.y);
-                ctx.lineTo(pRight.x, pRight.y);
-                ctx.lineTo(pRight.x, pRight.y + grassLip);
-                ctx.lineTo(pBottom.x, pBottom.y + grassLip);
-                ctx.closePath();
-                ctx.fill();
+                ctx.moveTo(pBottom.x, pBottom.y); ctx.lineTo(pRight.x, pRight.y);
+                ctx.lineTo(pRight.x, pRight.y + grassLip); ctx.lineTo(pBottom.x, pBottom.y + grassLip);
+                ctx.closePath(); ctx.fill();
 
-                // 2. Upper topsoil band
-                ctx.fillStyle = "#7c5735";
+                ctx.fillStyle = tileHash(x, y) > 0.5 ? "#2b2520" : "#322b25";
                 ctx.beginPath();
-                ctx.moveTo(pBottom.x, pBottom.y + grassLip);
-                ctx.lineTo(pRight.x, pRight.y + grassLip);
-                ctx.lineTo(pRight.x, pRight.y + grassLip + topsoilDepth);
-                ctx.lineTo(pBottom.x, pBottom.y + grassLip + topsoilDepth);
-                ctx.closePath();
-                ctx.fill();
-
-                // 3. Lower subsoil / earth layer
-                ctx.fillStyle = shade;
-                ctx.beginPath();
-                ctx.moveTo(pBottom.x, pBottom.y + grassLip + topsoilDepth);
-                ctx.lineTo(pRight.x, pRight.y + grassLip + topsoilDepth);
-                ctx.lineTo(pRight.x, pRight.y + totalDepth);
-                ctx.lineTo(pBottom.x, pBottom.y + totalDepth);
-                ctx.closePath();
-                ctx.fill();
-
-                // Clean subtle bottom border
-                ctx.strokeStyle = "rgba(42, 26, 14, 0.38)";
-                ctx.lineWidth = 0.7;
-                ctx.beginPath();
-                ctx.moveTo(pBottom.x, pBottom.y + totalDepth);
-                ctx.lineTo(pRight.x, pRight.y + totalDepth);
-                ctx.stroke();
+                ctx.moveTo(pBottom.x, pBottom.y + grassLip); ctx.lineTo(pRight.x, pRight.y + grassLip);
+                ctx.lineTo(pRight.x, pRight.y + earthDepth); ctx.lineTo(pBottom.x, pBottom.y + earthDepth);
+                ctx.closePath(); ctx.fill();
             }
 
-            // Bottom-left edge (y = gridSize - 1, x = 0 to gridSize - 1) — Sunlit side
             for (let x = 0; x < this.gridSize; x++) {
                 const y = this.gridSize - 1;
                 const { screenX, screenY } = gridToScreen(x, y);
                 const pLeft = { x: screenX, y: screenY + TILE_HEIGHT / 2 };
                 const pBottom = { x: screenX + TILE_WIDTH / 2, y: screenY + TILE_HEIGHT };
-                const shade = tileHash(x, y) > 0.5 ? "#87603e" : "#8f6743";
 
-                // 1. Overhanging grass lip (sunlit)
-                ctx.fillStyle = "#66b04d";
+                ctx.fillStyle = "#3d6634";
                 ctx.beginPath();
-                ctx.moveTo(pLeft.x, pLeft.y);
-                ctx.lineTo(pBottom.x, pBottom.y);
-                ctx.lineTo(pBottom.x, pBottom.y + grassLip);
-                ctx.lineTo(pLeft.x, pLeft.y + grassLip);
-                ctx.closePath();
-                ctx.fill();
+                ctx.moveTo(pLeft.x, pLeft.y); ctx.lineTo(pBottom.x, pBottom.y);
+                ctx.lineTo(pBottom.x, pBottom.y + grassLip); ctx.lineTo(pLeft.x, pLeft.y + grassLip);
+                ctx.closePath(); ctx.fill();
 
-                // 2. Upper topsoil band (sunlit)
-                ctx.fillStyle = "#a5794e";
+                ctx.fillStyle = tileHash(x, y) > 0.5 ? "#3f362e" : "#463c33";
                 ctx.beginPath();
-                ctx.moveTo(pLeft.x, pLeft.y + grassLip);
-                ctx.lineTo(pBottom.x, pBottom.y + grassLip);
-                ctx.lineTo(pBottom.x, pBottom.y + grassLip + topsoilDepth);
-                ctx.lineTo(pLeft.x, pLeft.y + grassLip + topsoilDepth);
-                ctx.closePath();
-                ctx.fill();
-
-                // 3. Lower subsoil / earth layer (sunlit)
-                ctx.fillStyle = shade;
-                ctx.beginPath();
-                ctx.moveTo(pLeft.x, pLeft.y + grassLip + topsoilDepth);
-                ctx.lineTo(pBottom.x, pBottom.y + grassLip + topsoilDepth);
-                ctx.lineTo(pBottom.x, pBottom.y + totalDepth);
-                ctx.lineTo(pLeft.x, pLeft.y + totalDepth);
-                ctx.closePath();
-                ctx.fill();
-
-                // Subtle sunlit highlight line under grass lip
-                ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-                ctx.lineWidth = 0.6;
-                ctx.beginPath();
-                ctx.moveTo(pLeft.x, pLeft.y + grassLip);
-                ctx.lineTo(pBottom.x, pBottom.y + grassLip);
-                ctx.stroke();
-
-                // Clean subtle bottom border
-                ctx.strokeStyle = "rgba(42, 26, 14, 0.35)";
-                ctx.lineWidth = 0.7;
-                ctx.beginPath();
-                ctx.moveTo(pLeft.x, pLeft.y + totalDepth);
-                ctx.lineTo(pBottom.x, pBottom.y + totalDepth);
-                ctx.stroke();
+                ctx.moveTo(pLeft.x, pLeft.y + grassLip); ctx.lineTo(pBottom.x, pBottom.y + grassLip);
+                ctx.lineTo(pBottom.x, pBottom.y + earthDepth); ctx.lineTo(pLeft.x, pLeft.y + earthDepth);
+                ctx.closePath(); ctx.fill();
             }
         },
 
         // --------------------------------------------------------------------
-        // Base Diamond Terrain, Grass Variation & Natural Seamless Pond
+        // Base Diamond Terrain, Grey Building Bases & Textured IsoCity Water
         // --------------------------------------------------------------------
         drawTerrainTiles(ctx) {
             const isPlacementMode = this.selectedTool === "road" || this.selectedTool === "move" || Boolean(CITY_CATEGORIES[this.selectedTool]);
@@ -2163,52 +2291,35 @@
                         continue;
                     }
 
-                    // Deterministic organic grass variation
                     const hash = tileHash(x, y);
-                    const grassFill = GRASS_SHADES[Math.floor(hash * GRASS_SHADES.length)];
+                    const hasBuilding = Boolean(tile.building || CITY_CATEGORIES[tile.type]);
+                    const isParkOrTree = tile.type === "tree" || tile.type === "parks" ||
+                        (tile.building && (tile.building.toolId === "parks" || tile.building.variantId === "park_tech"));
 
                     traceTileDiamond(ctx, screenX, screenY);
-                    ctx.fillStyle = grassFill;
-                    ctx.fill();
-
-                    ctx.strokeStyle = grassFill;
-                    ctx.lineWidth = 0.5;
-                    ctx.stroke();
-
-                    // Subtle organic grass flecks on open meadow tiles
-                    if (tile.type === "grass" && hash > 0.68) {
-                        const p1 = tileUV(screenX, screenY, 0.32 + hash * 0.25, 0.35 + (hash * 0.3) % 0.28);
-                        const p2 = tileUV(screenX, screenY, 0.58 - (hash * 0.2), 0.62 - (hash * 0.15));
-                        ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
-                        ctx.lineWidth = 0.9;
-                        ctx.beginPath();
-                        ctx.moveTo(p1.x, p1.y);
-                        ctx.lineTo(p1.x - 1.5, p1.y - 2.5);
-                        ctx.moveTo(p2.x, p2.y);
-                        ctx.lineTo(p2.x + 1.5, p2.y - 2.2);
-                        ctx.stroke();
-                    }
-
-                    // Soft lawn / plaza base pad under buildings
-                    if (tile.building || CITY_CATEGORIES[tile.type]) {
-                        const isCivic = tile.type === "parks" || tile.type === "education" || tile.type === "commerce";
-                        const outerPad = isCivic ? "rgba(226, 232, 240, 0.52)" : "rgba(235, 241, 232, 0.38)";
-                        const innerPad = isCivic ? "rgba(241, 245, 249, 0.65)" : "rgba(226, 232, 240, 0.42)";
-                        fillTileRect(ctx, screenX, screenY, 0.14, 0.14, 0.86, 0.86, outerPad);
-                        fillTileRect(ctx, screenX, screenY, 0.20, 0.20, 0.80, 0.80, innerPad);
-                    }
-
-                    // Grid lines: barely perceptible in Inspect mode, clear in Placement/Move mode
-                    if (tile.type !== "road") {
-                        traceTileDiamond(ctx, screenX, screenY);
-                        if (isPlacementMode) {
-                            ctx.strokeStyle = "rgba(255, 255, 255, 0.36)";
-                            ctx.lineWidth = 0.85;
-                        } else {
-                            ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-                            ctx.lineWidth = 0.45;
+                    if (hasBuilding && !isParkOrTree) {
+                        // IsoCity drawGreyBaseTile (#6b7280 concrete base under non-park buildings)
+                        ctx.fillStyle = GREY_TILE_COLORS.top;
+                        ctx.fill();
+                        if (this.camera.zoom >= 0.6 || isPlacementMode) {
+                            ctx.strokeStyle = GREY_TILE_COLORS.stroke;
+                            ctx.lineWidth = 0.5;
+                            ctx.stroke();
                         }
-                        ctx.stroke();
+                    } else {
+                        const grassFill = GRASS_SHADES[Math.floor(hash * GRASS_SHADES.length)];
+                        ctx.fillStyle = grassFill;
+                        ctx.fill();
+
+                        if (isPlacementMode) {
+                            ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+                            ctx.lineWidth = 0.7;
+                            ctx.stroke();
+                        } else if (this.camera.zoom >= 0.6) {
+                            ctx.strokeStyle = GRASS_STROKE;
+                            ctx.lineWidth = 0.5;
+                            ctx.stroke();
+                        }
                     }
                 }
             }
@@ -2218,95 +2329,130 @@
             }
         },
 
-        // Seamless 3-pass pond renderer: zero dividing borders between adjacent water tiles
+        // Seamless IsoCity textured water pond with sandy shorelines (drawing.ts + CanvasIsometricGrid.tsx)
         drawWaterPond(ctx, waterTiles) {
-            const bank = 0.10;
-            const rim = 0.035;
-            const waterDrop = 2.2;
-            const seamOverlap = 0.015;
+            const waterImage = images.water;
+            const hasTex = Boolean(waterImage && waterImage.complete && (waterImage.naturalWidth > 0 || waterImage.width > 0));
+            const w = TILE_WIDTH;
+            const h = TILE_HEIGHT;
 
-            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            // Clip pond to map perimeter so expanded blending never spills outside island
+            const tl = gridToScreen(0, 0);
+            const tr = gridToScreen(this.gridSize - 1, 0);
+            const br = gridToScreen(this.gridSize - 1, this.gridSize - 1);
+            const bl = gridToScreen(0, this.gridSize - 1);
 
-            // Pass 1: Grass perimeter, earthen shoreline rim, and recessed bank walls ONLY along non-water edges
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(tl.screenX + w / 2, tl.screenY);
+            ctx.lineTo(tr.screenX + w, tr.screenY + h / 2);
+            ctx.lineTo(br.screenX + w / 2, br.screenY + h);
+            ctx.lineTo(bl.screenX, bl.screenY + h / 2);
+            ctx.closePath();
+            ctx.clip();
+
             waterTiles.forEach(item => {
                 const { x, y, screenX, screenY } = item;
                 const wN = this.hasWater(x - 1, y);
                 const wE = this.hasWater(x, y - 1);
                 const wS = this.hasWater(x + 1, y);
                 const wW = this.hasWater(x, y + 1);
-                item.wN = wN; item.wE = wE; item.wS = wS; item.wW = wW;
-                item.hash = tileHash(x, y);
+                const adjCount = (wN ? 1 : 0) + (wE ? 1 : 0) + (wS ? 1 : 0) + (wW ? 1 : 0);
 
-                minX = Math.min(minX, screenX);
-                minY = Math.min(minY, screenY);
-                maxX = Math.max(maxX, screenX + TILE_WIDTH);
-                maxY = Math.max(maxY, screenY + TILE_HEIGHT);
-
-                const grassFill = GRASS_SHADES[Math.floor(item.hash * GRASS_SHADES.length)];
+                // Base grass under shoreline corners + deep water under diamond
                 traceTileDiamond(ctx, screenX, screenY);
-                ctx.fillStyle = grassFill;
+                ctx.fillStyle = "#144963";
                 ctx.fill();
-                ctx.strokeStyle = grassFill;
-                ctx.lineWidth = 0.6;
-                ctx.stroke();
 
-                const u0 = wN ? -seamOverlap : bank;
-                const v0 = wE ? -seamOverlap : bank;
-                const u1 = wS ? 1 + seamOverlap : 1 - bank;
-                const v1 = wW ? 1 + seamOverlap : 1 - bank;
-                item.u0 = u0; item.v0 = v0; item.u1 = u1; item.v1 = v1;
+                if (hasTex) {
+                    const imgW = waterImage.naturalWidth || waterImage.width;
+                    const imgH = waterImage.naturalHeight || waterImage.height;
+                    const seedX = ((x * 7919 + y * 6271) % 1000) / 1000;
+                    const seedY = ((x * 4177 + y * 9311) % 1000) / 1000;
+                    const cropScale = 0.35;
+                    const cropW = imgW * cropScale;
+                    const cropH = imgH * cropScale;
+                    const srcX = seedX * (imgW - cropW);
+                    const srcY = seedY * (imgH - cropH);
+                    const aspectRatio = cropH / cropW;
 
-                if (!wN || !wE || !wS || !wW) {
-                    fillTileRect(
-                        ctx, screenX, screenY,
-                        wN ? 0 : bank - rim, wE ? 0 : bank - rim,
-                        wS ? 1 : 1 - bank + rim, wW ? 1 : 1 - bank + rim,
-                        "rgba(122, 102, 68, 0.65)"
-                    );
-                }
+                    const expand = w * 0.36;
+                    const topY = screenY - (wN && wE ? expand * 0.4 : 0);
+                    const rightX = screenX + w + (wE && wS ? expand * 0.4 : 0);
+                    const bottomY = screenY + h + (wS && wW ? expand * 0.4 : 0);
+                    const leftX = screenX - (wW && wN ? expand * 0.4 : 0);
 
-                if (!wN) {
-                    const a = tileUV(screenX, screenY, wE ? 0 : bank, wE ? 0 : bank);
-                    const b = tileUV(screenX, screenY, wE ? 0 : bank, wW ? 1 : 1 - bank);
-                    ctx.fillStyle = "#6c5838";
+                    ctx.save();
                     ctx.beginPath();
-                    ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-                    ctx.lineTo(b.x, b.y + waterDrop); ctx.lineTo(a.x, a.y + waterDrop);
-                    ctx.closePath(); ctx.fill();
+                    ctx.moveTo(screenX + w / 2, topY);
+                    ctx.lineTo(rightX, screenY + h / 2);
+                    ctx.lineTo(screenX + w / 2, bottomY);
+                    ctx.lineTo(leftX, screenY + h / 2);
+                    ctx.closePath();
+                    ctx.clip();
+
+                    const tcX = screenX + w / 2;
+                    const tcY = screenY + h / 2;
+                    const jitterX = (seedX - 0.5) * w * 0.28;
+                    const jitterY = (seedY - 0.5) * h * 0.28;
+
+                    if (this.camera.zoom >= 0.5 && adjCount >= 2) {
+                        const outerW = w * (1.8 + adjCount * 0.25);
+                        const outerH = outerW * aspectRatio;
+                        ctx.globalAlpha = 0.35;
+                        ctx.drawImage(waterImage, srcX, srcY, cropW, cropH, tcX - outerW / 2 + jitterX, tcY - outerH / 2 + jitterY, outerW, outerH);
+
+                        const coreW = w * 1.12;
+                        const coreH = coreW * aspectRatio;
+                        ctx.globalAlpha = 0.92;
+                        ctx.drawImage(waterImage, srcX, srcY, cropW, cropH, tcX - coreW / 2 + jitterX * 0.4, tcY - coreH / 2 + jitterY * 0.4, coreW, coreH);
+                    } else {
+                        const destW = w * 1.15;
+                        const destH = destW * aspectRatio;
+                        ctx.globalAlpha = 0.95;
+                        ctx.drawImage(waterImage, srcX, srcY, cropW, cropH, tcX - destW / 2 + jitterX * 0.3, tcY - destH / 2 + jitterY * 0.3, destW, destH);
+                    }
+                    ctx.restore();
+                } else {
+                    const grad = ctx.createLinearGradient(screenX, screenY, screenX + w, screenY + h);
+                    grad.addColorStop(0, "#1d6fa5");
+                    grad.addColorStop(1, "#0f4c75");
+                    traceTileDiamond(ctx, screenX, screenY);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
                 }
-                if (!wE) {
-                    const a = tileUV(screenX, screenY, wN ? 0 : bank, bank);
-                    const b = tileUV(screenX, screenY, wS ? 1 : 1 - bank, bank);
-                    ctx.fillStyle = "#866e49";
-                    ctx.beginPath();
-                    ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-                    ctx.lineTo(b.x, b.y + waterDrop); ctx.lineTo(a.x, a.y + waterDrop);
-                    ctx.closePath(); ctx.fill();
-                }
             });
 
-            // Pass 2: Shared pond-wide gradient fill with slight overlap along shared edges
-            const pondGrad = ctx.createLinearGradient(minX, minY + waterDrop, maxX, maxY + waterDrop);
-            pondGrad.addColorStop(0, "#22d3ee");
-            pondGrad.addColorStop(0.45, "#0ea5e9");
-            pondGrad.addColorStop(1, "#0369a1");
+            ctx.restore();
 
-            waterTiles.forEach(item => {
-                fillTileRect(ctx, item.screenX, item.screenY, item.u0, item.v0, item.u1, item.v1, pondGrad, waterDrop);
-            });
+            // IsoCity drawBeachOnWater sand shoreline rim along adjacent land edges
+            if (this.camera.zoom >= 0.4) {
+                const bw = 0.065;
+                waterTiles.forEach(item => {
+                    const { x, y, screenX, screenY } = item;
+                    const landN = this.isValidTile(x - 1, y) && !this.hasWater(x - 1, y);
+                    const landE = this.isValidTile(x, y - 1) && !this.hasWater(x, y - 1);
+                    const landS = this.isValidTile(x + 1, y) && !this.hasWater(x + 1, y);
+                    const landW = this.isValidTile(x, y + 1) && !this.hasWater(x, y + 1);
 
-            // Pass 3: Subtle surface shimmer strokes
-            ctx.strokeStyle = "rgba(224, 242, 254, 0.52)";
-            ctx.lineWidth = 1.1;
-            ctx.lineCap = "round";
-            waterTiles.forEach(item => {
-                const s1 = tileUV(item.screenX, item.screenY, 0.34 + item.hash * 0.14, 0.36 + item.hash * 0.12, waterDrop);
-                const s2 = tileUV(item.screenX, item.screenY, 0.56 - item.hash * 0.10, 0.64 - item.hash * 0.08, waterDrop);
-                ctx.beginPath();
-                ctx.moveTo(s1.x - 5, s1.y); ctx.lineTo(s1.x + 4, s1.y);
-                ctx.moveTo(s2.x - 3.5, s2.y); ctx.lineTo(s2.x + 3.5, s2.y);
-                ctx.stroke();
-            });
+                    if (landN) fillTileRect(ctx, screenX, screenY, 0, 0, bw, 1, BEACH_COLORS.fill);
+                    if (landE) fillTileRect(ctx, screenX, screenY, 0, 0, 1, bw, BEACH_COLORS.fill);
+                    if (landS) fillTileRect(ctx, screenX, screenY, 1 - bw, 0, 1, 1, BEACH_COLORS.fill);
+                    if (landW) fillTileRect(ctx, screenX, screenY, 0, 1 - bw, 1, 1, BEACH_COLORS.fill);
+
+                    ctx.strokeStyle = BEACH_COLORS.curb;
+                    ctx.lineWidth = 1.2;
+                    const strokeEdge = (u0, v0, u1, v1) => {
+                        const a = tileUV(screenX, screenY, u0, v0);
+                        const b = tileUV(screenX, screenY, u1, v1);
+                        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                    };
+                    if (landN) strokeEdge(0, 0, 0, 1);
+                    if (landE) strokeEdge(0, 0, 1, 0);
+                    if (landS) strokeEdge(1, 0, 1, 1);
+                    if (landW) strokeEdge(0, 1, 1, 1);
+                });
+            }
         },
 
         // --------------------------------------------------------------------
@@ -2470,14 +2616,10 @@
                 const { screenX, screenY } = gridToScreen(this.selectedTile.x, this.selectedTile.y);
 
                 traceTileDiamond(ctx, screenX, screenY, 0.5);
-                ctx.fillStyle = "rgba(14, 165, 233, 0.22)";
+                ctx.fillStyle = "rgba(100, 200, 255, 0.30)";
                 ctx.fill();
 
-                ctx.strokeStyle = "rgba(56, 189, 248, 0.42)";
-                ctx.lineWidth = 4.2;
-                ctx.stroke();
-
-                ctx.strokeStyle = "#0284c7";
+                ctx.strokeStyle = "#60a5fa";
                 ctx.lineWidth = 2.0;
                 ctx.stroke();
             }
@@ -2486,7 +2628,7 @@
                 const { fromX, fromY } = this.movingBuilding;
                 const { screenX, screenY } = gridToScreen(fromX, fromY);
                 traceTileDiamond(ctx, screenX, screenY, 0.5);
-                ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+                ctx.fillStyle = "rgba(245, 158, 11, 0.25)";
                 ctx.fill();
                 ctx.strokeStyle = "#f59e0b";
                 ctx.lineWidth = 2.0;
@@ -2524,36 +2666,42 @@
                 }
             }
 
-            // Stable depth sort: from back (smallest depth) to front
             renderQueue.sort((a, b) => {
                 if (a.depth !== b.depth) return a.depth - b.depth;
                 return a.y - b.y;
             });
 
-            // Render in sorted order
             renderQueue.forEach(item => {
                 const { screenX, screenY } = gridToScreen(item.x, item.y);
                 if (item.type === "building") {
-                    this.drawBuilding(ctx, screenX, screenY, item.tile);
+                    this.drawBuilding(ctx, screenX, screenY, item.tile, false, null, item.x, item.y);
                 } else if (item.type === "tree") {
                     this.drawTreeSprite(ctx, screenX, screenY, item.x, item.y);
                 }
             });
         },
 
-        // Unified isometric building renderer — completely flush on tile diamond with tight contact shadows
-        drawBuilding(ctx, screenX, screenY, tile, isPreview = false, overrideVariantId = null) {
+        // Unified IsoCity sprite building renderer with crisp procedural fallbacks
+        drawBuilding(ctx, screenX, screenY, tile, isPreview = false, overrideVariantId = null, gx = null, gy = null) {
             const building = tile ? tile.building : null;
             const variantId = overrideVariantId || (building && (building.variantId || building.type)) || CATEGORY_TO_VARIANT[tile && tile.type] || "house_small";
             const tier = isPreview ? 1 : Math.max(1, Math.min(3, (building && (building.tier || building.level)) || 1));
+            const tx = gx !== null ? gx : (tile && tile.x !== undefined ? tile.x : 0);
+            const ty = gy !== null ? gy : (tile && tile.y !== undefined ? tile.y : 0);
 
             if (!isPreview) {
-                // Subtle flat directional cast shadow on the grass (top-left sun -> bottom-right)
-                fillTileRect(ctx, screenX, screenY, 0.24, 0.24, 0.92, 0.92, "rgba(15, 23, 42, 0.10)", 1.0);
-                // Tight isometric contact shadow hugging the building footprint edges
-                const padMin = variantId === "house_large" ? 0.12 : 0.16;
-                const padMax = variantId === "house_large" ? 0.92 : 0.88;
-                fillTileRect(ctx, screenX, screenY, padMin, padMin, padMax, padMax, "rgba(15, 23, 42, 0.19)", 0.5);
+                fillTileRect(ctx, screenX, screenY, 0.16, 0.16, 0.88, 0.88, "rgba(0, 0, 0, 0.18)", 0.5);
+            }
+
+            // Pick IsoCity sprite sheet key for current building + tier
+            let spriteKey = variantId;
+            if (variantId === "commerce_cafe") spriteKey = tier === 3 ? "commerce_t3" : (tier === 2 ? "commerce_t2" : "commerce_cafe");
+            if (variantId === "industry_foundry" && tier >= 2) spriteKey = "industry_t2";
+            if (variantId === "education_academy" && tier === 3) spriteKey = "education_t3";
+
+            const spriteSpec = ISOCITY_MAIN_SPRITES[spriteKey];
+            if (spriteSpec && drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, tx, ty, true)) {
+                return;
             }
 
             if (variantId === "house_small" || variantId === "house_medium" || variantId === "house_large") {
@@ -2956,40 +3104,32 @@
             }
         },
 
-        // Render trees.webp grounded with soft elliptical shadows
+        // Render IsoCity tree sprite grounded with soft contact shadow
         drawTreeSprite(ctx, screenX, screenY, gridX = 0, gridY = 0) {
             const hash = tileHash(gridX, gridY);
             const scaleVar = 0.92 + hash * 0.12;
             const cx = screenX + TILE_WIDTH / 2 + (hash - 0.5) * 3;
             const cy = screenY + TILE_HEIGHT * 0.58;
 
-            // Directional cast shadow (top-left sun -> down-right cast)
-            ctx.fillStyle = "rgba(15, 23, 42, 0.12)";
-            ctx.beginPath();
-            ctx.ellipse(cx + 5, cy + 3.5, 16 * scaleVar, 7.5 * scaleVar, 0.1, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Grounded contact shadow beneath tree cluster
-            ctx.fillStyle = "rgba(15, 23, 42, 0.19)";
+            ctx.fillStyle = "rgba(0, 0, 0, 0.20)";
             ctx.beginPath();
             ctx.ellipse(cx, cy + 1.5, 13 * scaleVar, 6 * scaleVar, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            const img = images.trees;
+            if (drawIsoSheetSprite(ctx, ISOCITY_MAIN_SPRITES.tree, screenX, screenY, gridX, gridY, true)) {
+                return;
+            }
 
+            const img = images.trees;
             if (img && img.complete && img.naturalWidth > 0) {
                 const destWidth = TILE_WIDTH * 0.94 * scaleVar;
-                const destHeight = destWidth; // 1024x1024 is 1:1
-
+                const destHeight = destWidth;
                 const drawX = cx - destWidth / 2;
                 const drawY = screenY + TILE_HEIGHT * 0.82 - destHeight * 0.88;
-
                 ctx.drawImage(img, drawX, drawY, destWidth, destHeight);
             } else {
-                // Procedural tree fallback
                 ctx.fillStyle = "#78350f";
                 ctx.fillRect(cx - 2, cy - 8, 4, 10);
-
                 ctx.fillStyle = "#15803d";
                 ctx.beginPath();
                 ctx.arc(cx, cy - 14, 10 * scaleVar, 0, Math.PI * 2);
@@ -2998,10 +3138,9 @@
         },
 
         // --------------------------------------------------------------------
-        // Tile Hover & Placement Preview
+        // Tile Hover & Placement Preview (IsoCity Style)
         // --------------------------------------------------------------------
         drawHighlightsAndPreview(ctx) {
-            // Hovered Tile & Placement / Move / Road Edit Preview
             if (this.hoveredTile && this.isValidTile(this.hoveredTile.x, this.hoveredTile.y)) {
                 const hx = this.hoveredTile.x;
                 const hy = this.hoveredTile.y;
@@ -3010,68 +3149,60 @@
 
                 if (this.selectedTool === "select") {
                     traceTileDiamond(ctx, screenX, screenY, 1);
-                    ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
                     ctx.fill();
-                    ctx.strokeStyle = "rgba(255, 255, 255, 0.90)";
-                    ctx.lineWidth = 1.6;
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.lineWidth = 2.0;
                     ctx.stroke();
                 } else if (this.selectedTool === "road") {
                     const isRemove = this.roadSubMode === "remove";
                     if (isRemove) {
                         const canRemove = tile.type === "road" && !tile.building;
                         traceTileDiamond(ctx, screenX, screenY, 1);
-                        ctx.fillStyle = canRemove ? "rgba(239, 68, 68, 0.30)" : "rgba(148, 163, 184, 0.15)";
+                        ctx.fillStyle = canRemove ? "rgba(239, 68, 68, 0.35)" : "rgba(148, 163, 184, 0.18)";
                         ctx.fill();
-                        ctx.strokeStyle = canRemove ? "#ef4444" : "rgba(148, 163, 184, 0.55)";
-                        ctx.lineWidth = canRemove ? 2.2 : 1.3;
+                        ctx.strokeStyle = canRemove ? "#ef4444" : "#9ca3af";
+                        ctx.lineWidth = 2.0;
                         ctx.stroke();
                     } else {
                         const canPlace = tile.type !== "water" && !tile.building;
                         traceTileDiamond(ctx, screenX, screenY, 1);
-                        ctx.fillStyle = canPlace ? "rgba(16, 185, 129, 0.24)" : "rgba(239, 68, 68, 0.24)";
+                        ctx.fillStyle = canPlace ? "rgba(34, 197, 94, 0.32)" : "rgba(239, 68, 68, 0.32)";
                         ctx.fill();
-                        ctx.strokeStyle = canPlace ? "#10b981" : "#ef4444";
+                        ctx.strokeStyle = canPlace ? "#22c55e" : "#ef4444";
                         ctx.lineWidth = 2.0;
                         ctx.stroke();
                     }
                 } else if (this.selectedTool === "move" && this.movingBuilding) {
                     const canMove = tile.type === "grass" && !tile.building;
                     traceTileDiamond(ctx, screenX, screenY, 1);
-                    ctx.fillStyle = canMove ? "rgba(16, 185, 129, 0.28)" : "rgba(239, 68, 68, 0.28)";
+                    ctx.fillStyle = canMove ? "rgba(34, 197, 94, 0.35)" : "rgba(239, 68, 68, 0.35)";
                     ctx.fill();
-                    ctx.strokeStyle = canMove ? "rgba(16, 185, 129, 0.38)" : "rgba(239, 68, 68, 0.35)";
-                    ctx.lineWidth = 4.5;
-                    ctx.stroke();
-                    ctx.strokeStyle = canMove ? "#10b981" : "#ef4444";
-                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = canMove ? "#22c55e" : "#ef4444";
+                    ctx.lineWidth = 2.0;
                     ctx.stroke();
 
                     if (canMove) {
                         const mb = this.movingBuilding.building;
                         ctx.save();
                         ctx.globalAlpha = 0.65;
-                        this.drawBuilding(ctx, screenX, screenY, { building: mb, type: mb.toolId }, true, mb.variantId || mb.type);
+                        this.drawBuilding(ctx, screenX, screenY, { building: mb, type: mb.toolId }, true, mb.variantId || mb.type, hx, hy);
                         ctx.restore();
                     }
                 } else if (CITY_CATEGORIES[this.selectedTool]) {
                     const canPlace = tile.type === "grass" && !tile.building;
                     traceTileDiamond(ctx, screenX, screenY, 1);
-                    ctx.fillStyle = canPlace ? "rgba(16, 185, 129, 0.24)" : "rgba(239, 68, 68, 0.24)";
+                    ctx.fillStyle = canPlace ? "rgba(34, 197, 94, 0.32)" : "rgba(239, 68, 68, 0.32)";
                     ctx.fill();
-
-                    ctx.strokeStyle = canPlace ? "rgba(16, 185, 129, 0.32)" : "rgba(239, 68, 68, 0.30)";
-                    ctx.lineWidth = 4.5;
-                    ctx.stroke();
-
-                    ctx.strokeStyle = canPlace ? "#10b981" : "#ef4444";
-                    ctx.lineWidth = 2.1;
+                    ctx.strokeStyle = canPlace ? "#22c55e" : "#ef4444";
+                    ctx.lineWidth = 2.0;
                     ctx.stroke();
 
                     if (canPlace) {
                         const variantId = this.getActiveVariantForTool(this.selectedTool);
                         ctx.save();
                         ctx.globalAlpha = 0.65;
-                        this.drawBuilding(ctx, screenX, screenY, tile, true, variantId);
+                        this.drawBuilding(ctx, screenX, screenY, tile, true, variantId, hx, hy);
                         ctx.restore();
                     }
                 }
@@ -3141,5 +3272,75 @@
     };
 
     window.CityCanvas = CityCanvas;
+
+    window.renderStartSpriteGallery = function renderStartSpriteGallery() {
+        const galleryCanvas = document.getElementById("start-sprite-gallery");
+        if (!galleryCanvas || typeof galleryCanvas.getContext !== "function") return;
+        const sheet = images.sprites_main;
+        if (!sheet || !sheet.complete || !(sheet.naturalWidth > 0 || sheet.width > 0)) return;
+
+        const cols = 4;
+        const rows = 4;
+        const cellSize = 108;
+        const gap = 8;
+        const dpr = window.devicePixelRatio || 1;
+        const totalW = cols * cellSize + (cols - 1) * gap;
+        const totalH = rows * cellSize + (rows - 1) * gap;
+
+        galleryCanvas.width = totalW * dpr;
+        galleryCanvas.height = totalH * dpr;
+        galleryCanvas.style.width = totalW + "px";
+        galleryCanvas.style.height = totalH + "px";
+
+        const ctx = galleryCanvas.getContext("2d");
+        if (!ctx) return;
+        ctx.scale(dpr, dpr);
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, totalW, totalH);
+
+        const sheetW = sheet.naturalWidth || sheet.width;
+        const sheetH = sheet.naturalHeight || sheet.height;
+        const sw = Math.floor(sheetW / 5);
+        const sh = Math.floor(sheetH / 6);
+
+        // Curated IsoCity showcase sprites matching Landing SpriteGallery
+        const showcase = [
+            ISOCITY_MAIN_SPRITES.house_small,
+            ISOCITY_MAIN_SPRITES.house_medium,
+            ISOCITY_MAIN_SPRITES.house_large,
+            ISOCITY_MAIN_SPRITES.park_tech,
+            ISOCITY_MAIN_SPRITES.commerce_cafe,
+            ISOCITY_MAIN_SPRITES.commerce_t2,
+            ISOCITY_MAIN_SPRITES.commerce_t3,
+            ISOCITY_MAIN_SPRITES.tree,
+            ISOCITY_MAIN_SPRITES.service_solar,
+            ISOCITY_MAIN_SPRITES.service_water,
+            ISOCITY_MAIN_SPRITES.industry_foundry,
+            ISOCITY_MAIN_SPRITES.industry_t2,
+            ISOCITY_MAIN_SPRITES.education_academy,
+            ISOCITY_MAIN_SPRITES.education_t3,
+            { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 0, rowShift: 0 },
+            { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 0, rowShift: 0 }
+        ];
+
+        showcase.forEach((sp, idx) => {
+            const c = idx % cols;
+            const r = Math.floor(idx / cols);
+            const x = c * (cellSize + gap);
+            const y = r * (cellSize + gap);
+
+            ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+            ctx.lineWidth = 1;
+            ctx.fillRect(x, y, cellSize, cellSize);
+            ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
+
+            const sx = sp.col * sw;
+            const sy = sp.row * sh + (sp.rowShift || 0) * sh;
+            const pad = 10;
+            const drawSize = cellSize - pad * 2;
+            ctx.drawImage(sheet, sx, sy, sw, sh, x + pad, y + pad + 4, drawSize, drawSize);
+        });
+    };
 
 })(window);

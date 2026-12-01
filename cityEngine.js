@@ -2494,6 +2494,11 @@
             if (elPow) elPow.textContent = `${this.services.powerDemand}/${this.services.powerCapacity} MW`;
             if (elWat) elWat.textContent = `${this.services.waterDemand}/${this.services.waterCapacity} kL`;
 
+            const elHappy = document.getElementById("stats-happiness");
+            const elXpBonus = document.getElementById("stats-xp-bonus");
+            if (elHappy) elHappy.textContent = `${Math.round(cStats.happinessPct ?? 75)}%`;
+            if (elXpBonus) elXpBonus.textContent = `+${Math.round(cStats.xpBonusPct ?? 0)}%`;
+
             if (elPowBox) {
                 if (this.services.powerShortage) elPowBox.classList.add("shortage");
                 else elPowBox.classList.remove("shortage");

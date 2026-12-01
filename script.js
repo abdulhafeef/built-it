@@ -4207,9 +4207,9 @@ const DailyBuildManager = {
                 '<div class="daily-card-body">' +
                 '<div style="text-align: center; padding: 20px 0;">' +
                 '<div style="font-size: 2.8rem; margin-bottom: 10px;">🎉</div>' +
-                '<h3 style="color: #059669; margin-bottom: 8px;">TODAY\'S DAILY CHALLENGE COMPLETE!</h3>' +
-                '<p style="color: #b45309; font-weight: 700; margin-bottom: 6px;">⭐ Today\'s reward (+25 XP) already claimed</p>' +
-                '<p style="color: #475569; max-width: 440px; margin: 0 auto 16px;">You conquered today\'s 3 daily engineering challenges. Replay anytime for practice!</p>' +
+                '<h3 style="color: #4ade80; margin-bottom: 8px;">TODAY\'S DAILY CHALLENGE COMPLETE!</h3>' +
+                '<p style="color: #fbbf24; font-weight: 700; margin-bottom: 6px;">⭐ Today\'s reward (+25 XP) already claimed</p>' +
+                '<p style="color: #94a3b8; max-width: 440px; margin: 0 auto 16px;">You conquered today\'s 3 daily engineering challenges. Replay anytime for practice!</p>' +
                 '<div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">' +
                 '<button class="btn-action primary-btn" type="button" id="daily-replay-btn">PLAY AGAIN ↺</button>' +
                 '<button class="btn-action secondary-btn" type="button" id="daily-done-close-btn">CLOSE</button>' +
@@ -4323,7 +4323,7 @@ const DailyBuildManager = {
         });
         optsHtml += '</div>';
 
-        const modeBadge = this.isReplayMode ? '<span class="status-badge" style="background: #f1f5f9; color: #475569; font-size: 0.75rem; margin-left: 8px; padding: 3px 8px; border-radius: 6px;">PRACTICE REPLAY</span>' : '';
+        const modeBadge = this.isReplayMode ? '<span class="status-badge" style="background: rgba(96, 165, 250, 0.16); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.35); font-size: 0.75rem; margin-left: 8px; padding: 3px 8px; border-radius: 6px;">PRACTICE REPLAY</span>' : '';
 
         mount.innerHTML =
             '<div class="question-card" style="margin: 10px 0; padding: 14px;">' +
@@ -4331,7 +4331,7 @@ const DailyBuildManager = {
             '<span class="question-badge">QUESTION ' + (this.activeRunIndex + 1) + ' OF 3</span>' +
             modeBadge +
             '</div>' +
-            '<p style="font-weight: 700; color: #0f172a; margin-top: 8px;">' + escapeHtml(q.question) + '</p>' +
+            '<p style="font-weight: 700; color: #f8fafc; margin-top: 8px;">' + escapeHtml(q.question) + '</p>' +
             codeHtml +
             optsHtml +
             '</div>';
@@ -4395,9 +4395,9 @@ const DailyBuildManager = {
                 mount.innerHTML =
                     '<div style="text-align: center; padding: 24px 0;">' +
                     '<div style="font-size: 3rem; margin-bottom: 12px;">🎉</div>' +
-                    '<h3 style="color: #b45309; margin-bottom: 8px;">TODAY\'S DAILY CHALLENGE COMPLETE!</h3>' +
-                    '<p style="color: #059669; font-weight: 800; font-size: 1.05rem; margin-bottom: 6px;">⭐ +' + reward.earnedXp + ' BONUS XP &amp; 🪙 +' + reward.earnedCoins + ' CODECOINS EARNED!</p>' +
-                    '<p style="color: #475569; margin-bottom: 16px;">🔥 Daily Streak: ' + this.dailyData.streak + ' Days • Accuracy: ' + this.activeRunScore + ' / 3</p>' +
+                    '<h3 style="color: #fbbf24; margin-bottom: 8px;">TODAY\'S DAILY CHALLENGE COMPLETE!</h3>' +
+                    '<p style="color: #4ade80; font-weight: 800; font-size: 1.05rem; margin-bottom: 6px;">⭐ +' + reward.earnedXp + ' BONUS XP &amp; 🪙 +' + reward.earnedCoins + ' CODECOINS EARNED!</p>' +
+                    '<p style="color: #cbd5e1; margin-bottom: 16px;">🔥 Daily Streak: ' + this.dailyData.streak + ' Days • Accuracy: ' + this.activeRunScore + ' / 3</p>' +
                     '<div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">' +
                     '<button class="btn-action primary-btn" type="button" id="daily-replay-again-btn">PLAY AGAIN ↺</button>' +
                     '<button class="btn-action secondary-btn" type="button" id="daily-collect-reward-btn">CLOSE</button>' +
@@ -4425,9 +4425,9 @@ const DailyBuildManager = {
                 mount.innerHTML =
                     '<div style="text-align: center; padding: 24px 0;">' +
                     '<div style="font-size: 3rem; margin-bottom: 12px;">🎯</div>' +
-                    '<h3 style="color: #059669; margin-bottom: 8px;">PRACTICE RUN COMPLETE!</h3>' +
-                    '<p style="color: #334155; margin-bottom: 6px;">You completed today\'s 3 challenges with score: ' + this.activeRunScore + ' / 3</p>' +
-                    '<p style="color: #64748b; font-size: 0.9rem; margin-bottom: 16px;">Practice replay mode — today\'s reward was already claimed.</p>' +
+                    '<h3 style="color: #4ade80; margin-bottom: 8px;">PRACTICE RUN COMPLETE!</h3>' +
+                    '<p style="color: #e2e8f0; margin-bottom: 6px;">You completed today\'s 3 challenges with score: ' + this.activeRunScore + ' / 3</p>' +
+                    '<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 16px;">Practice replay mode — today\'s reward was already claimed.</p>' +
                     '<div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">' +
                     '<button class="btn-action primary-btn" type="button" id="daily-replay-again-btn">PLAY AGAIN ↺</button>' +
                     '<button class="btn-action secondary-btn" type="button" id="daily-collect-reward-btn">CLOSE</button>' +
