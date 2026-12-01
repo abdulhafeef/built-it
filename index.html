@@ -45,35 +45,53 @@
             </div>
 
             <!-- City Industrial Supply & Services Balance -->
-            <div class="hud-resources-group" id="hud-resources-group" title="City Industrial Resources & Utility Balance">
-                <div class="hud-res-item" title="Silicon Wafers (Forged at Variable Foundry)">
+            <div class="hud-resources-group" id="hud-resources-group" title="City Economy, Goods &amp; Utility Capacity">
+                <div class="hud-res-item res-coins" id="hud-coins-status" title="CodeCoins Balance (Earn from Python Challenges &amp; City Revenue)">
+                    <span class="res-icon">🪙</span>
+                    <span id="res-coins" class="res-val">250</span>
+                    <span class="res-tag">Coins</span>
+                </div>
+                <div class="hud-res-item res-goods" id="hud-goods-status" title="Manufactured Goods 📦 (Produced by Data Foundries, converted by Python Cafés)">
+                    <span class="res-icon">📦</span>
+                    <span id="res-goods" class="res-val">10</span>
+                    <span class="res-tag">Goods</span>
+                </div>
+                <div class="hud-res-item res-service" id="hud-power-status" title="Electrical Grid Demand vs Capacity">
+                    <span class="res-icon">⚡</span>
+                    <span id="res-power" class="res-val">15/120 MW</span>
+                </div>
+                <div class="hud-res-item res-service" id="hud-water-status" title="Water Infrastructure Demand vs Capacity">
+                    <span class="res-icon">💧</span>
+                    <span id="res-water" class="res-val">10/150 kL</span>
+                </div>
+                <button type="button" class="hud-res-item res-income-pill" id="hud-income-pill" title="Passive City Revenue runs every 10s (Click for economy breakdown)">
+                    <span class="res-icon">⏱️</span>
+                    <span id="hud-income-rate" class="res-val">+5🪙 / 10s</span>
+                </button>
+                <div class="hud-res-item res-legacy-supply" title="Silicon Wafers (Forged at Variable Foundry)">
                     <span class="res-icon">🪨</span>
                     <span id="res-silicon" class="res-val">5</span>
                 </div>
-                <div class="hud-res-item" title="Logic Circuits (Crafted at Function Forge)">
+                <div class="hud-res-item res-legacy-supply" title="Logic Circuits (Crafted at Function Forge)">
                     <span class="res-icon">🔌</span>
                     <span id="res-circuits" class="res-val">2</span>
                 </div>
-                <div class="hud-res-item" title="Structural Steel (Hardware Depot)">
+                <div class="hud-res-item res-legacy-supply" title="Structural Steel (Hardware Depot)">
                     <span class="res-icon">🔩</span>
                     <span id="res-steel" class="res-val">4</span>
                 </div>
-                <div class="hud-res-item" title="Construction Kits (Commercial Assembly)">
+                <div class="hud-res-item res-legacy-supply" title="Construction Kits (Commercial Assembly)">
                     <span class="res-icon">🏗️</span>
                     <span id="res-kits" class="res-val">3</span>
-                </div>
-                <div class="hud-res-item res-service" id="hud-power-status" title="Electrical Grid Capacity vs Demand">
-                    <span class="res-icon">⚡</span>
-                    <span id="res-power" class="res-val">120/120 MW</span>
-                </div>
-                <div class="hud-res-item res-service" id="hud-water-status" title="Water Infrastructure Flow">
-                    <span class="res-icon">💧</span>
-                    <span id="res-water" class="res-val">80/150 kL</span>
                 </div>
             </div>
 
             <div class="hud-actions-group">
-                <button id="hud-guide-btn" class="hud-btn" type="button" title="City Architect Handbook & Guide" aria-label="City Guide">
+                <button id="hud-practice-btn" class="hud-btn hud-btn-practice" type="button" title="Practice Python anytime to earn +10 XP &amp; +50 CodeCoins per correct answer" aria-label="Practice Python (+Coins)">
+                    <span class="hud-btn-icon">🐍</span>
+                    <span class="hud-btn-label">Practice Python (+Coins)</span>
+                </button>
+                <button id="hud-guide-btn" class="hud-btn" type="button" title="City Architect Handbook &amp; Guide" aria-label="City Guide">
                     <span class="hud-btn-icon">ℹ️</span>
                     <span class="hud-btn-label">GUIDE</span>
                 </button>
@@ -130,11 +148,11 @@
 
             <!-- City-Builder Bottom Dock (Build Toolbar) -->
             <div class="city-bottom-dock" id="city-bottom-dock">
-                <!-- Contextual Sub-Bar (Road Build/Remove & Building Move Mode) -->
-                <div id="city-dock-subbar" class="city-dock-subbar" style="display: none;" role="region" aria-label="Tool Mode Options"></div>
+                <!-- Contextual Sub-Bar (Building Cost/Stats, Services Variants, Road Build/Remove & Move Mode) -->
+                <div id="city-dock-subbar" class="city-dock-subbar" style="display: none;" role="region" aria-label="Tool Options &amp; Building Selector"></div>
                 <!-- City Construction & Build Toolbar -->
                 <nav class="city-build-toolbar" id="city-build-toolbar" aria-label="City Construction &amp; Build Tools">
-                    <button type="button" class="build-tool-btn active" data-tool-id="select" title="Inspect Tool" aria-pressed="true">
+                    <button type="button" class="build-tool-btn active" data-tool-id="select" title="Inspect, Upgrade &amp; Relocate Buildings" aria-pressed="true">
                         <span class="tool-icon" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M5 3l14 9-6.5 1.8L9 20z"/>
@@ -143,7 +161,7 @@
                         </span>
                         <span class="tool-label">Inspect</span>
                     </button>
-                    <button type="button" class="build-tool-btn" data-tool-id="residential" title="Residential Tool">
+                    <button type="button" class="build-tool-btn" data-tool-id="residential" data-unlock-level="1" title="Residential: Cottage (50 CodeCoins)">
                         <span class="tool-icon" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M3 10.5L12 3l9 7.5"/>
@@ -153,7 +171,7 @@
                         </span>
                         <span class="tool-label">Residential</span>
                     </button>
-                    <button type="button" class="build-tool-btn" data-tool-id="roads" title="Roads Tool">
+                    <button type="button" class="build-tool-btn" data-tool-id="roads" data-unlock-level="1" title="Roads: Build (10 CodeCoins) or Remove Road">
                         <span class="tool-icon" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M6 20L9 4"/>
@@ -165,7 +183,7 @@
                         </span>
                         <span class="tool-label">Roads</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="industry" title="Industry (Coming Soon)" aria-disabled="true">
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="industry" data-unlock-level="4" title="Industry: Unlocks at City Level 4 (300 XP)" aria-disabled="true">
                         <span class="tool-icon" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M3 21h18"/>
@@ -175,9 +193,9 @@
                             </svg>
                         </span>
                         <span class="tool-label">Industry</span>
-                        <span class="tool-future-badge">SOON</span>
+                        <span class="tool-future-badge">LVL 4</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="commerce" title="Commerce (Coming Soon)" aria-disabled="true">
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="commerce" data-unlock-level="2" title="Commerce: Unlocks at City Level 2 (50 XP)" aria-disabled="true">
                         <span class="tool-icon" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M3 9l1.5-5h15L21 9"/>
@@ -187,18 +205,18 @@
                             </svg>
                         </span>
                         <span class="tool-label">Commerce</span>
-                        <span class="tool-future-badge">SOON</span>
+                        <span class="tool-future-badge">LVL 2</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="services" title="Services (Coming Soon)" aria-disabled="true">
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="services" data-unlock-level="3" title="Services: Unlocks at City Level 3 (150 XP)" aria-disabled="true">
                         <span class="tool-icon" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M13 2L4 14h7l-1 8 10-12h-7z"/>
                             </svg>
                         </span>
                         <span class="tool-label">Services</span>
-                        <span class="tool-future-badge">SOON</span>
+                        <span class="tool-future-badge">LVL 3</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="education" title="Education (Coming Soon)" aria-disabled="true">
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="education" data-unlock-level="5" title="Education: Unlocks at City Level 5 (500 XP)" aria-disabled="true">
                         <span class="tool-icon" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M2 10l10-5 10 5-10 5z"/>
@@ -207,9 +225,9 @@
                             </svg>
                         </span>
                         <span class="tool-label">Education</span>
-                        <span class="tool-future-badge">SOON</span>
+                        <span class="tool-future-badge">LVL 5</span>
                     </button>
-                    <button type="button" class="build-tool-btn disabled" data-tool-id="parks" title="Parks/Landmarks (Coming Soon)" aria-disabled="true">
+                    <button type="button" class="build-tool-btn disabled" data-tool-id="parks" data-unlock-level="6" title="Parks/Landmarks: Unlocks at City Level 6 (750 XP)" aria-disabled="true">
                         <span class="tool-icon" aria-hidden="true">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M12 21v-5"/>
@@ -217,7 +235,7 @@
                             </svg>
                         </span>
                         <span class="tool-label">Parks/Landmarks</span>
-                        <span class="tool-future-badge">SOON</span>
+                        <span class="tool-future-badge">LVL 6</span>
                     </button>
                 </nav>
             </div>

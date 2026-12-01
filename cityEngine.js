@@ -906,6 +906,16 @@
         svg: null,
         cameraRoot: null,
         vehiclesTimer: null,
+        economyTickTimer: null,
+        lastKnownCityLevel: 1,
+        _levelInitialized: false,
+
+        // Core City Economy State (Phase 2A)
+        economy: {
+            codeCoins: 250,
+            goods: 10,
+            lastTickAt: Date.now()
+        },
 
         // Urban Simulation-Lite State
         inventory: {
@@ -943,14 +953,34 @@
                 return;
             }
 
+            this.lastKnownCityLevel = this.getCityLevel();
+            this._levelInitialized = true;
             this.updateServices();
             this.bindEvents();
             this.render();
             this.updateHUD();
             this.initVehicles();
+            this.startEconomyTick();
 
             // Center on District 1 initially
             this.centerOnDistrict("d1");
+
+            // Income pill click breakdown
+            const incomePill = document.getElementById("hud-income-pill");
+            if (incomePill) {
+                incomePill.addEventListener("click", () => {
+                    const stats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function")
+                        ? window.CityCanvas.getCityStats()
+                        : { coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
+                    const msg = `Every 10s: +${stats.coinsPerTick} 🪙, +${stats.goodsPerTick} 📦 • Happiness ${stats.happinessPct}%` +
+                        (stats.xpBonusPct > 0 ? ` • Academy XP +${stats.xpBonusPct}%` : "");
+                    if (window.showToast) {
+                        window.showToast("", "CITY ECONOMY REPORT", msg, "", "📊");
+                    } else {
+                        this.spawnFloatingToast(`📊 ${msg}`);
+                    }
+                });
+            }
 
             // Bind Guide Modal
             const guideBtn = document.getElementById("hud-guide-btn");
@@ -1574,8 +1604,204 @@
         },
 
         // --------------------------------------------------------------------
-        // 7. URBAN SERVICES & PRODUCTION LOGIC
+        // 7. CORE CITY ECONOMY, DISTRICT UNLOCKS & URBAN SERVICES (PHASE 2A)
         // --------------------------------------------------------------------
+        getCodeCoins() {
+            return Math.max(0, Math.floor(this.economy.codeCoins ?? 250));
+        },
+
+        getGoods() {
+            return Math.max(0, Math.floor(this.economy.goods ?? 10));
+        },
+
+        addCodeCoins(amount) {
+            if (!Number.isFinite(amount) || amount <= 0) return this.getCodeCoins();
+            this.economy.codeCoins = this.getCodeCoins() + Math.floor(amount);
+            this.updateHUD();
+            return this.economy.codeCoins;
+        },
+
+        spendCodeCoins(amount) {
+            const cost = Math.max(0, Math.floor(amount));
+            if (this.getCodeCoins() < cost) return false;
+            this.economy.codeCoins = this.getCodeCoins() - cost;
+            this.updateHUD();
+            return true;
+        },
+
+        addGoods(amount) {
+            if (!Number.isFinite(amount) || amount <= 0) return this.getGoods();
+            this.economy.goods = this.getGoods() + Math.floor(amount);
+            this.updateHUD();
+            return this.economy.goods;
+        },
+
+        spendGoods(amount) {
+            const qty = Math.max(0, Math.floor(amount));
+            if (this.getGoods() < qty) return false;
+            this.economy.goods = this.getGoods() - qty;
+            this.updateHUD();
+            return true;
+        },
+
+        getCityLevelInfo() {
+            let legacyCompleted = 0;
+            Object.values(this.buildings).forEach(b => {
+                if (!b.isCivic && (b.status === "completed" || (b.currentStage >= b.totalStages))) {
+                    legacyCompleted++;
+                }
+            });
+
+            const rawTotalXp = typeof window.getTotalXp === "function" ? window.getTotalXp() : (window.totalXp || 0);
+            const totalXp = Math.max(rawTotalXp || 0, window.checkpointXp || 0);
+            let xpLevel = 1;
+            if (totalXp >= 750) xpLevel = 6;
+            else if (totalXp >= 500) xpLevel = 5;
+            else if (totalXp >= 300) xpLevel = 4;
+            else if (totalXp >= 150) xpLevel = 3;
+            else if (totalXp >= 50) xpLevel = 2;
+
+            let legacyLevel = 1;
+            if (legacyCompleted >= 18) legacyLevel = 6;
+            else if (legacyCompleted >= 14) legacyLevel = 5;
+            else if (legacyCompleted >= 9) legacyLevel = 4;
+            else if (legacyCompleted >= 5) legacyLevel = 3;
+            else if (legacyCompleted >= 2) legacyLevel = 2;
+
+            const level = Math.max(xpLevel, legacyLevel);
+            const titles = {
+                1: "SETTLEMENT",
+                2: "TECH VILLAGE",
+                3: "INNOVATION TOWN",
+                4: "DIGITAL CITY",
+                5: "METROPOLIS",
+                6: "MEGA-CITADEL"
+            };
+            const thresholds = [0, 50, 150, 300, 500, 750];
+            const nextLevelXp = level < 6 ? thresholds[level] : null;
+
+            return {
+                level,
+                title: titles[level] || "MEGA-CITADEL",
+                label: `LEVEL ${level} • ${titles[level] || "MEGA-CITADEL"}`,
+                totalXp,
+                nextLevelXp
+            };
+        },
+
+        getCityLevel() {
+            return this.getCityLevelInfo().level;
+        },
+
+        getXpBonusMultiplier() {
+            if (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function") {
+                const stats = window.CityCanvas.getCityStats();
+                return 1 + (stats.xpBonusPct || 0) / 100;
+            }
+            return 1;
+        },
+
+        onCanvasChanged() {
+            this.updateServices();
+            this.updateHUD();
+            if (window.CityQuestManager && typeof window.CityQuestManager.refresh === "function") {
+                window.CityQuestManager.refresh();
+            }
+            if (window.CityCrisisManager && typeof window.CityCrisisManager.checkMilestones === "function") {
+                window.CityCrisisManager.checkMilestones();
+            }
+        },
+
+        startEconomyTick() {
+            if (this.economyTickTimer) clearInterval(this.economyTickTimer);
+            this.economyTickTimer = setInterval(() => {
+                if (typeof document !== "undefined" && document.hidden) return;
+                this.processEconomyTick();
+            }, 10000);
+        },
+
+        processEconomyTick() {
+            if (!window.CityCanvas || !Array.isArray(window.CityCanvas.grid) || window.CityCanvas.grid.length === 0) {
+                return null;
+            }
+
+            this.updateServices();
+            const utilityPenalty = (this.services.powerShortage || this.services.waterShortage) ? 0.5 : 1.0;
+
+            let coinsEarned = 0;
+            let goodsProduced = 0;
+            let availableGoods = this.getGoods();
+            let goodsConsumed = 0;
+
+            const grid = window.CityCanvas.grid;
+            const hasPopupFn = typeof window.CityCanvas.spawnFloatingPopup === "function";
+
+            for (let y = 0; y < grid.length; y++) {
+                for (let x = 0; x < grid[y].length; x++) {
+                    const b = grid[y][x] && grid[y][x].building;
+                    if (!b) continue;
+
+                    const stats = window.CityCanvas.getBuildingStats(b, x, y, availableGoods);
+                    if (stats.spec.id === "industry_foundry") {
+                        const qty = Math.max(1, Math.floor(stats.goodsDeltaPerTick * utilityPenalty));
+                        goodsProduced += qty;
+                        if (hasPopupFn && qty > 0) {
+                            window.CityCanvas.spawnFloatingPopup(x, y, `+${qty} 📦`, "#0284c7");
+                        }
+                    } else if (stats.spec.id === "commerce_cafe") {
+                        if (stats.goodsDeltaPerTick < 0) {
+                            const used = Math.min(availableGoods, Math.abs(stats.goodsDeltaPerTick));
+                            availableGoods -= used;
+                            goodsConsumed += used;
+                        }
+                        if (stats.coinsPerTick > 0) {
+                            coinsEarned += stats.coinsPerTick;
+                            if (hasPopupFn) {
+                                const bonusSuffix = stats.adjacencyBonusPct > 0 ? " ★" : "";
+                                window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonusSuffix}`, "#b45309");
+                            }
+                        }
+                    } else if (stats.coinsPerTick > 0) {
+                        coinsEarned += stats.coinsPerTick;
+                        if (hasPopupFn) {
+                            const bonusSuffix = stats.adjacencyBonusPct > 0 ? " ★" : "";
+                            window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonusSuffix}`, "#047857");
+                        }
+                    }
+                }
+            }
+
+            if (coinsEarned > 0) {
+                this.economy.codeCoins = this.getCodeCoins() + coinsEarned;
+            }
+            this.economy.goods = Math.max(0, this.getGoods() - goodsConsumed + goodsProduced);
+            this.economy.lastTickAt = Date.now();
+
+            this.updateHUD();
+
+            if (window.CityCanvas.selectedTile && window.CityCanvas.selectedBuilding &&
+                window.CityCanvas.inspectorEl && window.CityCanvas.inspectorEl.style.display === "block") {
+                const { x, y } = window.CityCanvas.selectedTile;
+                window.CityCanvas.showInspector(window.CityCanvas.selectedBuilding, x, y);
+            }
+
+            if (coinsEarned > 0 || goodsProduced > 0) {
+                const incomePill = document.getElementById("hud-income-pill");
+                if (incomePill) {
+                    incomePill.classList.remove("income-tick-pulse");
+                    void incomePill.offsetWidth;
+                    incomePill.classList.add("income-tick-pulse");
+                }
+            }
+
+            if (window.CityCrisisManager && typeof window.CityCrisisManager.onEconomyTick === "function") {
+                window.CityCrisisManager.onEconomyTick();
+            }
+
+            if (window.saveGameProgress) window.saveGameProgress();
+            return { coinsEarned, goodsProduced, goodsConsumed };
+        },
+
         updateCityServices() {
             return this.updateServices();
         },
@@ -1583,8 +1809,8 @@
         updateServices() {
             let powerCap = 60; // base solar microgrid
             let waterCap = 80; // base aquifer
-            let powerDem = 20;
-            let waterDem = 15;
+            let powerDem = 0;
+            let waterDem = 0;
 
             Object.values(this.buildings).forEach(b => {
                 if (b.status === "completed" || (b.currentStage >= b.totalStages)) {
@@ -1602,6 +1828,16 @@
                     }
                 }
             });
+
+            // Include live canvas buildings (Phase 2A Solar Grids, Water Stations, Residential, Commerce, Industry, etc.)
+            if (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function" &&
+                Array.isArray(window.CityCanvas.grid) && window.CityCanvas.grid.length > 0) {
+                const cStats = window.CityCanvas.getCityStats();
+                powerCap = Math.max(powerCap, cStats.powerCapacity) + (powerCap - 60);
+                waterCap = Math.max(waterCap, cStats.waterCapacity) + (waterCap - 80);
+                powerDem += cStats.powerDemand;
+                waterDem += cStats.waterDemand;
+            }
 
             this.services.powerCapacity = powerCap;
             this.services.powerDemand = powerDem;
@@ -1767,9 +2003,9 @@
                     actionBtnHtml = `<button id="inspect-action-btn" class="btn-action secondary-btn" type="button">📖 REVIEW MISTAKES</button>`;
                 }
             } else if (b.hasIncident) {
-                statusBadge = `<span class="badge-status badge-locked" style="background: rgba(239, 68, 68, 0.14); color: #dc2626; border-color: #ef4444;">⚠️ INCIDENT ACTIVE</span>`;
+                statusBadge = `<span class="badge-status badge-locked" style="background: rgba(239, 68, 68, 0.3); color: #fca5a5; border-color: #ef4444;">⚠️ INCIDENT ACTIVE</span>`;
                 actionBtnHtml = `
-                <button id="inspect-incident-btn" class="btn-action danger-btn" type="button" style="background: #dc2626; border-color: #ef4444; color: #ffffff;">
+                <button id="inspect-incident-btn" class="btn-action danger-btn" type="button" style="background: #dc2626; border-color: #ef4444;">
                     <span>⚠️ RESOLVE INCIDENT (REVENGE CHALLENGE) ➔</span>
                 </button>`;
             } else if (isCompleted) {
@@ -1838,7 +2074,7 @@
             <div class="inspect-urban-grid">
                 <div class="inspect-urban-stat">
                     <span class="urban-stat-label">🛣️ Road:</span>
-                    <span class="urban-stat-val" style="color: #059669;">Connected</span>
+                    <span class="urban-stat-val" style="color: #4ade80;">Connected</span>
                 </div>
                 <div class="inspect-urban-stat">
                     <span class="urban-stat-label">⚡ Power:</span>
@@ -1866,21 +2102,21 @@
             ${b.category === "industrial" && b.urbanRole && b.urbanRole.produces && !isLocked ? `
             <div class="inspect-production-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 0.76rem; font-weight: 800; color: #b45309;">FACTORY OUTPUT</span>
-                    <span style="font-size: 0.72rem; color: #64748b;">${b.productionState.toUpperCase()}</span>
+                    <span style="font-size: 0.76rem; font-weight: 800; color: #fbbf24;">FACTORY OUTPUT</span>
+                    <span style="font-size: 0.72rem; color: #94a3b8;">${b.productionState.toUpperCase()}</span>
                 </div>
-                <div style="font-size: 0.82rem; font-weight: 700; color: #0f172a;">
+                <div style="font-size: 0.82rem; font-weight: 700; color: #f8fafc;">
                     ${b.urbanRole.produces.icon} ${b.urbanRole.produces.name}: +${b.urbanRole.produces.amount} units / batch
                 </div>
             </div>` : ''}
 
             ${b.category === "commercial" && b.urbanRole && b.urbanRole.crafts && !isLocked ? `
-            <div class="inspect-production-card" style="border-color: #10b981;">
+            <div class="inspect-production-card" style="border-color: #34d399;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <span style="font-size: 0.76rem; font-weight: 800; color: #059669;">COMMERCIAL ASSEMBLY</span>
-                    <span style="font-size: 0.72rem; color: #64748b;">ACTIVE</span>
+                    <span style="font-size: 0.76rem; font-weight: 800; color: #34d399;">COMMERCIAL ASSEMBLY</span>
+                    <span style="font-size: 0.72rem; color: #94a3b8;">ACTIVE</span>
                 </div>
-                <div style="font-size: 0.8rem; color: #0f172a;">
+                <div style="font-size: 0.8rem; color: #f8fafc;">
                     Consumes 2 Silicon Wafers ➔ Yields 2 Construction Kits 🏗️
                 </div>
             </div>` : ''}
@@ -2174,13 +2410,11 @@
         // 10. HUD & CITY POPULATION / PROGRESS ENGINE
         // --------------------------------------------------------------------
         updateHUD() {
-            let completedCount = 0;
             let residentCapacity = 0;
 
             Object.values(this.buildings).forEach(b => {
                 if (!b.isCivic) {
                     if (b.status === "completed" || (b.currentStage >= b.totalStages)) {
-                        completedCount++;
                         if (b.urbanRole && b.urbanRole.popCapacity) {
                             residentCapacity += b.urbanRole.popCapacity;
                         }
@@ -2193,27 +2427,54 @@
 
             this.updateServices();
 
-            const totalXp = window.totalXp || 0;
-            const population = residentCapacity + (totalXp * 2);
+            const cStats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function" &&
+                Array.isArray(window.CityCanvas.grid) && window.CityCanvas.grid.length > 0)
+                ? window.CityCanvas.getCityStats()
+                : { population: 0, coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
 
-            let cityLevelName = "LEVEL 1 • SETTLEMENT";
-            if (completedCount >= 18) {
-                cityLevelName = "LEVEL 6 • MEGA-CITADEL";
-            } else if (completedCount >= 14) {
-                cityLevelName = "LEVEL 5 • METROPOLIS";
-            } else if (completedCount >= 9) {
-                cityLevelName = "LEVEL 4 • DIGITAL CITY";
-            } else if (completedCount >= 5) {
-                cityLevelName = "LEVEL 3 • INNOVATION TOWN";
-            } else if (completedCount >= 2) {
-                cityLevelName = "LEVEL 2 • TECH VILLAGE";
-            }
+            const levelInfo = this.getCityLevelInfo();
+            const population = cStats.population + residentCapacity + (levelInfo.totalXp * 2);
 
             const levelTextEl = document.getElementById("city-level-text");
             const popTextEl = document.getElementById("city-pop-text");
-
-            if (levelTextEl) levelTextEl.textContent = cityLevelName;
+            if (levelTextEl) levelTextEl.textContent = levelInfo.label;
             if (popTextEl) popTextEl.textContent = `POP: ${population.toLocaleString()}`;
+
+            // Notify player & unlock Bottom Dock categories on Level Up
+            if (this._levelInitialized && levelInfo.level > this.lastKnownCityLevel) {
+                const unlockNames = {
+                    2: "Commerce (Python Café)",
+                    3: "Services (Solar Grid & Water Station)",
+                    4: "Industry (Data Foundry)",
+                    5: "Education (AI Academy)",
+                    6: "Parks/Landmarks (Central Tech Park)"
+                };
+                for (let lv = this.lastKnownCityLevel + 1; lv <= levelInfo.level; lv++) {
+                    if (unlockNames[lv]) {
+                        if (window.AudioManager) window.AudioManager.playSound("achievement");
+                        if (window.showToast) {
+                            window.showToast("achievement", `🎉 CITY LEVEL ${lv} UNLOCKED!`, unlockNames[lv], "New category unlocked in your Bottom Build Dock!", "🏙️");
+                        } else {
+                            this.spawnFloatingToast(`🎉 LEVEL ${lv}: Unlocked ${unlockNames[lv]}!`);
+                        }
+                    }
+                }
+            }
+            this.lastKnownCityLevel = Math.max(this.lastKnownCityLevel, levelInfo.level);
+
+            // Core Economy HUD: CodeCoins, Goods & Passive Income Rate
+            const elCoins = document.getElementById("res-coins");
+            const elGoods = document.getElementById("res-goods");
+            const elIncomeRate = document.getElementById("hud-income-rate");
+            if (elCoins) elCoins.textContent = this.getCodeCoins().toLocaleString();
+            if (elGoods) elGoods.textContent = this.getGoods().toLocaleString();
+            if (elIncomeRate) {
+                const parts = [];
+                if (cStats.coinsPerTick > 0) parts.push(`+${cStats.coinsPerTick}🪙`);
+                if (cStats.goodsPerTick > 0) parts.push(`+${cStats.goodsPerTick}📦`);
+                if (cStats.xpBonusPct > 0) parts.push(`⭐+${cStats.xpBonusPct}%XP`);
+                elIncomeRate.textContent = parts.length > 0 ? `${parts.join(" ")} /10s` : `+0🪙 /10s`;
+            }
 
             // Update Industrial Resources & Utilities in Top HUD
             const elSil = document.getElementById("res-silicon");
@@ -2242,6 +2503,11 @@
                 else elWatBox.classList.remove("shortage");
             }
 
+            // Refresh dynamic Build Dock unlocks & affordability badges
+            if (window.CityCanvas && typeof window.CityCanvas.refreshBuildDock === "function") {
+                window.CityCanvas.refreshBuildDock();
+            }
+
             // Achievements count
             const achCountEl = document.getElementById("hud-achievements-count");
             if (achCountEl && window.unlockedAchievements) {
@@ -2252,6 +2518,14 @@
             const mistCountEl = document.getElementById("hud-mistakes-count");
             if (mistCountEl && window.runMistakes) {
                 mistCountEl.textContent = window.runMistakes.length.toString();
+            }
+
+            // Active Quests & Crisis HUD sync
+            if (window.CityQuestManager && typeof window.CityQuestManager.refresh === "function") {
+                window.CityQuestManager.refresh();
+            }
+            if (window.CityCrisisManager && typeof window.CityCrisisManager.updateHUDAlert === "function") {
+                window.CityCrisisManager.updateHUDAlert();
             }
         },
 
@@ -2273,6 +2547,10 @@
             return {
                 districts: this.districts.map(d => ({ id: d.id, unlocked: d.unlocked })),
                 buildings: bStates,
+                economy: {
+                    codeCoins: this.getCodeCoins(),
+                    goods: this.getGoods()
+                },
                 inventory: this.inventory,
                 services: this.services,
                 conceptMastery: this.conceptMastery,
@@ -2306,6 +2584,23 @@
                 });
             }
 
+            // Backward-compatible economy migration: initialize 250 CodeCoins / 10 Goods if absent
+            if (state.economy && typeof state.economy === "object") {
+                if (typeof state.economy.codeCoins === "number" && Number.isFinite(state.economy.codeCoins) && state.economy.codeCoins >= 0) {
+                    this.economy.codeCoins = Math.floor(state.economy.codeCoins);
+                } else {
+                    this.economy.codeCoins = 250;
+                }
+                if (typeof state.economy.goods === "number" && Number.isFinite(state.economy.goods) && state.economy.goods >= 0) {
+                    this.economy.goods = Math.floor(state.economy.goods);
+                } else {
+                    this.economy.goods = 10;
+                }
+            } else {
+                this.economy.codeCoins = 250;
+                this.economy.goods = 10;
+            }
+
             if (state.inventory) {
                 this.inventory = Object.assign(this.inventory, state.inventory);
             }
@@ -2320,6 +2615,7 @@
                 Camera.zoom = Camera.clampZoom(state.camera.zoom || Camera.zoom);
             }
 
+            this.lastKnownCityLevel = Math.max(1, this.getCityLevel());
             this.updateServices();
             this.render();
             this.updateHUD();
