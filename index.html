@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#bae6fd">
-    <meta name="description" content="BUILD IT! — Isometric Python City-Builder. Master Python coding challenges and construct your living metropolis.">
+    <meta name="description"
+        content="BUILD IT! — Isometric Python City-Builder. Master Python coding challenges and construct your living metropolis.">
     <title>BUILD IT! — Metropolis Builder</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Playfair+Display:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -24,7 +28,8 @@
             <canvas id="city-canvas" class="city-canvas" tabindex="0"></canvas>
 
             <!-- Backward-compatibility SVG elements -->
-            <svg id="city-svg" class="city-svg" style="display: none;" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <svg id="city-svg" class="city-svg" style="display: none;" xmlns="http://www.w3.org/2000/svg"
+                preserveAspectRatio="xMidYMid slice">
                 <g id="city-camera-root"></g>
             </svg>
 
@@ -40,6 +45,8 @@
                         <div class="coc-profile-title-row">
                             <h1 class="city-game-title">Python Metropolis</h1>
                             <span id="city-level-text" class="city-level-badge">LEVEL 1 • SETTLEMENT</span>
+                            <span id="hud-sandbox-badge" class="hud-sandbox-badge" style="display: none;"
+                                title="Sandbox Preview Mode Active — All Buildings Unlocked">🧪 Sandbox ON</span>
                         </div>
                         <div class="coc-profile-meta-row">
                             <div class="coc-xp-bar-wrap" title="Experience progress toward next City Level">
@@ -53,27 +60,29 @@
                     </div>
                 </div>
 
-                <!-- Compact Collapsible City Quest Trigger + Expandable Card -->
+                <!-- Mayor's Assignment (Active City Quest Card — Top-Left) -->
                 <div class="coc-quest-cluster">
-                    <button id="city-quest-pill-btn" class="coc-quest-pill-btn" type="button" title="Toggle Active City Quest" aria-expanded="false">
+                    <button id="city-quest-pill-btn" class="coc-quest-pill-btn" type="button" style="display: none;"
+                        title="Toggle Active City Quest" aria-expanded="true">
                         <span id="city-quest-pill-icon" class="coc-quest-pill-icon">📜</span>
                         <span class="coc-quest-pill-label">City Quest</span>
                         <span id="city-quest-pill-badge" class="coc-quest-pill-badge">0/3</span>
                     </button>
 
-                    <section id="city-quest-card" class="city-quest-card collapsed" style="display: none;" aria-label="Active City Quest">
+                    <section id="city-quest-card" class="city-quest-card" aria-label="Mayor's Assignment — Active City Quest">
                         <div class="city-quest-header">
                             <div class="city-quest-heading">
                                 <span id="city-quest-icon" class="city-quest-icon">🛣️</span>
                                 <div class="city-quest-label-wrap">
-                                    <span class="city-quest-kicker">CITY QUEST</span>
+                                    <span class="city-quest-kicker">MAYOR'S ASSIGNMENT</span>
                                     <span id="city-quest-title" class="city-quest-title">Road Planner</span>
                                 </div>
                             </div>
-                            <button id="city-quest-toggle" class="city-quest-toggle" type="button" title="Collapse Quest" aria-label="Collapse Active Quest">✕</button>
+                            <button id="city-quest-toggle" class="city-quest-toggle" type="button"
+                                title="Collapse Quest" aria-label="Collapse Active Quest">−</button>
                         </div>
                         <div id="city-quest-body" class="city-quest-body">
-                            <p id="city-quest-desc" class="city-quest-desc">Connect 3 houses to roads</p>
+                            <p id="city-quest-desc" class="city-quest-desc">Have 3 road-connected houses</p>
                             <div class="city-quest-progress-row">
                                 <div class="city-quest-bar-track">
                                     <div id="city-quest-bar" class="city-quest-bar-fill" style="width: 0%;"></div>
@@ -81,8 +90,9 @@
                                 <span id="city-quest-progress" class="city-quest-progress-text">0 / 3</span>
                             </div>
                             <div class="city-quest-footer">
-                                <span id="city-quest-reward" class="city-quest-reward">+100 🪙 • +40 XP</span>
-                                <button id="city-quest-claim-btn" class="quest-claim-btn" type="button" style="display: none;">Claim Reward</button>
+                                <span id="city-quest-reward" class="city-quest-reward">+100 🪙, +40 XP</span>
+                                <button id="city-quest-claim-btn" class="quest-claim-btn" type="button"
+                                    style="display: none;">Claim Reward</button>
                             </div>
                         </div>
                     </section>
@@ -94,7 +104,15 @@
             <!-- ========================================== -->
             <div class="coc-corner coc-corner-top-right" role="region" aria-label="City Resources &amp; Health">
                 <div class="coc-resource-stack" id="hud-resources-group" title="CodeCoins, Goods, XP &amp; Streak">
-                    <button id="hud-crisis-alert" class="hud-crisis-pill" type="button" style="display: none;" title="Click to launch 2-question Python Crisis Rescue Sprint (+200 CodeCoins, +100 XP)" aria-label="City Crisis Active - Click to Rescue">
+                    <button id="hud-tax-vault-btn" class="hud-tax-vault-pill" type="button" style="display: none;"
+                        title="City Hall Daily Tax Vault — Click to collect offline taxes"
+                        aria-label="Collect City Taxes">
+                        <span>🏛️ Collect Taxes (+0 🪙)</span>
+                    </button>
+
+                    <button id="hud-crisis-alert" class="hud-crisis-pill" type="button" style="display: none;"
+                        title="Click to launch 2-question Python Crisis Rescue Sprint (+200 CodeCoins, +100 XP)"
+                        aria-label="City Crisis Active - Click to Rescue">
                         <span>⚠️ CITY CRISIS</span>
                     </button>
 
@@ -103,9 +121,6 @@
                             <span class="coc-res-icon">🪙</span>
                             <div class="coc-res-text">
                                 <span id="res-coins" class="coc-res-val">250</span>
-                                <button type="button" class="res-income-pill" id="hud-income-pill" title="Passive City Revenue runs every 10s (Click for breakdown)">
-                                    <span id="hud-income-rate">+5🪙/10s</span>
-                                </button>
                             </div>
                         </div>
 
@@ -131,7 +146,9 @@
                 </div>
 
                 <!-- Slim City Health Pill Directly Underneath -->
-                <button type="button" id="coc-health-pill" class="coc-health-pill" title="City Utilities, Happiness &amp; Academy XP Bonus (Click to view City Overview)" aria-label="City Health Summary">
+                <button type="button" id="coc-health-pill" class="coc-health-pill"
+                    title="City Utilities, Happiness &amp; Academy XP Bonus (Click to view City Overview)"
+                    aria-label="City Health Summary">
                     <span class="health-chip" id="hud-power-status" title="Electrical Grid Demand vs Capacity">
                         <span>⚡</span><span id="res-power">15/120 MW</span>
                     </span>
@@ -154,7 +171,8 @@
             <!-- CORNER 3: BOTTOM-LEFT (Practice + Utility) -->
             <!-- ========================================== -->
             <div class="coc-corner coc-corner-bottom-left" role="region" aria-label="Python Practice and Menu">
-                <button id="hud-practice-btn" class="coc-attack-btn hud-btn-practice" type="button" title="Practice Python anytime to earn +10 XP &amp; +50 CodeCoins per correct answer">
+                <button id="hud-practice-btn" class="coc-attack-btn hud-btn-practice" type="button"
+                    title="Practice Python anytime to earn +10 XP &amp; +50 CodeCoins per correct answer">
                     <span class="coc-attack-icon" aria-hidden="true">🐍</span>
                     <span class="coc-attack-text">
                         <strong>Practice Python</strong>
@@ -163,53 +181,65 @@
                 </button>
 
                 <div class="coc-utility-icons">
-                    <button id="hud-daily-btn" class="coc-icon-btn" type="button" title="Daily Engineering Challenge" aria-label="Daily Challenge">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                            <line x1="16" y1="2" x2="16" y2="6"/>
-                            <line x1="8" y1="2" x2="8" y2="6"/>
-                            <line x1="3" y1="10" x2="21" y2="10"/>
+                    <button id="hud-daily-btn" class="coc-icon-btn" type="button" title="Daily Engineering Challenge"
+                        aria-label="Daily Challenge">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
                         </svg>
                         <span id="hud-daily-badge" class="hud-badge-dot"></span>
                     </button>
 
-                    <button id="hud-achievements-btn" class="coc-icon-btn" type="button" title="Trophy Room &amp; Achievements" aria-label="Achievements">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
-                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
-                            <path d="M4 22h16"/>
-                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
-                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
-                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                    <button id="hud-achievements-btn" class="coc-icon-btn" type="button"
+                        title="Trophy Room &amp; Achievements" aria-label="Achievements">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                            <path d="M4 22h16" />
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
                         </svg>
                         <span id="hud-achievements-count" class="coc-mini-badge">0/16</span>
                     </button>
 
-                    <button id="hud-review-btn" class="coc-icon-btn" type="button" title="Mistake Review System" aria-label="Mistake Review">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                    <button id="hud-review-btn" class="coc-icon-btn" type="button" title="Mistake Review System"
+                        aria-label="Mistake Review">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
                         </svg>
                         <span id="hud-mistakes-count" class="coc-mini-badge">0</span>
                     </button>
 
-                    <button id="hud-guide-btn" class="coc-icon-btn" type="button" title="City Architect Handbook &amp; Guide" aria-label="City Guide">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    <button id="hud-guide-btn" class="coc-icon-btn" type="button"
+                        title="City Architect Handbook &amp; Guide" aria-label="City Guide">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" />
                         </svg>
                     </button>
 
-                    <button id="sound-toggle-btn" class="coc-icon-btn sound-toggle-btn" type="button" title="Toggle Game Sound" aria-label="Toggle game sound">
+                    <button id="sound-toggle-btn" class="coc-icon-btn sound-toggle-btn" type="button"
+                        title="Toggle Game Sound" aria-label="Toggle game sound">
                         <span id="sound-toggle-icon" class="sound-icon">🔊</span>
                         <span id="sound-toggle-label" class="sr-only">Sound ON</span>
                     </button>
 
-                    <button id="hud-new-game-btn" class="coc-icon-btn" type="button" title="Settings &amp; Reset Run" aria-label="Settings &amp; Reset">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    <button id="hud-new-game-btn" class="coc-icon-btn" type="button" title="Settings &amp; Reset Run"
+                        aria-label="Settings &amp; Reset">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3" />
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
                         </svg>
                     </button>
                 </div>
@@ -218,15 +248,19 @@
             <!-- ========================================== -->
             <!-- CORNER 4: BOTTOM-RIGHT (Map, Inspect, Shop)-->
             <!-- ========================================== -->
-            <div class="coc-corner coc-corner-bottom-right" role="region" aria-label="Build Shop, Inspect &amp; Map Controls">
+            <div class="coc-corner coc-corner-bottom-right" role="region"
+                aria-label="Build Shop, Inspect &amp; Map Controls">
                 <!-- Collapsible Minimap & Zoom Cluster -->
                 <div class="coc-minimap-widget">
-                    <div id="city-minimap-card" class="isocity-minimap-card" style="display: none;" aria-label="City Minimap">
+                    <div id="city-minimap-card" class="isocity-minimap-card" style="display: none;"
+                        aria-label="City Minimap">
                         <div class="minimap-header-row">
                             <span class="minimap-header-label">CITY MAP</span>
                             <div class="minimap-quick-btns">
-                                <button id="cam-recenter" class="camera-btn mini" type="button" title="Recenter Camera (Space)" aria-label="Recenter Camera">🎯</button>
-                                <button id="cam-overview" class="camera-btn mini" type="button" title="City Overview" aria-label="City Overview">🌐</button>
+                                <button id="cam-recenter" class="camera-btn mini" type="button"
+                                    title="Recenter Camera (Space)" aria-label="Recenter Camera">🎯</button>
+                                <button id="cam-overview" class="camera-btn mini" type="button" title="City Overview"
+                                    aria-label="City Overview">🌐</button>
                             </div>
                         </div>
                         <canvas id="city-minimap-canvas" width="140" height="140" class="minimap-canvas"></canvas>
@@ -239,9 +273,12 @@
                     </div>
 
                     <div class="coc-map-controls-bar" aria-label="Camera &amp; Minimap Controls">
-                        <button id="cam-zoom-in" class="coc-map-btn" type="button" title="Zoom In (+)" aria-label="Zoom In">＋</button>
-                        <button id="cam-zoom-out" class="coc-map-btn" type="button" title="Zoom Out (-)" aria-label="Zoom Out">－</button>
-                        <button id="hud-minimap-toggle" class="coc-map-btn map-toggle" type="button" title="Toggle Minimap" aria-label="Toggle Minimap" aria-expanded="false">
+                        <button id="cam-zoom-in" class="coc-map-btn" type="button" title="Zoom In (+)"
+                            aria-label="Zoom In">＋</button>
+                        <button id="cam-zoom-out" class="coc-map-btn" type="button" title="Zoom Out (-)"
+                            aria-label="Zoom Out">－</button>
+                        <button id="hud-minimap-toggle" class="coc-map-btn map-toggle" type="button"
+                            title="Toggle Minimap" aria-label="Toggle Minimap" aria-expanded="false">
                             <span>🗺️</span>
                             <span id="cam-zoom-badge" class="camera-zoom-badge">125%</span>
                         </button>
@@ -249,43 +286,51 @@
                 </div>
 
                 <!-- Compact Inspect / Move Toggle -->
-                <button id="hud-inspect-btn" class="coc-inspect-btn active" data-tool-id="select" type="button" title="Inspect &amp; Move Buildings" aria-pressed="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M5 3l14 9-6.5 1.8L9 20z"/>
-                        <path d="M13 13l5 5"/>
+                <button id="hud-inspect-btn" class="coc-inspect-btn active" data-tool-id="select" type="button"
+                    title="Inspect &amp; Move Buildings" aria-pressed="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 3l14 9-6.5 1.8L9 20z" />
+                        <path d="M13 13l5 5" />
                     </svg>
                     <span>Inspect / Move</span>
                 </button>
 
                 <!-- Prominent Clash-of-Clans Style Shop Button -->
-                <button id="hud-shop-btn" class="coc-shop-btn" type="button" title="Open Construction Shop" aria-haspopup="dialog" aria-expanded="false">
+                <button id="hud-shop-btn" class="coc-shop-btn" type="button" title="Open Construction Shop"
+                    aria-haspopup="dialog" aria-expanded="false">
                     <span class="coc-shop-icon" aria-hidden="true">🏗️</span>
                     <span class="coc-shop-label">Shop</span>
                 </button>
             </div>
 
             <!-- Floating Contextual Building Inspector (Below Top-Right Pills) -->
-            <div id="city-contextual-inspector" class="city-contextual-inspector" style="display: none;" role="dialog" aria-label="Building Inspector"></div>
+            <div id="city-contextual-inspector" class="city-contextual-inspector" style="display: none;" role="dialog"
+                aria-label="Building Inspector"></div>
 
             <!-- Bottom-Center Floating Placement Banner ("Placing: [Item] — Cancel" / Move / Roads) -->
             <div class="city-bottom-dock" id="city-bottom-dock">
-                <div id="city-dock-subbar" class="city-dock-subbar" style="display: none;" role="region" aria-label="Active Placement Mode"></div>
+                <div id="city-dock-subbar" class="city-dock-subbar" style="display: none;" role="region"
+                    aria-label="Active Placement Mode"></div>
             </div>
 
             <!-- Categorized Shop Modal / Drawer -->
-            <div id="city-shop-modal" class="coc-shop-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="city-shop-title">
+            <div id="city-shop-modal" class="coc-shop-overlay" style="display: none;" role="dialog" aria-modal="true"
+                aria-labelledby="city-shop-title">
                 <div class="coc-shop-drawer">
                     <div class="coc-shop-header">
                         <div class="coc-shop-title-group">
                             <span class="coc-shop-header-icon">🏗️</span>
                             <div>
                                 <h2 id="city-shop-title" class="coc-shop-title">CITY CONSTRUCTION SHOP</h2>
-                                <p class="coc-shop-subtitle">Pick a structure or road tool, then click an open grass tile to build</p>
+                                <p class="coc-shop-subtitle">Pick a structure or road tool, then click an open grass
+                                    tile to build</p>
                             </div>
                         </div>
                         <div class="coc-shop-header-right">
                             <span id="city-shop-coins" class="coc-shop-coins-pill">🪙 250</span>
-                            <button id="city-shop-close" class="modal-close-btn" type="button" aria-label="Close Shop">✕</button>
+                            <button id="city-shop-close" class="modal-close-btn" type="button"
+                                aria-label="Close Shop">✕</button>
                         </div>
                     </div>
 
@@ -295,37 +340,43 @@
             </div>
 
             <!-- Legacy Drawer / Panel Hooks Preserved -->
-            <div id="city-build-drawer" class="city-build-drawer" style="display: none;" role="region" aria-label="City Construction Catalog">
+            <div id="city-build-drawer" class="city-build-drawer" style="display: none;" role="region"
+                aria-label="City Construction Catalog">
                 <div class="build-drawer-header">
                     <div class="drawer-title-group">
                         <span id="build-drawer-icon" class="drawer-icon">🏠</span>
                         <div>
                             <h3 id="build-drawer-title" class="drawer-title">RESIDENTIAL ZONING</h3>
-                            <span id="build-drawer-desc" class="drawer-desc">Construct houses and apartments to grow city population.</span>
+                            <span id="build-drawer-desc" class="drawer-desc">Construct houses and apartments to grow
+                                city population.</span>
                         </div>
                     </div>
-                    <button id="build-drawer-close" class="modal-close-btn" type="button" aria-label="Close Build Drawer">✕</button>
+                    <button id="build-drawer-close" class="modal-close-btn" type="button"
+                        aria-label="Close Build Drawer">✕</button>
                 </div>
                 <div id="build-drawer-grid" class="build-drawer-grid"></div>
             </div>
 
-            <aside id="building-inspect-panel" class="building-inspect-panel" aria-label="Building Inspection" style="display: none;"></aside>
+            <aside id="building-inspect-panel" class="building-inspect-panel" aria-label="Building Inspection"
+                style="display: none;"></aside>
 
-                <!-- Toast Container -->
-                <div id="toast-container" class="toast-container" aria-live="polite"></div>
-            </main>
+            <!-- Toast Container -->
+            <div id="toast-container" class="toast-container" aria-live="polite"></div>
+        </main>
 
         <!-- ============================================== -->
         <!-- 2. CITY CHALLENGE & CONSTRUCTION MODAL         -->
         <!-- ============================================== -->
-        <div id="city-challenge-modal" class="modal-overlay challenge-modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="challenge-building-title">
+        <div id="city-challenge-modal" class="modal-overlay challenge-modal-overlay" style="display: none;"
+            role="dialog" aria-modal="true" aria-labelledby="challenge-building-title">
             <div class="challenge-modal-card">
                 <div class="challenge-modal-header">
                     <div class="challenge-header-left">
                         <span id="challenge-building-icon" class="challenge-header-icon">🏗️</span>
                         <div>
                             <h3 id="challenge-building-title" class="challenge-header-title">SYNTAX GATEWAY</h3>
-                            <span id="challenge-district-subtitle" class="challenge-header-subtitle">PYTHON BASICS DISTRICT</span>
+                            <span id="challenge-district-subtitle" class="challenge-header-subtitle">PYTHON BASICS
+                                DISTRICT</span>
                         </div>
                     </div>
                     <div class="challenge-header-right">
@@ -334,464 +385,487 @@
                             <span id="lives" class="stat-value">❤️ ❤️ ❤️</span>
                         </div>
                         <button id="hint-button" class="hint-button" type="button">💡 Hint (1 left)</button>
-                        <button id="challenge-modal-close" class="modal-close-btn" type="button" aria-label="Close Challenge">✕</button>
+                        <button id="challenge-modal-close" class="modal-close-btn" type="button"
+                            aria-label="Close Challenge">✕</button>
                     </div>
                 </div>
 
                 <div class="challenge-modal-body">
                     <div id="streak-banner" class="streak-banner" style="display: none;"></div>
                     <div id="question-card" class="question-card">
-                <div class="question-header">
-                    <div class="question-meta-row">
-                        <span id="question-number" class="question-badge">🎯 PIECE 1 OF 10</span>
-                        <span id="challenge-type-badge" class="challenge-type-badge type-mcq">🎯 MCQ</span>
-                        <span id="difficulty-badge" class="difficulty-badge badge-easy">VERY EASY</span>
-                    </div>
-                </div>
-
-                <!-- Practice Banner (Encouraging review of previously missed concepts) -->
-                <div id="revenge-banner" class="revenge-banner" style="display: none;">
-                    <span class="revenge-icon">💡</span>
-                    <div class="revenge-text-group">
-                        <span class="revenge-title">PRACTICE &amp; TRY AGAIN</span>
-                        <span id="revenge-subtitle" class="revenge-subtitle">Let's practice this concept with a fresh question!</span>
-                    </div>
-                </div>
-
-                <!-- Orientation Strip: WHERE AM I? WHAT AM I LEARNING? WHAT DO I NEED TO DO? -->
-                <div class="challenge-orientation-bar" id="challenge-orientation-bar" style="display: flex; gap: 8px; font-size: 0.75rem; color: #64748b; font-weight: 700; margin-bottom: 8px; align-items: center;">
-                    <span id="orientation-world-tag" style="color: #0284c7;">🐍 PYTHON WORLD</span>
-                    <span>•</span>
-                    <span id="orientation-stage-tag" style="color: #0f172a;">CHAPTER 1: PYTHON BASICS</span>
-                    <span>•</span>
-                    <span id="orientation-mission-tag" style="color: #059669;">1. Python Basics</span>
-                </div>
-
-                <p id="question-text">Loading question...</p>
-
-                <!-- Code block display for questions with code -->
-                <div id="code-snippet-box" class="code-snippet-box" style="display: none;">
-                    <div class="code-header">
-                        <span class="code-dot red"></span>
-                        <span class="code-dot yellow"></span>
-                        <span class="code-dot green"></span>
-                        <span class="code-lang">Python</span>
-                    </div>
-                    <pre><code id="code-snippet-text"></code></pre>
-                </div>
-
-                <!-- Hint display container -->
-                <div id="hint-box" class="hint-box" style="display: none;"></div>
-
-                <!-- Answer buttons grid (MCQ Only) -->
-                <div class="answers-grid">
-                    <button id="correct-answer" class="answer-btn" type="button"></button>
-                    <button id="wrong-answer-1" class="answer-btn" type="button"></button>
-                    <button id="wrong-answer-2" class="answer-btn" type="button"></button>
-                    <button id="wrong-answer-3" class="answer-btn" type="button"></button>
-                </div>
-
-                <!-- Result & Explanation Box (Shown after answering) -->
-                    <div id="result-box" class="result-box" style="display: none;">
-                    <div class="result-header">
-                        <div class="result-title-group">
-                            <span id="result-status" class="result-status"></span>
+                        <div class="question-header">
+                            <div class="question-meta-row">
+                                <span id="question-number" class="question-badge">🎯 PIECE 1 OF 10</span>
+                                <span id="challenge-type-badge" class="challenge-type-badge type-mcq">🎯 MCQ</span>
+                                <span id="difficulty-badge" class="difficulty-badge badge-easy">VERY EASY</span>
+                            </div>
                         </div>
-                        <div class="result-pills-row">
-                            <span id="result-xp-tag" class="result-pill xp-pill"></span>
-                            <span id="result-life-tag" class="result-pill life-pill" style="display: none;"></span>
-                            <span id="result-streak-tag" class="result-pill streak-pill" style="display: none;"></span>
-                            <span id="result-piece-tag" class="result-pill piece-pill" style="display: none;"></span>
+
+                        <!-- Practice Banner (Encouraging review of previously missed concepts) -->
+                        <div id="revenge-banner" class="revenge-banner" style="display: none;">
+                            <span class="revenge-icon">💡</span>
+                            <div class="revenge-text-group">
+                                <span class="revenge-title">PRACTICE &amp; TRY AGAIN</span>
+                                <span id="revenge-subtitle" class="revenge-subtitle">Let's practice this concept with a
+                                    fresh question!</span>
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Concept Label Badge (V11-B Learning Depth) -->
-                    <div id="result-concept-bar" class="result-concept-bar" style="display: none;">
-                        <span class="concept-badge-prefix">CONCEPT</span>
-                        <span id="result-concept-text" class="concept-badge-text"></span>
-                    </div>
-
-                    <!-- Correct Answer Row (Shown for wrong answers) -->
-                    <div id="result-correct-answer" class="result-correct-answer" style="display: none;"></div>
-
-                    <!-- Selected Wrong Answer Note (Shown when useful for wrong answers) -->
-                    <div id="result-wrong-choice-note" class="result-wrong-choice-note" style="display: none;">
-                        <span class="wrong-choice-icon">⚠️</span>
-                        <div class="wrong-choice-body">
-                            <span class="wrong-choice-label">YOUR ANSWER:</span>
-                            <span id="result-wrong-choice-text" class="wrong-choice-text"></span>
+                        <!-- Orientation Strip: WHERE AM I? WHAT AM I LEARNING? WHAT DO I NEED TO DO? -->
+                        <div class="challenge-orientation-bar" id="challenge-orientation-bar"
+                            style="display: flex; gap: 8px; font-size: 0.75rem; color: #64748b; font-weight: 700; margin-bottom: 8px; align-items: center;">
+                            <span id="orientation-world-tag" style="color: #0284c7;">🐍 PYTHON WORLD</span>
+                            <span>•</span>
+                            <span id="orientation-stage-tag" style="color: #0f172a;">CHAPTER 1: PYTHON BASICS</span>
+                            <span>•</span>
+                            <span id="orientation-mission-tag" style="color: #059669;">1. Python Basics</span>
                         </div>
-                    </div>
 
-                    <!-- Main Explanation Container -->
-                    <div class="result-explanation-container">
-                        <span class="explanation-icon">💡</span>
-                        <div class="explanation-body">
-                            <span id="result-explanation-heading" class="explanation-heading">WHY IT WORKS</span>
-                            <p id="result-explanation" class="result-explanation"></p>
+                        <p id="question-text">Loading question...</p>
+
+                        <!-- Code block display for questions with code -->
+                        <div id="code-snippet-box" class="code-snippet-box" style="display: none;">
+                            <div class="code-header">
+                                <span class="code-dot red"></span>
+                                <span class="code-dot yellow"></span>
+                                <span class="code-dot green"></span>
+                                <span class="code-lang">Python</span>
+                            </div>
+                            <pre><code id="code-snippet-text"></code></pre>
                         </div>
-                    </div>
 
-                    <!-- Short Practical Takeaway (V11-B Learning Depth) -->
-                    <div id="result-takeaway-box" class="result-takeaway-box" style="display: none;">
-                        <span class="takeaway-icon">🎯</span>
-                        <div class="takeaway-body">
-                            <span class="takeaway-label">KEY TAKEAWAY</span>
-                            <p id="result-takeaway-text" class="result-takeaway-text"></p>
+                        <!-- Hint display container -->
+                        <div id="hint-box" class="hint-box" style="display: none;"></div>
+
+                        <!-- Answer buttons grid (MCQ / Output Predictor Only) -->
+                        <div class="answers-grid">
+                            <button id="correct-answer" class="answer-btn" type="button"></button>
+                            <button id="wrong-answer-1" class="answer-btn" type="button"></button>
+                            <button id="wrong-answer-2" class="answer-btn" type="button"></button>
+                            <button id="wrong-answer-3" class="answer-btn" type="button"></button>
                         </div>
-                    </div>
 
-                    <!-- Optional Expandable "Learn More" (V11-B Learning Depth) -->
-                    <div id="result-learn-more-wrap" class="result-learn-more-wrap" style="display: none;">
-                        <button id="result-learn-more-toggle" class="learn-more-toggle-btn" type="button" aria-expanded="false" aria-controls="result-learn-more-drawer">
-                            <span class="learn-more-btn-label">📖 LEARN MORE</span>
-                            <span id="learn-more-chevron" class="learn-more-chevron">▾</span>
-                        </button>
-                        <div id="result-learn-more-drawer" class="result-learn-more-drawer" style="display: none;">
-                            <p id="result-learn-more-text" class="learn-more-text"></p>
+                        <!-- Phase 3 Interactive Python Puzzle Stage (Fill-in-the-Blank, Parsons, Bug Hunt) -->
+                        <div id="puzzle-interactive-stage" class="puzzle-interactive-stage" style="display: none;"></div>
+
+                        <!-- Result & Explanation Box (Shown after answering) -->
+                        <div id="result-box" class="result-box" style="display: none;">
+                            <div class="result-header">
+                                <div class="result-title-group">
+                                    <span id="result-status" class="result-status"></span>
+                                </div>
+                                <div class="result-pills-row">
+                                    <span id="result-xp-tag" class="result-pill xp-pill"></span>
+                                    <span id="result-life-tag" class="result-pill life-pill"
+                                        style="display: none;"></span>
+                                    <span id="result-streak-tag" class="result-pill streak-pill"
+                                        style="display: none;"></span>
+                                    <span id="result-piece-tag" class="result-pill piece-pill"
+                                        style="display: none;"></span>
+                                </div>
+                            </div>
+
+                            <!-- Concept Label Badge (V11-B Learning Depth) -->
+                            <div id="result-concept-bar" class="result-concept-bar" style="display: none;">
+                                <span class="concept-badge-prefix">CONCEPT</span>
+                                <span id="result-concept-text" class="concept-badge-text"></span>
+                            </div>
+
+                            <!-- Correct Answer Row (Shown for wrong answers) -->
+                            <div id="result-correct-answer" class="result-correct-answer" style="display: none;"></div>
+
+                            <!-- Selected Wrong Answer Note (Shown when useful for wrong answers) -->
+                            <div id="result-wrong-choice-note" class="result-wrong-choice-note" style="display: none;">
+                                <span class="wrong-choice-icon">⚠️</span>
+                                <div class="wrong-choice-body">
+                                    <span class="wrong-choice-label">YOUR ANSWER:</span>
+                                    <span id="result-wrong-choice-text" class="wrong-choice-text"></span>
+                                </div>
+                            </div>
+
+                            <!-- Main Explanation Container -->
+                            <div class="result-explanation-container">
+                                <span class="explanation-icon">💡</span>
+                                <div class="explanation-body">
+                                    <span id="result-explanation-heading" class="explanation-heading">WHY IT
+                                        WORKS</span>
+                                    <p id="result-explanation" class="result-explanation"></p>
+                                </div>
+                            </div>
+
+                            <!-- Short Practical Takeaway (V11-B Learning Depth) -->
+                            <div id="result-takeaway-box" class="result-takeaway-box" style="display: none;">
+                                <span class="takeaway-icon">🎯</span>
+                                <div class="takeaway-body">
+                                    <span class="takeaway-label">KEY TAKEAWAY</span>
+                                    <p id="result-takeaway-text" class="result-takeaway-text"></p>
+                                </div>
+                            </div>
+
+                            <!-- Optional Expandable "Learn More" (V11-B Learning Depth) -->
+                            <div id="result-learn-more-wrap" class="result-learn-more-wrap" style="display: none;">
+                                <button id="result-learn-more-toggle" class="learn-more-toggle-btn" type="button"
+                                    aria-expanded="false" aria-controls="result-learn-more-drawer">
+                                    <span class="learn-more-btn-label">📖 LEARN MORE</span>
+                                    <span id="learn-more-chevron" class="learn-more-chevron">▾</span>
+                                </button>
+                                <div id="result-learn-more-drawer" class="result-learn-more-drawer"
+                                    style="display: none;">
+                                    <p id="result-learn-more-text" class="learn-more-text"></p>
+                                </div>
+                            </div>
+
+                            <button id="continue-button" class="btn-action continue-btn" type="button">CONTINUE
+                                ➔</button>
                         </div>
+                        <div id="feedback" class="feedback" style="display: none;"></div>
+                        <div id="level-complete-card" class="state-card level-complete-card" style="display: none;">
+                            <div class="state-badge-wrap">
+                                <span class="checkpoint-saved-badge">💾 CHECKPOINT SAVED</span>
+                            </div>
+                            <div class="state-icon" id="build-complete-icon">🎉</div>
+                            <h3 id="level-complete-title">LEVEL COMPLETE!</h3>
+                            <div id="perfect-level-banner" class="perfect-level-banner" style="display: none;">
+                                ⭐ PERFECT LEVEL! 10 / 10 Correct
+                            </div>
+                            <div id="build-complete-badge" class="complete-subtitle">BUILD COMPLETED!</div>
+                            <p id="level-complete-message">You completed all questions in this level.</p>
+                            <div id="build-complete-stats" class="final-stats"></div>
+                            <div id="level-challenge-stats" class="level-challenge-stats"></div>
+                            <div id="build-unlock-banner" class="unlock-banner"></div>
+                            <div class="level-action-row">
+                                <button id="review-mistakes-level-btn" class="btn-action secondary-btn review-btn"
+                                    type="button">
+                                    🔍 REVIEW MISTAKES (<span id="level-mistakes-badge">0</span>)
+                                </button>
+                                <button id="next-level-button" class="btn-action primary-btn next-level-btn">CONTINUE TO
+                                    NEXT LEVEL ➔</button>
+                            </div>
+                        </div>
+
+                        <!-- Final Game Complete Card (All 3 Levels Done) -->
+                        <div id="game-complete-card" class="state-card game-complete-card" style="display: none;">
+                            <div class="state-badge-wrap">
+                                <span class="master-champion-badge">🏆 BUILD WORLD COMPLETED</span>
+                            </div>
+                            <div class="state-icon">👑</div>
+                            <h3 class="victory-title">BUILD WORLD COMPLETE!</h3>
+                            <p id="game-complete-subtitle" class="complete-subtitle">All 3 Levels Completed</p>
+                            <p id="game-complete-summary">
+                                Incredible achievement! You conquered all 3 levels, solved engineering challenges, and
+                                successfully built the House, Rocket, and Robot!
+                            </p>
+
+                            <!-- Performance Grade Banner -->
+                            <div id="final-grade-box" class="final-grade-box"></div>
+
+                            <div id="completed-builds-showcase" class="completed-builds-showcase">
+                                <!-- Dynamic showcase cards generated from BUILDS in script.js -->
+                            </div>
+
+                            <!-- Detailed Performance Report -->
+                            <div id="final-stats" class="final-stats"></div>
+
+                            <!-- Challenge Type Breakdown -->
+                            <div id="final-challenge-stats" class="final-challenge-stats"></div>
+
+                            <!-- Personal Records Section -->
+                            <div id="final-personal-records" class="final-personal-records"></div>
+
+                            <!-- Achievements Showcase -->
+                            <div id="final-achievements-showcase" class="final-achievements-showcase"></div>
+
+                            <!-- 4 Learning Evolution Feedback Quadrants -->
+                            <div id="final-learning-quadrants" class="final-learning-quadrants">
+                                <div class="quadrant-card quad-well">
+                                    <div class="quad-head">
+                                        <span class="quad-icon">✨</span>
+                                        <h4 class="quad-title">WHAT I DID WELL</h4>
+                                    </div>
+                                    <div id="quad-well-content" class="quad-content"></div>
+                                </div>
+                                <div class="quadrant-card quad-struggled">
+                                    <div class="quad-head">
+                                        <span class="quad-icon">⚠️</span>
+                                        <h4 class="quad-title">WHAT I STRUGGLED WITH</h4>
+                                    </div>
+                                    <div id="quad-struggled-content" class="quad-content"></div>
+                                </div>
+                                <div class="quadrant-card quad-learned">
+                                    <div class="quad-head">
+                                        <span class="quad-icon">🧠</span>
+                                        <h4 class="quad-title">WHAT I LEARNED</h4>
+                                    </div>
+                                    <div id="quad-learned-content" class="quad-content"></div>
+                                </div>
+                                <div class="quadrant-card quad-next">
+                                    <div class="quad-head">
+                                        <span class="quad-icon">🎯</span>
+                                        <h4 class="quad-title">WHAT TO PRACTICE NEXT</h4>
+                                    </div>
+                                    <div id="quad-next-content" class="quad-content"></div>
+                                </div>
+                            </div>
+
+                            <!-- Victory Actions Row -->
+                            <div class="victory-actions">
+                                <button id="review-mistakes-final-btn" class="btn-action secondary-btn review-btn"
+                                    type="button">
+                                    🔍 REVIEW MISTAKES (<span id="final-mistakes-badge">0</span>)
+                                </button>
+                                <button id="play-again-button" class="btn-action primary-btn play-again-btn">
+                                    PLAY AGAIN (START FROM LEVEL 1) ↺
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Level Failed Card (Restarts only the current level) -->
+                        <div id="game-over-card" class="state-card game-over-card" style="display: none;">
+                            <div class="state-badge-wrap">
+                                <span class="checkpoint-safe-badge">💾 CHECKPOINTS PRESERVED</span>
+                            </div>
+                            <div class="state-icon">💀</div>
+                            <h3 id="game-over-title">LEVEL FAILED</h3>
+                            <p id="game-over-message">You ran out of lives on this level.</p>
+                            <div id="game-over-stats" class="final-stats"></div>
+                            <button id="try-again-button" class="btn-action try-again-btn">TRY LEVEL AGAIN ↺</button>
+                        </div>
+
                     </div>
 
-                    <button id="continue-button" class="btn-action continue-btn" type="button">CONTINUE ➔</button>
                 </div>
-                    <div id="feedback" class="feedback" style="display: none;"></div>
-                    <div id="level-complete-card" class="state-card level-complete-card" style="display: none;">
-                <div class="state-badge-wrap">
-                    <span class="checkpoint-saved-badge">💾 CHECKPOINT SAVED</span>
-                </div>
-                <div class="state-icon" id="build-complete-icon">🎉</div>
-                <h3 id="level-complete-title">LEVEL COMPLETE!</h3>
-                <div id="perfect-level-banner" class="perfect-level-banner" style="display: none;">
-                    ⭐ PERFECT LEVEL! 10 / 10 Correct
-                </div>
-                <div id="build-complete-badge" class="complete-subtitle">BUILD COMPLETED!</div>
-                <p id="level-complete-message">You completed all questions in this level.</p>
-                <div id="build-complete-stats" class="final-stats"></div>
-                <div id="level-challenge-stats" class="level-challenge-stats"></div>
-                <div id="build-unlock-banner" class="unlock-banner"></div>
-                <div class="level-action-row">
-                    <button id="review-mistakes-level-btn" class="btn-action secondary-btn review-btn" type="button">
-                        🔍 REVIEW MISTAKES (<span id="level-mistakes-badge">0</span>)
-                    </button>
-                    <button id="next-level-button" class="btn-action primary-btn next-level-btn">CONTINUE TO NEXT LEVEL ➔</button>
-                </div>
+
+                <!-- Mistake Review Modal (Learning & Review Feature) -->
             </div>
-
-            <!-- Final Game Complete Card (All 3 Levels Done) -->
-                    <div id="game-complete-card" class="state-card game-complete-card" style="display: none;">
-                <div class="state-badge-wrap">
-                    <span class="master-champion-badge">🏆 BUILD WORLD COMPLETED</span>
-                </div>
-                <div class="state-icon">👑</div>
-                <h3 class="victory-title">BUILD WORLD COMPLETE!</h3>
-                <p id="game-complete-subtitle" class="complete-subtitle">All 3 Levels Completed</p>
-                <p id="game-complete-summary">
-                    Incredible achievement! You conquered all 3 levels, solved engineering challenges, and successfully built the House, Rocket, and Robot!
-                </p>
-
-                <!-- Performance Grade Banner -->
-                <div id="final-grade-box" class="final-grade-box"></div>
-
-                <div id="completed-builds-showcase" class="completed-builds-showcase">
-                    <!-- Dynamic showcase cards generated from BUILDS in script.js -->
-                </div>
-
-                <!-- Detailed Performance Report -->
-                <div id="final-stats" class="final-stats"></div>
-
-                <!-- Challenge Type Breakdown -->
-                <div id="final-challenge-stats" class="final-challenge-stats"></div>
-
-                <!-- Personal Records Section -->
-                <div id="final-personal-records" class="final-personal-records"></div>
-
-                <!-- Achievements Showcase -->
-                <div id="final-achievements-showcase" class="final-achievements-showcase"></div>
-
-                <!-- 4 Learning Evolution Feedback Quadrants -->
-                <div id="final-learning-quadrants" class="final-learning-quadrants">
-                    <div class="quadrant-card quad-well">
-                        <div class="quad-head">
-                            <span class="quad-icon">✨</span>
-                            <h4 class="quad-title">WHAT I DID WELL</h4>
-                        </div>
-                        <div id="quad-well-content" class="quad-content"></div>
-                    </div>
-                    <div class="quadrant-card quad-struggled">
-                        <div class="quad-head">
-                            <span class="quad-icon">⚠️</span>
-                            <h4 class="quad-title">WHAT I STRUGGLED WITH</h4>
-                        </div>
-                        <div id="quad-struggled-content" class="quad-content"></div>
-                    </div>
-                    <div class="quadrant-card quad-learned">
-                        <div class="quad-head">
-                            <span class="quad-icon">🧠</span>
-                            <h4 class="quad-title">WHAT I LEARNED</h4>
-                        </div>
-                        <div id="quad-learned-content" class="quad-content"></div>
-                    </div>
-                    <div class="quadrant-card quad-next">
-                        <div class="quad-head">
-                            <span class="quad-icon">🎯</span>
-                            <h4 class="quad-title">WHAT TO PRACTICE NEXT</h4>
-                        </div>
-                        <div id="quad-next-content" class="quad-content"></div>
-                    </div>
-                </div>
-
-                <!-- Victory Actions Row -->
-                <div class="victory-actions">
-                    <button id="review-mistakes-final-btn" class="btn-action secondary-btn review-btn" type="button">
-                        🔍 REVIEW MISTAKES (<span id="final-mistakes-badge">0</span>)
-                    </button>
-                    <button id="play-again-button" class="btn-action primary-btn play-again-btn">
-                        PLAY AGAIN (START FROM LEVEL 1) ↺
-                    </button>
-                </div>
-            </div>
-
-            <!-- Level Failed Card (Restarts only the current level) -->
-                    <div id="game-over-card" class="state-card game-over-card" style="display: none;">
-                <div class="state-badge-wrap">
-                    <span class="checkpoint-safe-badge">💾 CHECKPOINTS PRESERVED</span>
-                </div>
-                <div class="state-icon">💀</div>
-                <h3 id="game-over-title">LEVEL FAILED</h3>
-                <p id="game-over-message">You ran out of lives on this level.</p>
-                <div id="game-over-stats" class="final-stats"></div>
-                <button id="try-again-button" class="btn-action try-again-btn">TRY LEVEL AGAIN ↺</button>
-            </div>
-
         </div>
-
     </div>
 
-    <!-- Mistake Review Modal (Learning & Review Feature) -->
-                </div>
-            </div>
-        </div>
-
-        <!-- ============================================== -->
-        <!-- 3. PRESERVED SCREENS (COMPATIBILITY & NAVIGATION) -->
-        <!-- ============================================== -->
-        <div id="start-screen" class="start-screen" style="display: none;">
-            <div class="isocity-landing-grid">
-                <div class="isocity-landing-left">
-                    <div class="brand-pill">
-                        <span class="pill-dot"></span>
-                        <span>🐍 PYTHON WORLD • LEARN &amp; BUILD</span>
-                    </div>
-
-                    <h1 class="game-title">BUILD IT!</h1>
-                    <p class="tagline">Learn. Build. Level Up.</p>
-                    <p class="game-desc">
-                        Master Python coding challenges to earn XP and CodeCoins, unlock city districts, and build your living isometric metropolis.
-                    </p>
-
-                    <div id="home-goals-card" class="home-goals-card" aria-label="Current Objectives">
-                        <div class="goals-card-header">
-                            <span class="goals-title">🎯 ACTIVE OBJECTIVES</span>
-                            <span id="home-goals-weak-concept" class="goals-weak-tip">💡 Practice keeps your engineering sharp</span>
-                        </div>
-                        <div class="goals-items-row" id="home-goals-items-row"></div>
-                    </div>
-
-                    <div class="start-action-row" id="start-action-row">
-                        <button id="start-button" class="btn-action primary-btn btn-start" type="button">
-                            <span id="start-button-text" class="btn-start-text">START GAME</span>
-                            <span class="btn-start-icon">➔</span>
-                        </button>
-                        <button id="new-game-button" class="btn-action secondary-btn btn-new-game" type="button" style="display: none;">
-                            <span class="btn-new-game-icon">↺</span>
-                            <span class="btn-new-game-text">NEW GAME</span>
-                        </button>
-                    </div>
-
-                    <div class="home-nav-row" id="home-nav-row">
-                        <button id="home-world-map-btn" class="home-nav-btn btn-home-map" type="button">
-                            <span class="home-nav-icon">🌍</span>
-                            <span class="home-nav-text">WORLD MAP</span>
-                        </button>
-                        <button id="home-daily-build-btn" class="home-nav-btn btn-home-daily" type="button">
-                            <span class="home-nav-icon">📅</span>
-                            <span class="home-nav-text">DAILY BUILD</span>
-                            <span id="home-daily-badge" class="home-badge-mini daily-badge-active">READY</span>
-                        </button>
-                        <button id="home-achievements-btn" class="home-nav-btn btn-home-achievements" type="button">
-                            <span class="home-nav-icon">🏆</span>
-                            <span class="home-nav-text">ACHIEVEMENTS</span>
-                            <span id="home-achievements-badge" class="home-badge-mini">0/16</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="isocity-landing-right">
-                    <canvas id="start-sprite-gallery" class="start-sprite-gallery"></canvas>
-                </div>
-            </div>
-
-            <!-- Preserved Progression Roadmap & Rules Chips -->
-            <div class="level-progression-wrapper" style="display: none;">
-                <div class="progression-header">
-                    <span class="progression-title">🐍 PYTHON WORLD JOURNEY</span>
-                    <span class="progression-subtitle">Beginner → Mastery</span>
-                </div>
-                <div class="level-preview-grid">
-                    <div class="preview-card card-l1">
-                        <div class="card-step-badge badge-l1">CHAPTER 1</div>
-                        <div class="preview-icon">🏠</div>
-                        <h3>Python Basics</h3>
-                        <p class="preview-topic">print(), strings, numbers, variables &amp; types</p>
-                        <div class="preview-meta"><span>🎯 10 MCQ Stages</span><span>🧱 Builds House</span></div>
-                    </div>
-                    <div class="progression-arrow" aria-hidden="true">➔</div>
-                    <div class="preview-card card-l2">
-                        <div class="card-step-badge badge-l2">CHAPTER 2</div>
-                        <div class="preview-icon">🚀</div>
-                        <h3>Logic &amp; Loops</h3>
-                        <p class="preview-topic">operators, if/else, loops &amp; functions</p>
-                        <div class="preview-meta"><span>🎯 10 MCQ Stages</span><span>🧱 Builds Rocket</span></div>
-                    </div>
-                    <div class="progression-arrow" aria-hidden="true">➔</div>
-                    <div class="preview-card card-l3">
-                        <div class="card-step-badge badge-l3">CHAPTER 3</div>
-                        <div class="preview-icon">🤖</div>
-                        <h3>Collections &amp; Classes</h3>
-                        <p class="preview-topic">lists, tuples, dicts, OOP &amp; Mastery</p>
-                        <div class="preview-meta"><span>🎯 10 MCQ Stages</span><span>🧱 Builds Robot</span></div>
-                    </div>
-                </div>
-            </div>
-            <div class="rules-summary" style="display: none;">
-                <span class="rule-chip"><span class="chip-icon">🎯</span> Clean MCQ Challenges</span>
-            </div>
-        </div>
-
-        <!-- ============================================== -->
-        <!-- 1.5. BUILD WORLD PROGRESSION MAP SCREEN        -->
-        <!-- ============================================== -->
-
-        <div id="world-map-screen" class="world-map-screen" style="display: none;">
-            <div class="world-map-header">
-                <div class="brand-pill map-brand-pill">
+    <!-- ============================================== -->
+    <!-- 3. PRESERVED SCREENS (COMPATIBILITY & NAVIGATION) -->
+    <!-- ============================================== -->
+    <div id="start-screen" class="start-screen" style="display: none;">
+        <div class="isocity-landing-grid">
+            <div class="isocity-landing-left">
+                <div class="brand-pill">
                     <span class="pill-dot"></span>
-                    <span>BUILD WORLD • PROGRESSION MAP</span>
+                    <span>🐍 PYTHON WORLD • LEARN &amp; BUILD</span>
                 </div>
-                <h2 class="map-title">BUILD WORLD</h2>
-                <p class="map-subtitle">Your Python learning journey physically builds a world.</p>
 
-                <!-- Map Stats Ribbon -->
-                <div class="map-stats-ribbon">
-                    <div class="map-stat-chip">
-                        <span class="map-chip-label">TOTAL XP</span>
-                        <span id="map-total-xp" class="map-chip-val">⭐ 0 XP</span>
+                <h1 class="game-title">BUILD IT!</h1>
+                <p class="tagline">Learn. Build. Level Up.</p>
+                <p class="game-desc">
+                    Master Python coding challenges to earn XP and CodeCoins, unlock city districts, and build your
+                    living isometric metropolis.
+                </p>
+
+                <div id="home-goals-card" class="home-goals-card" aria-label="Current Objectives">
+                    <div class="goals-card-header">
+                        <span class="goals-title">🎯 ACTIVE OBJECTIVES</span>
+                        <span id="home-goals-weak-concept" class="goals-weak-tip">💡 Practice keeps your engineering
+                            sharp</span>
                     </div>
-                    <div class="map-stat-chip">
-                        <span class="map-chip-label">CHECKPOINTS</span>
-                        <span id="map-checkpoints-val" class="map-chip-val">💾 0 / 3 BUILT</span>
-                    </div>
-                    <div class="map-stat-chip">
-                        <span class="map-chip-label">BEST STREAK</span>
-                        <span id="map-streak-val" class="map-chip-val">🔥 0</span>
-                    </div>
-                    <div class="map-stat-chip chip-daily-streak">
-                        <span class="map-chip-label">DAILY STREAK</span>
-                        <span id="map-daily-streak-val" class="map-chip-val">🔥 START TODAY</span>
-                        <span id="map-daily-best-val" class="map-chip-sub">Best: 0</span>
-                    </div>
+                    <div class="goals-items-row" id="home-goals-items-row"></div>
                 </div>
-            </div>
 
-            <!-- Multi-World Progression Tabs -->
-            <div id="world-selector-nav" class="world-selector-nav" role="tablist" aria-label="Available Worlds">
-                <button type="button" class="world-selector-tab active" data-world="python" role="tab" aria-selected="true">
-                    <span>🐍 PYTHON WORLD</span>
-                    <span class="world-tab-badge">WORLD 1 • ACTIVE</span>
-                </button>
-                <button type="button" class="world-selector-tab" data-world="sql" role="tab" aria-selected="false">
-                    <span>🔒 🗄️ SQL WORLD</span>
-                    <span class="world-tab-badge">COMING LATER</span>
-                </button>
-                <button type="button" class="world-selector-tab" data-world="javascript" role="tab" aria-selected="false">
-                    <span>🔒 ⚡ JAVASCRIPT</span>
-                    <span class="world-tab-badge">COMING LATER</span>
-                </button>
-                <button type="button" class="world-selector-tab" data-world="ai_ml" role="tab" aria-selected="false">
-                    <span>🔒 🧠 AI / ML</span>
-                    <span class="world-tab-badge">COMING LATER</span>
-                </button>
-            </div>
-
-            <!-- Dynamic Progression Journey Container (Generated from BUILDS in script.js) -->
-            <div id="world-map-journey" class="world-map-journey" aria-label="Progression Journey Path">
-                <!-- Dynamically rendered via renderWorldMap() in script.js -->
-            </div>
-
-            <!-- Future Worlds Roadmap Container -->
-            <div id="future-worlds-section" class="future-worlds-section">
-                <div class="future-worlds-title-bar">
-                    <span class="future-title">🗺️ EXPANDING WORLD ROADMAP</span>
+                <div class="start-action-row" id="start-action-row">
+                    <button id="start-button" class="btn-action primary-btn btn-start" type="button">
+                        <span id="start-button-text" class="btn-start-text">START GAME</span>
+                        <span class="btn-start-icon">➔</span>
+                    </button>
+                    <button id="new-game-button" class="btn-action secondary-btn btn-new-game" type="button"
+                        style="display: none;">
+                        <span class="btn-new-game-icon">↺</span>
+                        <span class="btn-new-game-text">NEW GAME</span>
+                    </button>
                 </div>
-                <div id="future-worlds-grid" class="future-worlds-grid">
-                    <!-- Populated dynamically via script.js -->
+
+                <div class="home-nav-row" id="home-nav-row">
+                    <button id="home-world-map-btn" class="home-nav-btn btn-home-map" type="button">
+                        <span class="home-nav-icon">🌍</span>
+                        <span class="home-nav-text">WORLD MAP</span>
+                    </button>
+                    <button id="home-daily-build-btn" class="home-nav-btn btn-home-daily" type="button">
+                        <span class="home-nav-icon">📅</span>
+                        <span class="home-nav-text">DAILY BUILD</span>
+                        <span id="home-daily-badge" class="home-badge-mini daily-badge-active">READY</span>
+                    </button>
+                    <button id="home-achievements-btn" class="home-nav-btn btn-home-achievements" type="button">
+                        <span class="home-nav-icon">🏆</span>
+                        <span class="home-nav-text">ACHIEVEMENTS</span>
+                        <span id="home-achievements-badge" class="home-badge-mini">0/16</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Concept Mastery Section -->
-            <div id="world-map-mastery-section" class="map-mastery-section">
-                <div class="map-mastery-header">
-                    <div class="mastery-header-left">
-                        <span class="mastery-icon">🧠</span>
-                        <div class="mastery-title-group">
-                            <h3 class="mastery-title">CONCEPT MASTERY</h3>
-                            <span class="mastery-subtitle">Track your programming mastery across 12 core domains</span>
-                        </div>
-                    </div>
-                    <div id="mastery-weak-tip-box" class="mastery-weak-tip-box">
-                        <span class="tip-icon">💡</span>
-                        <span id="map-weak-concept-text" class="tip-text">Solve challenges to unlock mastery levels!</span>
-                    </div>
-                </div>
-                <div id="concept-mastery-grid" class="concept-mastery-grid">
-                    <!-- Populated dynamically via script.js -->
-                </div>
-            </div>
-
-            <!-- World Map Footer Actions -->
-            <div class="map-footer-actions">
-                <button id="map-back-btn" class="map-secondary-btn" type="button">
-                    <span>← BACK / HOME</span>
-                </button>
-                <button id="map-daily-build-btn" class="map-primary-btn" type="button">
-                    <span>📅 PLAY DAILY BUILD (+30 XP)</span>
-                </button>
+            <div class="isocity-landing-right">
+                <canvas id="start-sprite-gallery" class="start-sprite-gallery"></canvas>
             </div>
         </div>
 
-        <!-- ============================================== -->
-        <!-- 1.6. ACHIEVEMENTS & TROPHY COLLECTION SCREEN   -->
-        <!-- ============================================== -->
-
-        <div id="achievements-screen" class="achievements-screen modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="achievements-title">
-            <div class="review-modal-card achievements-modal-card">
-                <div class="modal-header">
-                    <div>
-                        <span class="modal-badge">🏆 METROPOLITAN RECORDS</span>
-                        <h2 id="achievements-title" class="modal-title">TROPHY ROOM & ACHIEVEMENTS</h2>
-                    </div>
-                    <button id="achievements-modal-close" class="modal-close-btn" type="button" aria-label="Close dialog">✕</button>
+        <!-- Preserved Progression Roadmap & Rules Chips -->
+        <div class="level-progression-wrapper" style="display: none;">
+            <div class="progression-header">
+                <span class="progression-title">🐍 PYTHON WORLD JOURNEY</span>
+                <span class="progression-subtitle">Beginner → Mastery</span>
+            </div>
+            <div class="level-preview-grid">
+                <div class="preview-card card-l1">
+                    <div class="card-step-badge badge-l1">CHAPTER 1</div>
+                    <div class="preview-icon">🏠</div>
+                    <h3>Python Basics</h3>
+                    <p class="preview-topic">print(), strings, numbers, variables &amp; types</p>
+                    <div class="preview-meta"><span>🎯 10 MCQ Stages</span><span>🧱 Builds House</span></div>
                 </div>
-                <div class="achievements-screen-header">
-                    <p class="achievements-screen-subtitle">Your permanently unlocked badges and achievements remain forever across games.</p>
+                <div class="progression-arrow" aria-hidden="true">➔</div>
+                <div class="preview-card card-l2">
+                    <div class="card-step-badge badge-l2">CHAPTER 2</div>
+                    <div class="preview-icon">🚀</div>
+                    <h3>Logic &amp; Loops</h3>
+                    <p class="preview-topic">operators, if/else, loops &amp; functions</p>
+                    <div class="preview-meta"><span>🎯 10 MCQ Stages</span><span>🧱 Builds Rocket</span></div>
+                </div>
+                <div class="progression-arrow" aria-hidden="true">➔</div>
+                <div class="preview-card card-l3">
+                    <div class="card-step-badge badge-l3">CHAPTER 3</div>
+                    <div class="preview-icon">🤖</div>
+                    <h3>Collections &amp; Classes</h3>
+                    <p class="preview-topic">lists, tuples, dicts, OOP &amp; Mastery</p>
+                    <div class="preview-meta"><span>🎯 10 MCQ Stages</span><span>🧱 Builds Robot</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="rules-summary" style="display: none;">
+            <span class="rule-chip"><span class="chip-icon">🎯</span> Clean MCQ Challenges</span>
+        </div>
+    </div>
 
-                    <div class="achievements-stats-bar">
-                        <div class="ach-stat-chip">
-                            <span class="ach-chip-label">COLLECTION STATUS</span>
-                            <span id="achievements-count-badge" class="ach-chip-val">0 / 16 UNLOCKED</span>
-                        </div>
+    <!-- ============================================== -->
+    <!-- 1.5. BUILD WORLD PROGRESSION MAP SCREEN        -->
+    <!-- ============================================== -->
+
+    <div id="world-map-screen" class="world-map-screen" style="display: none;">
+        <div class="world-map-header">
+            <div class="brand-pill map-brand-pill">
+                <span class="pill-dot"></span>
+                <span>BUILD WORLD • PROGRESSION MAP</span>
+            </div>
+            <h2 class="map-title">BUILD WORLD</h2>
+            <p class="map-subtitle">Your Python learning journey physically builds a world.</p>
+
+            <!-- Map Stats Ribbon -->
+            <div class="map-stats-ribbon">
+                <div class="map-stat-chip">
+                    <span class="map-chip-label">TOTAL XP</span>
+                    <span id="map-total-xp" class="map-chip-val">⭐ 0 XP</span>
+                </div>
+                <div class="map-stat-chip">
+                    <span class="map-chip-label">CHECKPOINTS</span>
+                    <span id="map-checkpoints-val" class="map-chip-val">💾 0 / 3 BUILT</span>
+                </div>
+                <div class="map-stat-chip">
+                    <span class="map-chip-label">BEST STREAK</span>
+                    <span id="map-streak-val" class="map-chip-val">🔥 0</span>
+                </div>
+                <div class="map-stat-chip chip-daily-streak">
+                    <span class="map-chip-label">DAILY STREAK</span>
+                    <span id="map-daily-streak-val" class="map-chip-val">🔥 START TODAY</span>
+                    <span id="map-daily-best-val" class="map-chip-sub">Best: 0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Multi-World Progression Tabs -->
+        <div id="world-selector-nav" class="world-selector-nav" role="tablist" aria-label="Available Worlds">
+            <button type="button" class="world-selector-tab active" data-world="python" role="tab" aria-selected="true">
+                <span>🐍 PYTHON WORLD</span>
+                <span class="world-tab-badge">WORLD 1 • ACTIVE</span>
+            </button>
+            <button type="button" class="world-selector-tab" data-world="sql" role="tab" aria-selected="false">
+                <span>🔒 🗄️ SQL WORLD</span>
+                <span class="world-tab-badge">COMING LATER</span>
+            </button>
+            <button type="button" class="world-selector-tab" data-world="javascript" role="tab" aria-selected="false">
+                <span>🔒 ⚡ JAVASCRIPT</span>
+                <span class="world-tab-badge">COMING LATER</span>
+            </button>
+            <button type="button" class="world-selector-tab" data-world="ai_ml" role="tab" aria-selected="false">
+                <span>🔒 🧠 AI / ML</span>
+                <span class="world-tab-badge">COMING LATER</span>
+            </button>
+        </div>
+
+        <!-- Dynamic Progression Journey Container (Generated from BUILDS in script.js) -->
+        <div id="world-map-journey" class="world-map-journey" aria-label="Progression Journey Path">
+            <!-- Dynamically rendered via renderWorldMap() in script.js -->
+        </div>
+
+        <!-- Future Worlds Roadmap Container -->
+        <div id="future-worlds-section" class="future-worlds-section">
+            <div class="future-worlds-title-bar">
+                <span class="future-title">🗺️ EXPANDING WORLD ROADMAP</span>
+            </div>
+            <div id="future-worlds-grid" class="future-worlds-grid">
+                <!-- Populated dynamically via script.js -->
+            </div>
+        </div>
+
+        <!-- Concept Mastery Section -->
+        <div id="world-map-mastery-section" class="map-mastery-section">
+            <div class="map-mastery-header">
+                <div class="mastery-header-left">
+                    <span class="mastery-icon">🧠</span>
+                    <div class="mastery-title-group">
+                        <h3 class="mastery-title">CONCEPT MASTERY</h3>
+                        <span class="mastery-subtitle">Track your programming mastery across 12 core domains</span>
                     </div>
                 </div>
+                <div id="mastery-weak-tip-box" class="mastery-weak-tip-box">
+                    <span class="tip-icon">💡</span>
+                    <span id="map-weak-concept-text" class="tip-text">Solve challenges to unlock mastery levels!</span>
+                </div>
+            </div>
+            <div id="concept-mastery-grid" class="concept-mastery-grid">
+                <!-- Populated dynamically via script.js -->
+            </div>
+        </div>
+
+        <!-- World Map Footer Actions -->
+        <div class="map-footer-actions">
+            <button id="map-back-btn" class="map-secondary-btn" type="button">
+                <span>← BACK / HOME</span>
+            </button>
+            <button id="map-daily-build-btn" class="map-primary-btn" type="button">
+                <span>📅 PLAY DAILY BUILD (+30 XP)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- 1.6. ACHIEVEMENTS & TROPHY COLLECTION SCREEN   -->
+    <!-- ============================================== -->
+
+    <div id="achievements-screen" class="achievements-screen modal-overlay" style="display: none;" role="dialog"
+        aria-modal="true" aria-labelledby="achievements-title">
+        <div class="review-modal-card achievements-modal-card">
+            <div class="modal-header">
+                <div>
+                    <span class="modal-badge">🏆 METROPOLITAN RECORDS</span>
+                    <h2 id="achievements-title" class="modal-title">TROPHY ROOM & ACHIEVEMENTS</h2>
+                </div>
+                <button id="achievements-modal-close" class="modal-close-btn" type="button"
+                    aria-label="Close dialog">✕</button>
+            </div>
+            <div class="achievements-screen-header">
+                <p class="achievements-screen-subtitle">Your permanently unlocked badges and achievements remain forever
+                    across games.</p>
+
+                <div class="achievements-stats-bar">
+                    <div class="ach-stat-chip">
+                        <span class="ach-chip-label">COLLECTION STATUS</span>
+                        <span id="achievements-count-badge" class="ach-chip-val">0 / 16 UNLOCKED</span>
+                    </div>
+                </div>
+            </div>
 
             <!-- Full Achievements Grid (All 12 achievements) -->
             <div id="world-achievements-grid" class="achievements-grid">
@@ -804,239 +878,246 @@
                     <span>← BACK / HOME</span>
                 </button>
             </div>
-            </div>
         </div>
+    </div>
 
-        <!-- ============================================== -->
-        <!-- 1.7. HALL OF RECORDS / PERSONAL RECORDS MODAL  -->
-        <!-- ============================================== -->
-        <div id="hall-of-records-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="records-modal-title">
-            <div class="review-modal-card records-modal-card">
-                <div class="modal-header">
-                    <div>
-                        <span class="modal-badge">📜 METROPOLITAN ARCHIVES</span>
-                        <h2 id="records-modal-title" class="modal-title">HALL OF RECORDS</h2>
-                    </div>
-                    <button id="records-modal-close" class="modal-close-btn" type="button" aria-label="Close dialog">✕</button>
+    <!-- ============================================== -->
+    <!-- 1.7. HALL OF RECORDS / PERSONAL RECORDS MODAL  -->
+    <!-- ============================================== -->
+    <div id="hall-of-records-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+        aria-labelledby="records-modal-title">
+        <div class="review-modal-card records-modal-card">
+            <div class="modal-header">
+                <div>
+                    <span class="modal-badge">📜 METROPOLITAN ARCHIVES</span>
+                    <h2 id="records-modal-title" class="modal-title">HALL OF RECORDS</h2>
                 </div>
-                <div class="records-modal-body">
-                    <p class="records-subtitle">City engineering analytics, personal bests, and permanent milestone records.</p>
-                    <div id="records-stats-grid" class="records-stats-grid">
-                        <!-- Populated dynamically via script.js -->
-                    </div>
-                </div>
-                <div class="records-footer-actions">
-                    <button id="records-to-achievements-btn" class="map-primary-btn" type="button">
-                        <span>🏆 VIEW TROPHY COLLECTION</span>
-                    </button>
-                    <button id="records-return-city-btn" class="map-secondary-btn" type="button">
-                        <span>← RETURN TO CITY</span>
-                    </button>
-                </div>
+                <button id="records-modal-close" class="modal-close-btn" type="button"
+                    aria-label="Close dialog">✕</button>
             </div>
-        </div>
-
-        <!-- ============================================== -->
-        <!-- 2. MAIN GAMEPLAY SCREEN                        -->
-        <!-- ============================================== -->
-
-        <!-- Legacy Game Screen (Preserved for compatibility and fallback piece models) -->
-        <div id="game-screen" style="display: none;">
-
-            <!-- Build World Progression Header (Preserved for compatibility) -->
-            <div id="build-world-bar" class="build-world-bar" style="display: none;" aria-label="Python World Progression">
-                <div class="world-header-row">
-                    <span class="world-title-label">🐍 PYTHON WORLD • CHAPTERS</span>
-                    <div class="in-game-nav-btns">
-                        <button id="open-world-map-btn" class="open-map-btn" type="button" title="View Full World Map">🌍 WORLD MAP</button>
-                        <button id="open-achievements-btn" class="open-map-btn open-ach-btn" type="button" title="View Achievements">🏆 ACHIEVEMENTS</button>
-                    </div>
-                    <span class="world-level-count">3 Chapters</span>
-                </div>
-                <div id="world-items-row" class="world-items-row"></div>
-            </div>
-
-            <header class="game-header">
-                <div class="header-top">
-                    <div class="level-badge-wrap">
-                        <span id="level-indicator" class="level-indicator level-1">CHAPTER 1 — 🏠 PYTHON BASICS</span>
-                    </div>
-                    <span id="question-progress" class="question-progress">BUILD PROGRESS: 0 / 10</span>
-                </div>
-
-                <div class="stats-bar">
-                    <div class="stat-item stat-xp">
-                        <span class="stat-label">TOTAL XP</span>
-                        <span id="score" class="stat-value">⭐ 0 XP</span>
-                    </div>
-                    <div class="stat-item stat-streak">
-                        <span class="stat-label">STREAK</span>
-                        <span id="streak" class="stat-value">🔥 0</span>
-                    </div>
-                    <div class="stat-item stat-lives">
-                        <span class="stat-label">LEVEL LIVES</span>
-                        <span id="lives" class="stat-value">❤️ ❤️ ❤️</span>
-                    </div>
-                    <div class="stat-item stat-hint">
-                        <span class="stat-label">ASSISTANCE</span>
-                        <button id="hint-button" class="hint-button" type="button">💡 Hint (1 left)</button>
-                    </div>
-                </div>
-            </header>
-
-            <!-- Streak Milestone Notification Banner -->
-            <div id="builder-stage" class="builder-stage" aria-label="Building progress">
-                <div class="builder-header">
-                    <span id="builder-title" class="builder-title">🏠 BUILD YOUR HOUSE</span>
-                    <span id="build-progress" class="build-progress">🏠 0 / 10 (0%)</span>
-                </div>
-
-                <div class="progress-bar-track" id="progress-bar-track" aria-label="10 piece build progression">
-                    <div id="build-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
-                    <div id="progress-pips-track" class="progress-pips-track" aria-hidden="true">
-                        <span class="pip target" data-pip="0" title="Piece 1"></span>
-                        <span class="pip" data-pip="1" title="Piece 2"></span>
-                        <span class="pip" data-pip="2" title="Piece 3"></span>
-                        <span class="pip" data-pip="3" title="Piece 4"></span>
-                        <span class="pip" data-pip="4" title="Piece 5"></span>
-                        <span class="pip" data-pip="5" title="Piece 6"></span>
-                        <span class="pip" data-pip="6" title="Piece 7"></span>
-                        <span class="pip" data-pip="7" title="Piece 8"></span>
-                        <span class="pip" data-pip="8" title="Piece 9"></span>
-                        <span class="pip" data-pip="9" title="Piece 10"></span>
-                    </div>
-                </div>
-
-                <!-- Scene 1: House (10 pieces) -->
-                <div id="house-scene" class="build-scene active">
-                    <div class="house-canvas">
-                        <div class="house-piece foundation-base" data-piece="0"></div>
-                        <div class="house-piece foundation-slab" data-piece="1"></div>
-                        <div class="house-piece walls-lower" data-piece="2"></div>
-                        <div class="house-piece walls-upper" data-piece="3"></div>
-                        <div class="house-piece door" data-piece="4"></div>
-                        <div class="house-piece window-left" data-piece="5"></div>
-                        <div class="house-piece window-right" data-piece="6"></div>
-                        <div class="house-piece roof-main" data-piece="7"></div>
-                        <div class="house-piece roof-trim" data-piece="8"></div>
-                        <div class="house-piece surroundings" data-piece="9"></div>
-                    </div>
-                </div>
-
-                <!-- Scene 2: Rocket (10 pieces) -->
-                <div id="rocket-scene" class="build-scene" style="display: none;">
-                    <div class="rocket-canvas">
-                        <div class="rocket-piece fuselage-lower" data-piece="0"></div>
-                        <div class="rocket-piece fuselage-upper" data-piece="1"></div>
-                        <div class="rocket-piece fin-left" data-piece="2"></div>
-                        <div class="rocket-piece fin-right" data-piece="3"></div>
-                        <div class="rocket-piece cockpit-window" data-piece="4"></div>
-                        <div class="rocket-piece engine-nozzle" data-piece="5"></div>
-                        <div class="rocket-piece thrusters" data-piece="6"></div>
-                        <div class="rocket-piece nose-cone" data-piece="7"></div>
-                        <div class="rocket-piece rocket-details" data-piece="8"></div>
-                        <div class="rocket-piece launch-effects" data-piece="9"></div>
-                    </div>
-                </div>
-
-                <!-- Scene 3: Robot (10 pieces) -->
-                <div id="robot-scene" class="build-scene" style="display: none;">
-                    <div class="robot-canvas">
-                        <div class="robot-piece robot-torso-base" data-piece="0"></div>
-                        <div class="robot-piece robot-chest-core" data-piece="1"></div>
-                        <div class="robot-piece robot-head-chassis" data-piece="2"></div>
-                        <div class="robot-piece robot-head-antenna" data-piece="3"></div>
-                        <div class="robot-piece robot-visor-eyes" data-piece="4"></div>
-                        <div class="robot-piece robot-arm-left" data-piece="5"></div>
-                        <div class="robot-piece robot-arm-right" data-piece="6"></div>
-                        <div class="robot-piece robot-legs" data-piece="7"></div>
-                        <div class="robot-piece robot-details" data-piece="8"></div>
-                        <div class="robot-piece robot-finishing" data-piece="9"></div>
-                    </div>
-                </div>
-
-                <!-- Scene 4: Car (Preserved for backward compatibility) -->
-                <div id="car-scene" class="build-scene" style="display: none;">
-                    <div class="car-canvas">
-                        <div class="car-piece chassis-frame" data-piece="0"></div>
-                        <div class="car-piece axles-suspension" data-piece="1"></div>
-                        <div class="car-piece body-lower" data-piece="2"></div>
-                        <div class="car-piece body-cabin" data-piece="3"></div>
-                        <div class="car-piece wheels" data-piece="4"></div>
-                        <div class="car-piece windshield" data-piece="5"></div>
-                        <div class="car-piece side-windows" data-piece="6"></div>
-                        <div class="car-piece headlights" data-piece="7"></div>
-                        <div class="car-piece taillights-grille" data-piece="8"></div>
-                        <div class="car-piece car-finishing" data-piece="9"></div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Mission Briefing Card (Level Intro / Briefing) -->
-            <div id="mission-briefing-card" class="state-card mission-briefing-card" style="display: none;">
-                <div class="state-badge-wrap">
-                    <span class="briefing-badge">📋 MISSION BRIEFING</span>
-                </div>
-                <div class="briefing-level-chip" id="briefing-level-chip">LEVEL 1</div>
-                <h3 class="briefing-title" id="briefing-title">PYTHON FOUNDATIONS</h3>
-                <p class="briefing-desc" id="briefing-desc">Master fundamental syntax, variables, and print output to construct your first structure.</p>
-
-                <div class="briefing-grid">
-                    <div class="briefing-card-item">
-                        <span class="b-label">BUILD TARGET</span>
-                        <span class="b-val" id="briefing-build">🏠 HOUSE</span>
-                    </div>
-                    <div class="briefing-card-item">
-                        <span class="b-label">MISSION OBJECTIVE</span>
-                        <span class="b-val highlight">10 Successful Answers</span>
-                    </div>
-                    <div class="briefing-card-item">
-                        <span class="b-label">LIVES</span>
-                        <span class="b-val">❤️❤️❤️ 3 Lives</span>
-                    </div>
-                    <div class="briefing-card-item">
-                        <span class="b-label">HINT</span>
-                        <span class="b-val">💡 1 Clue Available</span>
-                    </div>
-                    <div class="briefing-card-item full-width">
-                        <span class="b-label">CHALLENGE STRUCTURE</span>
-                        <div class="briefing-chips-row" id="briefing-chips-row">
-                            <span class="b-chip chip-mcq">🎯 Clean MCQ</span>
-                            <span class="b-chip chip-code">🧱 10 Build Pieces</span>
-                            <span class="b-chip chip-output">💡 Rich Learning Feedback</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="briefing-action-row">
-                    <button id="briefing-start-btn" class="btn-action primary-btn briefing-start-btn" type="button">
-                        START CHAPTER ➔
-                    </button>
-                </div>
-            </div>
-
-            <!-- Mission Progression Tracker Bar (5 Missions Inside Current Level) -->
-            <div id="mission-tracker" class="mission-tracker" aria-label="Current Level Missions">
-                <div class="mission-tracker-header">
-                    <div class="tracker-left">
-                        <span class="tracker-tag">CURRENT MISSION</span>
-                        <span id="tracker-mission-name" class="tracker-mission-name">1. Variable Workshop</span>
-                    </div>
-                    <span id="tracker-piece-target" class="tracker-piece-target">🎯 Piece 1/10 • Foundation Base</span>
-                </div>
-                <div id="mission-steps-row" class="mission-steps-row" role="tablist">
+            <div class="records-modal-body">
+                <p class="records-subtitle">City engineering analytics, personal bests, and permanent milestone records.
+                </p>
+                <div id="records-stats-grid" class="records-stats-grid">
                     <!-- Populated dynamically via script.js -->
                 </div>
             </div>
+            <div class="records-footer-actions">
+                <button id="records-to-achievements-btn" class="map-primary-btn" type="button">
+                    <span>🏆 VIEW TROPHY COLLECTION</span>
+                </button>
+                <button id="records-return-city-btn" class="map-secondary-btn" type="button">
+                    <span>← RETURN TO CITY</span>
+                </button>
+            </div>
+        </div>
+    </div>
 
-            <!-- Question Card (Main Visual Focus) -->
+    <!-- ============================================== -->
+    <!-- 2. MAIN GAMEPLAY SCREEN                        -->
+    <!-- ============================================== -->
+
+    <!-- Legacy Game Screen (Preserved for compatibility and fallback piece models) -->
+    <div id="game-screen" style="display: none;">
+
+        <!-- Build World Progression Header (Preserved for compatibility) -->
+        <div id="build-world-bar" class="build-world-bar" style="display: none;" aria-label="Python World Progression">
+            <div class="world-header-row">
+                <span class="world-title-label">🐍 PYTHON WORLD • CHAPTERS</span>
+                <div class="in-game-nav-btns">
+                    <button id="open-world-map-btn" class="open-map-btn" type="button" title="View Full World Map">🌍
+                        WORLD MAP</button>
+                    <button id="open-achievements-btn" class="open-map-btn open-ach-btn" type="button"
+                        title="View Achievements">🏆 ACHIEVEMENTS</button>
+                </div>
+                <span class="world-level-count">3 Chapters</span>
+            </div>
+            <div id="world-items-row" class="world-items-row"></div>
         </div>
 
-        <!-- ============================================== -->
-        <!-- 4. DIALOG MODALS                               -->
-        <!-- ============================================== -->
-        <div id="mistake-review-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="mistake-review-title">
+        <header class="game-header">
+            <div class="header-top">
+                <div class="level-badge-wrap">
+                    <span id="level-indicator" class="level-indicator level-1">CHAPTER 1 — 🏠 PYTHON BASICS</span>
+                </div>
+                <span id="question-progress" class="question-progress">BUILD PROGRESS: 0 / 10</span>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-item stat-xp">
+                    <span class="stat-label">TOTAL XP</span>
+                    <span id="legacy-score" class="stat-value">⭐ 0 XP</span>
+                </div>
+                <div class="stat-item stat-streak">
+                    <span class="stat-label">STREAK</span>
+                    <span id="legacy-streak" class="stat-value">🔥 0</span>
+                </div>
+                <div class="stat-item stat-lives">
+                    <span class="stat-label">LEVEL LIVES</span>
+                    <span id="lives" class="stat-value">❤️ ❤️ ❤️</span>
+                </div>
+                <div class="stat-item stat-hint">
+                    <span class="stat-label">ASSISTANCE</span>
+                    <button id="hint-button" class="hint-button" type="button">💡 Hint (1 left)</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Streak Milestone Notification Banner -->
+        <div id="builder-stage" class="builder-stage" aria-label="Building progress">
+            <div class="builder-header">
+                <span id="builder-title" class="builder-title">🏠 BUILD YOUR HOUSE</span>
+                <span id="build-progress" class="build-progress">🏠 0 / 10 (0%)</span>
+            </div>
+
+            <div class="progress-bar-track" id="progress-bar-track" aria-label="10 piece build progression">
+                <div id="build-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+                <div id="progress-pips-track" class="progress-pips-track" aria-hidden="true">
+                    <span class="pip target" data-pip="0" title="Piece 1"></span>
+                    <span class="pip" data-pip="1" title="Piece 2"></span>
+                    <span class="pip" data-pip="2" title="Piece 3"></span>
+                    <span class="pip" data-pip="3" title="Piece 4"></span>
+                    <span class="pip" data-pip="4" title="Piece 5"></span>
+                    <span class="pip" data-pip="5" title="Piece 6"></span>
+                    <span class="pip" data-pip="6" title="Piece 7"></span>
+                    <span class="pip" data-pip="7" title="Piece 8"></span>
+                    <span class="pip" data-pip="8" title="Piece 9"></span>
+                    <span class="pip" data-pip="9" title="Piece 10"></span>
+                </div>
+            </div>
+
+            <!-- Scene 1: House (10 pieces) -->
+            <div id="house-scene" class="build-scene active">
+                <div class="house-canvas">
+                    <div class="house-piece foundation-base" data-piece="0"></div>
+                    <div class="house-piece foundation-slab" data-piece="1"></div>
+                    <div class="house-piece walls-lower" data-piece="2"></div>
+                    <div class="house-piece walls-upper" data-piece="3"></div>
+                    <div class="house-piece door" data-piece="4"></div>
+                    <div class="house-piece window-left" data-piece="5"></div>
+                    <div class="house-piece window-right" data-piece="6"></div>
+                    <div class="house-piece roof-main" data-piece="7"></div>
+                    <div class="house-piece roof-trim" data-piece="8"></div>
+                    <div class="house-piece surroundings" data-piece="9"></div>
+                </div>
+            </div>
+
+            <!-- Scene 2: Rocket (10 pieces) -->
+            <div id="rocket-scene" class="build-scene" style="display: none;">
+                <div class="rocket-canvas">
+                    <div class="rocket-piece fuselage-lower" data-piece="0"></div>
+                    <div class="rocket-piece fuselage-upper" data-piece="1"></div>
+                    <div class="rocket-piece fin-left" data-piece="2"></div>
+                    <div class="rocket-piece fin-right" data-piece="3"></div>
+                    <div class="rocket-piece cockpit-window" data-piece="4"></div>
+                    <div class="rocket-piece engine-nozzle" data-piece="5"></div>
+                    <div class="rocket-piece thrusters" data-piece="6"></div>
+                    <div class="rocket-piece nose-cone" data-piece="7"></div>
+                    <div class="rocket-piece rocket-details" data-piece="8"></div>
+                    <div class="rocket-piece launch-effects" data-piece="9"></div>
+                </div>
+            </div>
+
+            <!-- Scene 3: Robot (10 pieces) -->
+            <div id="robot-scene" class="build-scene" style="display: none;">
+                <div class="robot-canvas">
+                    <div class="robot-piece robot-torso-base" data-piece="0"></div>
+                    <div class="robot-piece robot-chest-core" data-piece="1"></div>
+                    <div class="robot-piece robot-head-chassis" data-piece="2"></div>
+                    <div class="robot-piece robot-head-antenna" data-piece="3"></div>
+                    <div class="robot-piece robot-visor-eyes" data-piece="4"></div>
+                    <div class="robot-piece robot-arm-left" data-piece="5"></div>
+                    <div class="robot-piece robot-arm-right" data-piece="6"></div>
+                    <div class="robot-piece robot-legs" data-piece="7"></div>
+                    <div class="robot-piece robot-details" data-piece="8"></div>
+                    <div class="robot-piece robot-finishing" data-piece="9"></div>
+                </div>
+            </div>
+
+            <!-- Scene 4: Car (Preserved for backward compatibility) -->
+            <div id="car-scene" class="build-scene" style="display: none;">
+                <div class="car-canvas">
+                    <div class="car-piece chassis-frame" data-piece="0"></div>
+                    <div class="car-piece axles-suspension" data-piece="1"></div>
+                    <div class="car-piece body-lower" data-piece="2"></div>
+                    <div class="car-piece body-cabin" data-piece="3"></div>
+                    <div class="car-piece wheels" data-piece="4"></div>
+                    <div class="car-piece windshield" data-piece="5"></div>
+                    <div class="car-piece side-windows" data-piece="6"></div>
+                    <div class="car-piece headlights" data-piece="7"></div>
+                    <div class="car-piece taillights-grille" data-piece="8"></div>
+                    <div class="car-piece car-finishing" data-piece="9"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Mission Briefing Card (Level Intro / Briefing) -->
+        <div id="mission-briefing-card" class="state-card mission-briefing-card" style="display: none;">
+            <div class="state-badge-wrap">
+                <span class="briefing-badge">📋 MISSION BRIEFING</span>
+            </div>
+            <div class="briefing-level-chip" id="briefing-level-chip">LEVEL 1</div>
+            <h3 class="briefing-title" id="briefing-title">PYTHON FOUNDATIONS</h3>
+            <p class="briefing-desc" id="briefing-desc">Master fundamental syntax, variables, and print output to
+                construct your first structure.</p>
+
+            <div class="briefing-grid">
+                <div class="briefing-card-item">
+                    <span class="b-label">BUILD TARGET</span>
+                    <span class="b-val" id="briefing-build">🏠 HOUSE</span>
+                </div>
+                <div class="briefing-card-item">
+                    <span class="b-label">MISSION OBJECTIVE</span>
+                    <span class="b-val highlight">10 Successful Answers</span>
+                </div>
+                <div class="briefing-card-item">
+                    <span class="b-label">LIVES</span>
+                    <span class="b-val">❤️❤️❤️ 3 Lives</span>
+                </div>
+                <div class="briefing-card-item">
+                    <span class="b-label">HINT</span>
+                    <span class="b-val">💡 1 Clue Available</span>
+                </div>
+                <div class="briefing-card-item full-width">
+                    <span class="b-label">CHALLENGE STRUCTURE</span>
+                    <div class="briefing-chips-row" id="briefing-chips-row">
+                        <span class="b-chip chip-mcq">🎯 Clean MCQ</span>
+                        <span class="b-chip chip-code">🧱 10 Build Pieces</span>
+                        <span class="b-chip chip-output">💡 Rich Learning Feedback</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="briefing-action-row">
+                <button id="briefing-start-btn" class="btn-action primary-btn briefing-start-btn" type="button">
+                    START CHAPTER ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- Mission Progression Tracker Bar (5 Missions Inside Current Level) -->
+        <div id="mission-tracker" class="mission-tracker" aria-label="Current Level Missions">
+            <div class="mission-tracker-header">
+                <div class="tracker-left">
+                    <span class="tracker-tag">CURRENT MISSION</span>
+                    <span id="tracker-mission-name" class="tracker-mission-name">1. Variable Workshop</span>
+                </div>
+                <span id="tracker-piece-target" class="tracker-piece-target">🎯 Piece 1/10 • Foundation Base</span>
+            </div>
+            <div id="mission-steps-row" class="mission-steps-row" role="tablist">
+                <!-- Populated dynamically via script.js -->
+            </div>
+        </div>
+
+        <!-- Question Card (Main Visual Focus) -->
+    </div>
+
+    <!-- ============================================== -->
+    <!-- 4. DIALOG MODALS                               -->
+    <!-- ============================================== -->
+    <div id="mistake-review-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+        aria-labelledby="mistake-review-title">
         <div class="modal-card review-modal-card">
             <div class="modal-header">
                 <div class="modal-title-group">
@@ -1063,39 +1144,47 @@
     <!-- ============================================== -->
     <!-- CITY ARCHITECT GUIDE & HANDBOOK MODAL          -->
     <!-- ============================================== -->
-    <div id="city-guide-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div id="city-guide-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+        aria-labelledby="guide-modal-title">
         <div class="review-modal-card guide-modal-card">
             <div class="modal-header">
                 <div>
                     <span class="modal-badge">🏙️ METROPOLIS HANDBOOK</span>
                     <h3 id="guide-modal-title" class="modal-title">CITY ARCHITECT GUIDE</h3>
                 </div>
-                <button id="guide-modal-close" class="modal-close-btn" type="button" aria-label="Close dialog">✕</button>
+                <button id="guide-modal-close" class="modal-close-btn" type="button"
+                    aria-label="Close dialog">✕</button>
             </div>
             <div class="guide-modal-body">
                 <p class="guide-lead-text">
-                    Welcome, City Architect! In <strong>BUILD IT!</strong>, Python is not just code—it is the living engine that powers, constructs, and develops your tech metropolis.
+                    Welcome, City Architect! In <strong>BUILD IT!</strong>, Python is not just code—it is the living
+                    engine that powers, constructs, and develops your tech metropolis.
                 </p>
                 <div class="guide-pillars-grid">
                     <div class="guide-pillar-card">
                         <span class="pillar-icon">🏗️</span>
                         <h4 class="pillar-title">1. Real Construction</h4>
-                        <p class="pillar-desc">Buildings progress stage-by-stage: foundations, structural logic, and system commissioning. Every answer physically erects architecture.</p>
+                        <p class="pillar-desc">Buildings progress stage-by-stage: foundations, structural logic, and
+                            system commissioning. Every answer physically erects architecture.</p>
                     </div>
                     <div class="guide-pillar-card">
                         <span class="pillar-icon">🏭</span>
                         <h4 class="pillar-title">2. Factory Supply Chain</h4>
-                        <p class="pillar-desc">Variable Foundries forge <strong>Silicon Wafers</strong>, Function Forges craft <strong>Logic Circuits</strong>, and Plazas assemble <strong>Construction Kits</strong>.</p>
+                        <p class="pillar-desc">Variable Foundries forge <strong>Silicon Wafers</strong>, Function Forges
+                            craft <strong>Logic Circuits</strong>, and Plazas assemble <strong>Construction
+                                Kits</strong>.</p>
                     </div>
                     <div class="guide-pillar-card">
                         <span class="pillar-icon">⚡</span>
                         <h4 class="pillar-title">3. City Utilities</h4>
-                        <p class="pillar-desc">Residential lofts house incoming engineers but draw Power and Water. Expand Arithmetic Power Plants to prevent grid overloads!</p>
+                        <p class="pillar-desc">Residential lofts house incoming engineers but draw Power and Water.
+                            Expand Arithmetic Power Plants to prevent grid overloads!</p>
                     </div>
                     <div class="guide-pillar-card">
                         <span class="pillar-icon">🧠</span>
                         <h4 class="pillar-title">4. Retrieval &amp; Repairs</h4>
-                        <p class="pillar-desc">Mistakes create maintenance alerts on the grid. Solve targeted revenge challenges to restore operations and reinforce mastery.</p>
+                        <p class="pillar-desc">Mistakes create maintenance alerts on the grid. Solve targeted revenge
+                            challenges to restore operations and reinforce mastery.</p>
                     </div>
                 </div>
             </div>
@@ -1108,29 +1197,57 @@
     </div>
 
     <!-- ============================================== -->
-    <!-- NEW GAME CONFIRMATION MODAL                    -->
+    <!-- NEW GAME & CITY SAVE BACKUP MODAL              -->
     <!-- ============================================== -->
-    <div id="new-game-confirm-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="new-game-modal-title">
+    <div id="new-game-confirm-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+        aria-labelledby="new-game-modal-title">
         <div class="review-modal-card confirm-modal-card">
             <div class="modal-header">
                 <div>
-                    <span class="modal-badge">BUILD IT! • PROGRESSION</span>
-                    <h3 id="new-game-modal-title" class="modal-title">START A NEW GAME?</h3>
+                    <span class="modal-badge">BUILD IT! • SETTINGS &amp; BACKUP</span>
+                    <h3 id="new-game-modal-title" class="modal-title">CITY SETTINGS &amp; SAVE BACKUP</h3>
                 </div>
-                <button id="new-game-modal-close" class="modal-close-btn" type="button" aria-label="Close dialog">✕</button>
+                <button id="new-game-modal-close" class="modal-close-btn" type="button"
+                    aria-label="Close dialog">✕</button>
             </div>
             <div class="confirm-modal-body">
+                <div class="sandbox-toggle-row">
+                    <div class="sandbox-toggle-info">
+                        <span class="sandbox-toggle-title">🧪 Sandbox Preview Mode (Unlock All Buildings)</span>
+                        <span class="sandbox-toggle-desc">Temporarily bypass Level, Citizen, Quota, Coin &amp; Quiz checks to place Level 2 &amp; 3 houses freely.</span>
+                    </div>
+                    <label class="sandbox-switch" aria-label="Toggle Sandbox Preview Mode">
+                        <input id="sandbox-preview-toggle" type="checkbox" />
+                        <span class="sandbox-switch-slider"></span>
+                    </label>
+                </div>
+
+                <hr class="confirm-divider" />
+
+                <div class="save-backup-section">
+                    <span class="save-backup-label">💾 JSON CITY BACKUP</span>
+                    <p class="save-backup-desc">Download your city progress as a portable <code>.json</code> file or restore an existing backup anytime.</p>
+                    <div class="save-backup-actions">
+                        <button id="export-save-json-btn" class="btn-action secondary-btn save-backup-btn" type="button">⬇️ Download Save (.json)</button>
+                        <button id="import-save-json-btn" class="btn-action secondary-btn save-backup-btn" type="button">⬆️ Load Save (.json)</button>
+                        <input id="import-save-file-input" type="file" accept=".json,application/json" style="display: none;" />
+                    </div>
+                </div>
+
+                <hr class="confirm-divider" />
+
                 <p class="confirm-modal-desc">
-                    Starting a new game will reset your world building progress back to <strong>Level 1 (House)</strong>.
+                    Starting a new game will reset your city progress back to <strong>Level 1 (Settlement)</strong>.
                 </p>
                 <div class="confirm-modal-note">
                     <span class="confirm-note-icon">🛡️</span>
-                    <span class="confirm-note-text">Your unlocked <strong>Achievements</strong>, <strong>Personal Records</strong>, and <strong>Daily Streak</strong> will remain safe and preserved!</span>
+                    <span class="confirm-note-text">Your unlocked <strong>Achievements</strong>, <strong>Personal
+                            Records</strong>, and <strong>Daily Streak</strong> will remain safe and preserved!</span>
                 </div>
             </div>
             <div class="confirm-modal-footer">
                 <button id="new-game-cancel-btn" class="btn-action secondary-btn confirm-cancel-btn" type="button">
-                    KEEP PROGRESS
+                    CLOSE
                 </button>
                 <button id="new-game-confirm-btn" class="btn-action danger-btn confirm-reset-btn" type="button">
                     RESET &amp; START LEVEL 1 ➔
@@ -1140,17 +1257,52 @@
     </div>
 
     <!-- ============================================== -->
+    <!-- CITY LEVEL-UP CELEBRATION MODAL                -->
+    <!-- ============================================== -->
+    <div id="level-up-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+        aria-labelledby="level-up-title">
+        <div class="review-modal-card level-up-modal-card">
+            <div class="modal-header level-up-modal-header">
+                <div>
+                    <span class="modal-badge">🏙️ METROPOLIS MILESTONE REACHED</span>
+                    <h3 id="level-up-title" class="modal-title">🎉 LEVEL 2 — TOWN!</h3>
+                </div>
+                <button id="level-up-modal-close" class="modal-close-btn" type="button" aria-label="Close Level Up Modal">✕</button>
+            </div>
+            <div class="level-up-modal-body">
+                <div class="level-up-hero-icon">🎉</div>
+                <h4 id="level-up-heading" class="level-up-heading">Welcome to Town Status!</h4>
+                <div class="level-up-unlock-grid">
+                    <div class="level-up-unlock-box">
+                        <span class="level-up-box-kicker">🏗️ NEW DISTRICT / SHOP UNLOCK</span>
+                        <strong id="level-up-district-text" class="level-up-box-val">Commerce (Python Café)</strong>
+                    </div>
+                    <div class="level-up-unlock-box">
+                        <span class="level-up-box-kicker">🐍 NEW PYTHON TOPIC</span>
+                        <strong id="level-up-topic-text" class="level-up-box-val">Conditionals (if/elif/else)</strong>
+                    </div>
+                </div>
+                <button id="level-up-claim-btn" class="btn-action primary-btn level-up-claim-btn" type="button">
+                    Claim Level-Up Bonus (+150 Coins, +5 Goods)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
     <!-- DAILY BUILD MODAL                             -->
     <!-- ============================================== -->
 
-        <div id="daily-build-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="daily-build-title">
+    <div id="daily-build-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+        aria-labelledby="daily-build-title">
         <div class="review-modal-card daily-modal-card">
             <div class="modal-header">
                 <div>
                     <span class="modal-badge">📅 DAILY ENGINEERING CHALLENGE</span>
                     <h3 id="daily-build-title" class="modal-title">DAILY BUILD</h3>
                 </div>
-                <button id="daily-build-modal-close" class="modal-close-btn" type="button" aria-label="Close dialog">✕</button>
+                <button id="daily-build-modal-close" class="modal-close-btn" type="button"
+                    aria-label="Close dialog">✕</button>
             </div>
             <div class="daily-modal-body" id="daily-modal-body">
                 <!-- Dynamically populated via script.js -->
@@ -1160,8 +1312,8 @@
 
     <!-- Celebration Confetti Canvas -->
 
-        <!-- Celebration Confetti Canvas -->
-        <canvas id="confetti-canvas" class="confetti-canvas" style="display: none;"></canvas>
+    <!-- Celebration Confetti Canvas -->
+    <canvas id="confetti-canvas" class="confetti-canvas" style="display: none;"></canvas>
 
     <!-- SCRIPTS -->
     <script src="cityCanvas.js"></script>
@@ -1169,4 +1321,5 @@
     <script src="script.js"></script>
 
 </body>
+
 </html>

@@ -965,15 +965,15 @@
             // Center on District 1 initially
             this.centerOnDistrict("d1");
 
-            // Income & Health pill click breakdown
+            // Health pill click breakdown (Active Economy: Puzzles, Shifts, Orders & Tax Vault)
             const showCityEconomySummary = () => {
                 const stats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function")
                     ? window.CityCanvas.getCityStats()
-                    : { coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
-                const msg = `Every 10s: +${stats.coinsPerTick} 🪙, +${stats.goodsPerTick} 📦 • Power ${this.services.powerDemand}/${this.services.powerCapacity} MW • Water ${this.services.waterDemand}/${this.services.waterCapacity} kL • Happiness ${Math.round(stats.happinessPct)}%` +
+                    : { xpBonusPct: 0, happinessPct: 85, population: 0 };
+                const msg = `Citizens ${stats.population || 0} • Power ${this.services.powerDemand}/${this.services.powerCapacity} MW • Water ${this.services.waterDemand}/${this.services.waterCapacity} kL • Happiness ${Math.round(stats.happinessPct)}%` +
                     (stats.xpBonusPct > 0 ? ` • Academy XP +${stats.xpBonusPct}%` : "");
                 if (window.showToast) {
-                    window.showToast("", "CITY HEALTH & ECONOMY", msg, "", "📊");
+                    window.showToast("", "CITY HEALTH & CITIZENS", msg, "", "📊");
                 } else {
                     this.spawnFloatingToast(`📊 ${msg}`);
                 }
@@ -1661,11 +1661,11 @@
             const rawTotalXp = typeof window.getTotalXp === "function" ? window.getTotalXp() : (window.totalXp || 0);
             const totalXp = Math.max(rawTotalXp || 0, window.checkpointXp || 0);
             let xpLevel = 1;
-            if (totalXp >= 750) xpLevel = 6;
-            else if (totalXp >= 500) xpLevel = 5;
-            else if (totalXp >= 300) xpLevel = 4;
-            else if (totalXp >= 150) xpLevel = 3;
-            else if (totalXp >= 50) xpLevel = 2;
+            if (totalXp >= 1600) xpLevel = 6;
+            else if (totalXp >= 1050) xpLevel = 5;
+            else if (totalXp >= 650) xpLevel = 4;
+            else if (totalXp >= 350) xpLevel = 3;
+            else if (totalXp >= 150) xpLevel = 2;
 
             let legacyLevel = 1;
             if (legacyCompleted >= 18) legacyLevel = 6;
@@ -1677,21 +1677,41 @@
             const level = Math.max(xpLevel, legacyLevel);
             const titles = {
                 1: "SETTLEMENT",
-                2: "TECH VILLAGE",
-                3: "INNOVATION TOWN",
-                4: "DIGITAL CITY",
+                2: "TOWN",
+                3: "DISTRICT",
+                4: "CITY",
                 5: "METROPOLIS",
-                6: "MEGA-CITADEL"
+                6: "TECH HUB"
             };
-            const thresholds = [0, 50, 150, 300, 500, 750];
+            const unlockDescs = {
+                1: "Residential (Small) & Roads",
+                2: "Commerce (Python Café)",
+                3: "Services (Solar Grid, Water Station)",
+                4: "Industry (Data Foundry)",
+                5: "Education (AI Academy, +20% XP)",
+                6: "Parks & Landmarks (+Happiness & +15% Adj. Bonus)"
+            };
+            const pythonTopics = {
+                1: "Variables & Math",
+                2: "Conditionals (if/elif/else)",
+                3: "Loops (for, while)",
+                4: "Lists & Dictionaries",
+                5: "Functions & Strings",
+                6: "Error Handling & OOP"
+            };
+            const thresholds = [0, 150, 350, 650, 1050, 1600];
+            const floorXp = thresholds[Math.max(0, Math.min(thresholds.length - 1, level - 1))] || 0;
             const nextLevelXp = level < 6 ? thresholds[level] : null;
 
             return {
                 level,
-                title: titles[level] || "MEGA-CITADEL",
-                label: `LEVEL ${level} • ${titles[level] || "MEGA-CITADEL"}`,
+                title: titles[level] || "TECH HUB",
+                label: `LEVEL ${level} • ${titles[level] || "TECH HUB"}`,
                 totalXp,
-                nextLevelXp
+                floorXp,
+                nextLevelXp,
+                unlockDesc: unlockDescs[level] || "",
+                pythonTopic: pythonTopics[level] || "Python Mastery"
             };
         },
 
@@ -1731,58 +1751,10 @@
                 return null;
             }
 
+            // Passive 10-second coin drip & popups removed in Phase 4:
+            // CodeCoins are earned actively via Python puzzles, Shifts, Orders, Quests, Crises & Tax Vault.
             this.updateServices();
-            const utilityPenalty = (this.services.powerShortage || this.services.waterShortage) ? 0.5 : 1.0;
-
-            let coinsEarned = 0;
-            let goodsProduced = 0;
-            let availableGoods = this.getGoods();
-            let goodsConsumed = 0;
-
-            const grid = window.CityCanvas.grid;
-            const hasPopupFn = typeof window.CityCanvas.spawnFloatingPopup === "function";
-
-            for (let y = 0; y < grid.length; y++) {
-                for (let x = 0; x < grid[y].length; x++) {
-                    const b = grid[y][x] && grid[y][x].building;
-                    if (!b) continue;
-
-                    const stats = window.CityCanvas.getBuildingStats(b, x, y, availableGoods);
-                    if (stats.spec.id === "industry_foundry") {
-                        const qty = Math.max(1, Math.floor(stats.goodsDeltaPerTick * utilityPenalty));
-                        goodsProduced += qty;
-                        if (hasPopupFn && qty > 0) {
-                            window.CityCanvas.spawnFloatingPopup(x, y, `+${qty} 📦`, "#0284c7");
-                        }
-                    } else if (stats.spec.id === "commerce_cafe") {
-                        if (stats.goodsDeltaPerTick < 0) {
-                            const used = Math.min(availableGoods, Math.abs(stats.goodsDeltaPerTick));
-                            availableGoods -= used;
-                            goodsConsumed += used;
-                        }
-                        if (stats.coinsPerTick > 0) {
-                            coinsEarned += stats.coinsPerTick;
-                            if (hasPopupFn) {
-                                const bonusSuffix = stats.adjacencyBonusPct > 0 ? " ★" : "";
-                                window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonusSuffix}`, "#b45309");
-                            }
-                        }
-                    } else if (stats.coinsPerTick > 0) {
-                        coinsEarned += stats.coinsPerTick;
-                        if (hasPopupFn) {
-                            const bonusSuffix = stats.adjacencyBonusPct > 0 ? " ★" : "";
-                            window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonusSuffix}`, "#047857");
-                        }
-                    }
-                }
-            }
-
-            if (coinsEarned > 0) {
-                this.economy.codeCoins = this.getCodeCoins() + coinsEarned;
-            }
-            this.economy.goods = Math.max(0, this.getGoods() - goodsConsumed + goodsProduced);
             this.economy.lastTickAt = Date.now();
-
             this.updateHUD();
 
             if (window.CityCanvas.selectedTile && window.CityCanvas.selectedBuilding &&
@@ -1791,21 +1763,12 @@
                 window.CityCanvas.showInspector(window.CityCanvas.selectedBuilding, x, y);
             }
 
-            if (coinsEarned > 0 || goodsProduced > 0) {
-                const incomePill = document.getElementById("hud-income-pill");
-                if (incomePill) {
-                    incomePill.classList.remove("income-tick-pulse");
-                    void incomePill.offsetWidth;
-                    incomePill.classList.add("income-tick-pulse");
-                }
-            }
-
             if (window.CityCrisisManager && typeof window.CityCrisisManager.onEconomyTick === "function") {
                 window.CityCrisisManager.onEconomyTick();
             }
 
             if (window.saveGameProgress) window.saveGameProgress();
-            return { coinsEarned, goodsProduced, goodsConsumed };
+            return { coinsEarned: 0, goodsProduced: 0, goodsConsumed: 0 };
         },
 
         updateCityServices() {
@@ -2416,30 +2379,15 @@
         // 10. HUD & CITY POPULATION / PROGRESS ENGINE
         // --------------------------------------------------------------------
         updateHUD() {
-            let residentCapacity = 0;
-
-            Object.values(this.buildings).forEach(b => {
-                if (!b.isCivic) {
-                    if (b.status === "completed" || (b.currentStage >= b.totalStages)) {
-                        if (b.urbanRole && b.urbanRole.popCapacity) {
-                            residentCapacity += b.urbanRole.popCapacity;
-                        }
-                        if (b.urbanRole && b.urbanRole.popBonus) {
-                            residentCapacity += b.urbanRole.popBonus;
-                        }
-                    }
-                }
-            });
-
             this.updateServices();
 
             const cStats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function" &&
                 Array.isArray(window.CityCanvas.grid) && window.CityCanvas.grid.length > 0)
                 ? window.CityCanvas.getCityStats()
-                : { population: 0, coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
+                : { population: 0, xpBonusPct: 0, happinessPct: 85 };
 
             const levelInfo = this.getCityLevelInfo();
-            const population = cStats.population + residentCapacity + (levelInfo.totalXp * 2);
+            const population = Math.max(0, Math.round(cStats.population || 0));
 
             const levelTextEl = document.getElementById("city-level-text");
             const levelNumEl = document.getElementById("city-level-num");
@@ -2450,8 +2398,7 @@
             if (levelTextEl) levelTextEl.textContent = levelInfo.label;
             if (levelNumEl) levelNumEl.textContent = String(levelInfo.level);
             if (xpBarFillEl || xpBarLabelEl) {
-                const thresholds = [0, 50, 150, 300, 500, 750];
-                const curFloor = thresholds[Math.min(thresholds.length - 1, levelInfo.level - 1)] || 0;
+                const curFloor = levelInfo.floorXp || 0;
                 const nextXp = levelInfo.nextLevelXp;
                 const pct = nextXp
                     ? Math.max(0, Math.min(100, Math.round(((levelInfo.totalXp - curFloor) / Math.max(1, nextXp - curFloor)) * 100)))
@@ -2465,43 +2412,28 @@
             }
             if (popTextEl) popTextEl.textContent = `👥 POP: ${population.toLocaleString()}`;
 
-            // Notify player & unlock Shop categories on Level Up
+            // Notify player, trigger Celebration Modal & unlock Shop categories on Level Up
             if (this._levelInitialized && levelInfo.level > this.lastKnownCityLevel) {
-                const unlockNames = {
-                    2: "Commerce (Python Café) & Gardens",
-                    3: "Services (Solar Grid & Water Station)",
-                    4: "Industry (Data Foundry)",
-                    5: "Education (AI Academy)",
-                    6: "Parks/Landmarks (Central Tech Park)"
-                };
-                for (let lv = this.lastKnownCityLevel + 1; lv <= levelInfo.level; lv++) {
-                    if (unlockNames[lv]) {
-                        if (window.AudioManager) window.AudioManager.playSound("achievement");
-                        if (window.showToast) {
-                            window.showToast("achievement", `🎉 CITY LEVEL ${lv} UNLOCKED!`, unlockNames[lv], "New category unlocked in your City Shop!", "🏙️");
-                        } else {
-                            this.spawnFloatingToast(`🎉 LEVEL ${lv}: Unlocked ${unlockNames[lv]}!`);
-                        }
+                const prevLv = this.lastKnownCityLevel;
+                this.lastKnownCityLevel = levelInfo.level;
+                if (window.AudioManager) window.AudioManager.playSound("achievement");
+                if (typeof window.openLevelUpCelebrationModal === "function") {
+                    window.openLevelUpCelebrationModal(levelInfo);
+                } else {
+                    for (let lv = prevLv + 1; lv <= levelInfo.level; lv++) {
+                        this.spawnFloatingToast(`🎉 LEVEL ${lv}: Unlocked ${levelInfo.unlockDesc || "New Category"}!`);
                     }
                 }
             }
             this.lastKnownCityLevel = Math.max(this.lastKnownCityLevel, levelInfo.level);
 
-            // Core Economy HUD: CodeCoins, Goods & Passive Income Rate
+            // Core Economy HUD: CodeCoins & Goods
             const elCoins = document.getElementById("res-coins");
             const elShopCoins = document.getElementById("city-shop-coins");
             const elGoods = document.getElementById("res-goods");
-            const elIncomeRate = document.getElementById("hud-income-rate");
             if (elCoins) elCoins.textContent = this.getCodeCoins().toLocaleString();
             if (elShopCoins) elShopCoins.textContent = `🪙 ${this.getCodeCoins().toLocaleString()}`;
             if (elGoods) elGoods.textContent = this.getGoods().toLocaleString();
-            if (elIncomeRate) {
-                const parts = [];
-                if (cStats.coinsPerTick > 0) parts.push(`+${cStats.coinsPerTick}🪙`);
-                if (cStats.goodsPerTick > 0) parts.push(`+${cStats.goodsPerTick}📦`);
-                if (cStats.xpBonusPct > 0) parts.push(`⭐+${cStats.xpBonusPct}%XP`);
-                elIncomeRate.textContent = parts.length > 0 ? `${parts.join(" ")} /10s` : `+0🪙 /10s`;
-            }
 
             // Update Industrial Resources & Utilities in Top HUD
             const elSil = document.getElementById("res-silicon");
@@ -2523,7 +2455,9 @@
 
             const elHappy = document.getElementById("stats-happiness");
             const elXpBonus = document.getElementById("stats-xp-bonus");
-            if (elHappy) elHappy.textContent = `${Math.round(cStats.happinessPct ?? 75)}%`;
+            const computedHappiness = Math.max(0, Math.min(100, Math.round(cStats.happinessPct ?? 85)));
+            if (elHappy) elHappy.textContent = `${computedHappiness}%`;
+            if (window.Phase3State) window.Phase3State.happiness = computedHappiness;
             if (elXpBonus) elXpBonus.textContent = `+${Math.round(cStats.xpBonusPct ?? 0)}%`;
 
             if (elPowBox) {
