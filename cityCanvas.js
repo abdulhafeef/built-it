@@ -21,35 +21,27 @@
     const MAX_ZOOM = 2.8;
     const DEFAULT_ZOOM = 1.25;
 
-    // IsoCity exact road colors (trafficSystem.ts)
+    // Smooth Township-style road & bright lush meadow palette
     const ROAD_COLORS = {
-        ASPHALT: "#4a4a4a",
-        ASPHALT_DARK: "#3a3a3a",
-        ASPHALT_LIGHT: "#5a5a5a",
-        LANE_MARKING: "#ffffff",
-        CENTER_LINE: "#fbbf24",
-        SIDEWALK: "#9ca3af",
-        SIDEWALK_HIGHLIGHT: "#cbd5e1",
-        CURB_LIGHT: "#6b7280",
-        CURB_DARK: "#4b5563"
+        ASPHALT: "#5c636a",
+        CURB_OUTER: "#9ca3af",
+        CURB_INNER: "#8a929a",
+        SIDEWALK: "#d4d8dc",
+        LANE_MARKING: "rgba(255, 255, 255, 0.90)",
+        CENTER_LINE: "rgba(241, 245, 249, 0.80)",
+        ROUNDABOUT_GRASS: "#60b44e",
+        ROUNDABOUT_RIM: "#4f9a40"
     };
 
-    // IsoCity exact terrain & base tile colors (drawing.ts)
-    const GRASS_SHADES = [
-        "#4a7c3f",
-        "#47773c",
-        "#4c7f41",
-        "#46753b",
-        "#4d8142"
-    ];
-
-    const GRASS_STROKE = "#2d4a26";
+    // Bright lush uniform meadow green (zero harsh checkerboard contrast)
+    const GRASS_FILL = "#60b44e";
+    const GRASS_GRID_STROKE = "rgba(255, 255, 255, 0.30)";
 
     const GREY_TILE_COLORS = {
-        top: "#6b7280",
-        left: "#4b5563",
-        right: "#9ca3af",
-        stroke: "#374151"
+        top: "#d4d8dc",
+        left: "#9ca3af",
+        right: "#e2e8f0",
+        stroke: "#94a3b8"
     };
 
     const BEACH_COLORS = {
@@ -169,25 +161,25 @@
         });
     }
 
-    // Exact IsoCity SPRITE_PACK_SPRITES4 coordinates, scaling, and offsets (renderConfig.ts)
+    // Exact IsoCity sprites with measured pixel bottomAnchor so every building sits 100% flush on tile
     const ISOCITY_MAIN_SPRITES = {
-        house_small:       { sheet: "sprites_main", cols: 5, rows: 6, col: 3, row: 3, scale: 1.08, vOffset: -0.20, hOffset: 0, rowShift: 0.10 },
-        house_medium:      { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 3, scale: 1.00, vOffset: -0.05, hOffset: 0, rowShift: 0.10 },
-        house_large:       { sheet: "sprites_main", cols: 5, rows: 6, col: 2, row: 3, scale: 1.00, vOffset: -0.35, hOffset: 0, rowShift: 0.10 },
-        commerce_cafe:     { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 4, scale: 1.00, vOffset: -0.30, hOffset: 0, rowShift: 0.05 },
-        commerce_t2:       { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 3, scale: 1.00, vOffset: -0.15, hOffset: 0, rowShift: 0.10 },
-        commerce_t3:       { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 0, scale: 1.00, vOffset: -0.40, hOffset: 0, rowShift: 0 },
-        service_solar:     { sheet: "sprites_main", cols: 5, rows: 6, col: 2, row: 2, scale: 1.00, vOffset: -0.30, hOffset: 0, rowShift: 0.20 },
-        service_water:     { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 2, scale: 0.90, vOffset: -0.50, hOffset: 0, rowShift: 0.20 },
-        industry_foundry:  { sheet: "sprites_main", cols: 5, rows: 6, col: 3, row: 4, scale: 1.00, vOffset: -0.30, hOffset: 0, rowShift: 0.05 },
-        industry_t2:       { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 4, scale: 1.00, vOffset: -0.50, hOffset: 0, rowShift: 0.05, cropBottom: 0.08 },
-        education_academy: { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 1, scale: 1.05, vOffset: -0.35, hOffset: 0, rowShift: 0.10 },
-        education_t3:      { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 2, scale: 0.95, vOffset: -0.55, hOffset: 0, rowShift: 0.20 },
-        park_tech:         { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 1, scale: 1.00, vOffset: -0.125, hOffset: 0, rowShift: 0.10 },
-        tree:              { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 3, scale: 1.00, vOffset: -0.30, hOffset: 0, rowShift: 0.10 }
+        house_small:       { sheet: "sprites_main", cols: 5, rows: 6, col: 3, row: 3, scale: 1.08, vOffset: 0, hOffset: 0, rowShift: 0.10, bottomAnchor: 0.947 },
+        house_medium:      { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 3, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0.10, bottomAnchor: 0.950 },
+        house_large:       { sheet: "sprites_main", cols: 5, rows: 6, col: 2, row: 3, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0.10, bottomAnchor: 0.947 },
+        commerce_cafe:     { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 4, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0.05, bottomAnchor: 0.927 },
+        commerce_t2:       { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 3, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0.10, bottomAnchor: 0.944 },
+        commerce_t3:       { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 0, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0,    bottomAnchor: 0.997 },
+        service_solar:     { sheet: "sprites_main", cols: 5, rows: 6, col: 2, row: 2, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0.20, bottomAnchor: 0.906 },
+        service_water:     { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 2, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0.20, bottomAnchor: 0.777, anchorTileY: 0.56 },
+        industry_foundry:  { sheet: "sprites_main", cols: 5, rows: 6, col: 3, row: 4, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0.05, bottomAnchor: 0.933 },
+        industry_t2:       { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 4, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0.05, cropBottom: 0.08, bottomAnchor: 0.997 },
+        education_academy: { sheet: "sprites_main", cols: 5, rows: 6, col: 4, row: 1, scale: 1.05, vOffset: 0, hOffset: 0, rowShift: 0.10, bottomAnchor: 0.941 },
+        education_t3:      { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 2, scale: 0.95, vOffset: 0, hOffset: 0, rowShift: 0.20, bottomAnchor: 0.871 },
+        park_tech:         { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 1, scale: 1.00, vOffset: 0, hOffset: 0, rowShift: 0.10, bottomAnchor: 0.935 },
+        tree:              { sheet: "sprites_main", cols: 5, rows: 6, col: 0, row: 3, scale: 1.00, vOffset: -0.22, hOffset: 0, rowShift: 0.10, bottomAnchor: 0.886 }
     };
 
-    function drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, gridX, gridY, allowFlip = true) {
+    function drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, gridX, gridY, allowFlip = true, rotation = 0) {
         if (!spriteSpec) return false;
         const img = images[spriteSpec.sheet];
         if (!img || !img.complete || !(img.naturalWidth > 0 || img.width > 0)) {
@@ -211,11 +203,12 @@
         const destHeight = destWidth * aspectRatio;
 
         const drawX = screenX + TILE_WIDTH / 2 - destWidth / 2 + (spriteSpec.hOffset || 0) * TILE_WIDTH;
-        const verticalPush = destHeight * 0.15 + (spriteSpec.vOffset || 0) * TILE_HEIGHT;
-        const drawY = screenY + TILE_HEIGHT - destHeight + verticalPush;
+        const anchorFrac = spriteSpec.bottomAnchor || 0.93;
+        const tileAnchorY = spriteSpec.anchorTileY !== undefined ? spriteSpec.anchorTileY : 1.0;
+        const drawY = screenY + TILE_HEIGHT * tileAnchorY - destHeight * anchorFrac + (spriteSpec.vOffset || 0) * TILE_HEIGHT;
 
-        const mirrorSeed = ((gridX || 0) * 47 + (gridY || 0) * 83) % 100;
-        const isFlipped = allowFlip && mirrorSeed < 50;
+        const rot = ((Number(rotation) || 0) % 4 + 4) % 4;
+        const isFlipped = allowFlip && (rot === 1 || rot === 3);
 
         ctx.save();
         ctx.imageSmoothingEnabled = false;
@@ -288,7 +281,7 @@
             toolId: "residential",
             category: "Residential",
             name: "Large House",
-            subtitle: "Villa",
+            subtitle: "Estate",
             icon: "🏘️",
             unlockLevel: 2,
             cost: 220,
@@ -535,7 +528,8 @@
         initialZoom: DEFAULT_ZOOM,
         lastTouchCenter: null,
 
-        // Lightweight floating income popups (1.2s drift + fade)
+        // Preview & Overlay State
+        previewRotation: 0,
         floatingPopups: [],
         popupAnimFrameId: null,
 
@@ -761,6 +755,50 @@
                 }
             }
             return count;
+        },
+
+        getPlacedVariantCount(variantId) {
+            let count = 0;
+            if (!Array.isArray(this.grid)) return 0;
+            for (let y = 0; y < this.gridSize; y++) {
+                for (let x = 0; x < this.gridSize; x++) {
+                    const b = this.grid[y][x] && this.grid[y][x].building;
+                    if (b && (b.variantId || b.type) === variantId) count++;
+                }
+            }
+            return count;
+        },
+
+        getHouseQuotaInfo(variantId, cityLevel = 1) {
+            const lvl = Math.max(1, Number(cityLevel) || 1);
+            let maxCount = 0;
+            if (variantId === "house_small") maxCount = lvl >= 2 ? 5 : 3;
+            else if (variantId === "house_medium") maxCount = lvl >= 3 ? 5 : 3;
+            else if (variantId === "house_large") maxCount = lvl >= 4 ? 5 : 3;
+            else return null;
+            const builtCount = this.getPlacedVariantCount(variantId);
+            return { variantId, builtCount, maxCount, remaining: Math.max(0, maxCount - builtCount) };
+        },
+
+        rotatePreview() {
+            this.previewRotation = ((this.previewRotation || 0) + 1) % 4;
+            this.updateDockSubbar();
+            this.render();
+            return this.previewRotation;
+        },
+
+        rotateBuildingAt(x, y) {
+            if (!this.isValidTile(x, y)) return false;
+            const b = this.grid[y][x] && this.grid[y][x].building;
+            if (!b) return false;
+            b.rotation = ((typeof b.rotation === "number" ? b.rotation : 0) + 1) % 4;
+            if (window.AudioManager) window.AudioManager.playSound("click");
+            this.selectedTile = { x, y };
+            this.selectedBuilding = b;
+            this.render();
+            this.showInspector(b, x, y);
+            if (typeof window.saveGameProgress === "function") window.saveGameProgress();
+            return true;
         },
 
         getParkBonusForTile(tx, ty) {
@@ -1037,6 +1075,35 @@
                 });
             }
 
+            const roadHudBtn = document.getElementById("hud-road-btn");
+            if (roadHudBtn && !roadHudBtn.dataset.boundRoadHud) {
+                roadHudBtn.dataset.boundRoadHud = "1";
+                roadHudBtn.addEventListener("click", () => {
+                    this.closeShop();
+                    if (this.selectedTool === "road") {
+                        this.setTool("select");
+                    } else {
+                        this.roadSubMode = "build";
+                        this.setTool("road");
+                    }
+                });
+            }
+
+            const rotateHudBtn = document.getElementById("hud-rotate-btn");
+            if (rotateHudBtn && !rotateHudBtn.dataset.boundRotateHud) {
+                rotateHudBtn.dataset.boundRotateHud = "1";
+                rotateHudBtn.addEventListener("click", () => {
+                    if (CITY_CATEGORIES[this.selectedTool]) {
+                        this.rotatePreview();
+                    } else if (this.selectedTool === "select" && this.selectedTile && this.selectedBuilding) {
+                        this.rotateBuildingAt(this.selectedTile.x, this.selectedTile.y);
+                    } else {
+                        this.rotatePreview();
+                        this.notifyUser("Preview Rotated", `Building facing set to ${this.previewRotation + 1}/4.`, "🔄");
+                    }
+                });
+            }
+
             const minimapToggle = document.getElementById("hud-minimap-toggle");
             if (minimapToggle && !minimapToggle.dataset.boundMmToggle) {
                 minimapToggle.dataset.boundMmToggle = "1";
@@ -1067,6 +1134,16 @@
                     }
                     this.dismissInspector();
                     this.setTool("select");
+                } else if ((e.key === "r" || e.key === "R") && !(document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA"))) {
+                    const challengeEl = document.getElementById("city-challenge-modal");
+                    if (challengeEl && challengeEl.style && challengeEl.style.display === "flex") return;
+                    if (CITY_CATEGORIES[this.selectedTool]) {
+                        e.preventDefault();
+                        this.rotatePreview();
+                    } else if (this.selectedTool === "select" && this.selectedTile && this.selectedBuilding) {
+                        e.preventDefault();
+                        this.rotateBuildingAt(this.selectedTile.x, this.selectedTile.y);
+                    }
                 } else if (e.key === " " && document.activeElement === document.body) {
                     e.preventDefault();
                     this.recenter();
@@ -1505,6 +1582,7 @@
             }
 
             this.spendCoins(spec.cost);
+            const rot = ((Number(this.previewRotation) || 0) % 4 + 4) % 4;
             const buildingId = `${spec.id}_${x}_${y}_${Date.now()}`;
             tile.type = spec.toolId;
             tile.building = {
@@ -1516,6 +1594,7 @@
                 category: spec.category,
                 tier: 1,
                 level: 1,
+                rotation: rot,
                 status: "Active",
                 x,
                 y
@@ -1673,6 +1752,71 @@
             else this.openShop();
         },
 
+        renderShopSpriteThumb(canvas, itemId) {
+            if (!canvas || typeof canvas.getContext !== "function") return;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return;
+            const dpr = window.devicePixelRatio || 1;
+            const w = parseInt(canvas.getAttribute("width") || "56", 10);
+            const h = parseInt(canvas.getAttribute("height") || "56", 10);
+            if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+                canvas.width = w * dpr;
+                canvas.height = h * dpr;
+                canvas.style.width = w + "px";
+                canvas.style.height = h + "px";
+            }
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.scale(dpr, dpr);
+
+            if (itemId === "road_build" || itemId === "road_remove") {
+                ctx.save();
+                ctx.translate(w / 2, h / 2 - 12);
+                ctx.transform(18, 10.8, -18, 10.8, 0, 0);
+                ctx.lineCap = "round";
+                ctx.strokeStyle = itemId === "road_remove" ? "#fca5a5" : "#9ca3af";
+                ctx.lineWidth = 0.86;
+                ctx.beginPath(); ctx.moveTo(-0.6, 0); ctx.lineTo(0.6, 0); ctx.stroke();
+                ctx.strokeStyle = "#d4d8dc";
+                ctx.lineWidth = 0.78;
+                ctx.stroke();
+                ctx.strokeStyle = itemId === "road_remove" ? "#ef4444" : "#5c636a";
+                ctx.lineWidth = 0.50;
+                ctx.stroke();
+                ctx.strokeStyle = "rgba(255,255,255,0.85)";
+                ctx.lineWidth = 0.06;
+                ctx.setLineDash([0.16, 0.14]);
+                ctx.beginPath(); ctx.moveTo(-0.5, 0); ctx.lineTo(0.5, 0); ctx.stroke();
+                ctx.restore();
+                return;
+            }
+
+            const sheet = images.sprites_main;
+            const mapKey = itemId === "nature_tree" ? "tree" : itemId;
+            const sp = ISOCITY_MAIN_SPRITES[mapKey];
+            if (sp && sheet && sheet.complete && (sheet.naturalWidth > 0 || sheet.width > 0)) {
+                const sw = Math.floor((sheet.naturalWidth || sheet.width) / sp.cols);
+                const sh = Math.floor((sheet.naturalHeight || sheet.height) / sp.rows);
+                const sx = sp.col * sw;
+                const sy = sp.row * sh + (sp.rowShift || 0) * sh;
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(sheet, sx, sy, sw, sh * (1 - (sp.cropBottom || 0)), 4, 4, w - 8, h - 8);
+                return;
+            }
+
+            if (itemId === "house_small" && images.house_small && images.house_small.complete) {
+                ctx.drawImage(images.house_small, 4, 4, w - 8, h - 8);
+                return;
+            }
+
+            // Crisp fallback vector miniature if sheets still loading
+            ctx.font = "28px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const spec = BUILDING_CATALOG[itemId];
+            ctx.fillText(spec ? spec.icon : "🏗️", w / 2, h / 2);
+        },
+
         renderShopModal() {
             const tabsEl = document.getElementById("city-shop-tabs");
             const gridEl = document.getElementById("city-shop-grid");
@@ -1689,11 +1833,11 @@
             if (coinsEl) coinsEl.textContent = `🪙 ${coins.toLocaleString()}`;
 
             const shopTabs = [
-                { id: "houses", label: "🏠 Houses" },
-                { id: "roads", label: "🛣️ Roads" },
-                { id: "economy", label: "🏭 Factories & Commerce" },
-                { id: "civic", label: "⚡ Services & Education" },
-                { id: "nature", label: "🌳 Parks & Nature" }
+                { id: "houses", label: "🏠 Housing" },
+                { id: "commerce", label: "☕ Commerce" },
+                { id: "industry", label: "🏭 Industry" },
+                { id: "civic", label: "🏛️ Civic" },
+                { id: "parks_roads", label: "🌳 Parks & Roads" }
             ];
 
             if (!shopTabs.some(t => t.id === this.activeShopTab)) {
@@ -1715,13 +1859,16 @@
 
             const itemsByTab = {
                 houses: ["house_small", "house_medium", "house_large"],
-                roads: [
-                    { isRoadAction: true, mode: "build", id: "road_build", icon: "🛣️", name: "Build Road", subtitle: "Connect houses & zones", cost: ROAD_BUILD_COST, unlockLevel: 1, shortEffect: "100% Building Output • Drag to paint" },
-                    { isRoadAction: true, mode: "remove", id: "road_remove", icon: "🧹", name: "Remove Road", subtitle: "Demolish road tile", cost: 0, unlockLevel: 1, shortEffect: "Free • Reclaim grass tiles" }
-                ],
-                economy: ["commerce_cafe", "industry_foundry"],
+                commerce: ["commerce_cafe"],
+                industry: ["industry_foundry"],
                 civic: ["service_solar", "service_water", "education_academy"],
-                nature: ["nature_tree", "garden_plaza", "park_tech"]
+                parks_roads: [
+                    { isRoadAction: true, mode: "build", id: "road_build", icon: "🛣️", name: "Build Road", subtitle: "Rounded Street & Sidewalk", cost: ROAD_BUILD_COST, unlockLevel: 1, shortEffect: "100% Output • Drag to connect" },
+                    { isRoadAction: true, mode: "remove", id: "road_remove", icon: "🧹", name: "Remove Road", subtitle: "Clear Asphalt Tile", cost: 0, unlockLevel: 1, shortEffect: "Free • Reclaim green grass" },
+                    "nature_tree",
+                    "garden_plaza",
+                    "park_tech"
+                ]
             };
 
             const rawItems = itemsByTab[this.activeShopTab] || [];
@@ -1730,19 +1877,20 @@
                     const canAfford = entry.cost === 0 || coins >= entry.cost;
                     const isActive = this.selectedTool === "road" && this.roadSubMode === entry.mode;
                     return `
-                        <button type="button" class="coc-shop-card ${isActive ? "selected" : ""}" data-shop-road="${entry.mode}">
-                            <div class="coc-shop-card-top">
-                                <span class="coc-shop-card-icon">${entry.icon}</span>
-                                <span class="coc-shop-level-pill unlocked">LVL 1</span>
+                        <button type="button" class="coc-shop-card ts-shop-card ${isActive ? "selected" : ""}" data-shop-road="${entry.mode}">
+                            <div class="ts-shop-thumb-box">
+                                <canvas class="ts-shop-thumb" width="56" height="56" data-shop-thumb="${entry.id}"></canvas>
                             </div>
                             <div class="coc-shop-card-body">
-                                <h3 class="coc-shop-card-title">${entry.name}</h3>
+                                <div class="ts-shop-title-row">
+                                    <h3 class="coc-shop-card-title">${entry.name}</h3>
+                                    <span class="coc-shop-level-pill unlocked">LVL 1</span>
+                                </div>
                                 <p class="coc-shop-card-sub">${entry.subtitle}</p>
                                 <p class="coc-shop-card-effect">${entry.shortEffect}</p>
                             </div>
-                            <div class="coc-shop-card-footer">
-                                <span class="coc-shop-price ${canAfford ? "" : "insufficient"}">${entry.cost > 0 ? `${entry.cost} 🪙` : "FREE"}</span>
-                                <span class="coc-shop-pick-cta">${isActive ? "Placing ✓" : "Select"}</span>
+                            <div class="ts-shop-cta-col">
+                                <span class="ts-shop-buy-btn ${canAfford ? "" : "insufficient"}">${isActive ? "Placing ✓" : (entry.cost > 0 ? `Buy ${entry.cost} 🪙` : "FREE")}</span>
                             </div>
                         </button>
                     `;
@@ -1754,26 +1902,40 @@
                 const canAfford = coins >= spec.cost;
                 const isActive = this.selectedTool === spec.toolId && this.getActiveVariantForTool(spec.toolId) === spec.id;
                 const isParkAdjacency = spec.toolId === "parks";
+                const quotaInfo = spec.toolId === "residential" ? this.getHouseQuotaInfo(spec.id, cityLevel) : null;
+                const builtCount = this.getPlacedVariantCount(spec.id);
+                const quotaChip = quotaInfo
+                    ? `<span class="coc-shop-quota-chip">Built: ${quotaInfo.builtCount}/${quotaInfo.maxCount}</span>`
+                    : `<span class="coc-shop-quota-chip">Placed: ${builtCount}</span>`;
 
                 return `
-                    <button type="button" class="coc-shop-card ${isActive ? "selected" : ""} ${unlocked ? "" : "locked"}" data-shop-variant="${spec.id}" data-unlock-level="${spec.unlockLevel}">
-                        <div class="coc-shop-card-top">
-                            <span class="coc-shop-card-icon">${spec.icon}</span>
-                            <span class="coc-shop-level-pill ${unlocked ? "unlocked" : "locked"}">${unlocked ? `LVL ${spec.unlockLevel}` : `🔒 LVL ${spec.unlockLevel}`}</span>
+                    <button type="button" class="coc-shop-card ts-shop-card ${isActive ? "selected" : ""} ${unlocked ? "" : "locked"}" data-shop-variant="${spec.id}" data-unlock-level="${spec.unlockLevel}">
+                        <div class="ts-shop-thumb-box">
+                            <canvas class="ts-shop-thumb" width="56" height="56" data-shop-thumb="${spec.id}"></canvas>
                         </div>
                         <div class="coc-shop-card-body">
-                            <h3 class="coc-shop-card-title">${spec.name}</h3>
-                            <p class="coc-shop-card-sub">${spec.subtitle || spec.zoning || spec.category}</p>
+                            <div class="ts-shop-title-row">
+                                <h3 class="coc-shop-card-title">${spec.name}</h3>
+                                <span class="coc-shop-level-pill ${unlocked ? "unlocked" : "locked"}">${unlocked ? `LVL ${spec.unlockLevel}` : `🔒 LVL ${spec.unlockLevel}`}</span>
+                            </div>
+                            <div class="ts-shop-meta-badges">
+                                ${quotaChip}
+                                ${isParkAdjacency ? `<span class="coc-shop-bonus-chip">+15% Home Bonus</span>` : ""}
+                            </div>
                             <p class="coc-shop-card-effect">${spec.shortEffect}</p>
-                            ${isParkAdjacency ? `<span class="coc-shop-bonus-chip">+15% 🪙 Adj. Home Bonus</span>` : ""}
                         </div>
-                        <div class="coc-shop-card-footer">
-                            <span class="coc-shop-price ${canAfford ? "" : "insufficient"}">${spec.cost} 🪙</span>
-                            <span class="coc-shop-pick-cta">${unlocked ? (isActive ? "Placing ✓" : "Select") : `Unlock LVL ${spec.unlockLevel}`}</span>
+                        <div class="ts-shop-cta-col">
+                            <span class="ts-shop-buy-btn ${unlocked ? (canAfford ? "" : "insufficient") : "locked"}">
+                                ${unlocked ? (isActive ? "Placing ✓" : `Buy ${spec.cost} 🪙`) : `LVL ${spec.unlockLevel}`}
+                            </span>
                         </div>
                     </button>
                 `;
             }).join("");
+
+            gridEl.querySelectorAll("canvas[data-shop-thumb]").forEach(cv => {
+                this.renderShopSpriteThumb(cv, cv.getAttribute("data-shop-thumb"));
+            });
 
             gridEl.querySelectorAll("[data-shop-road]").forEach(card => {
                 card.addEventListener("click", () => {
@@ -1969,9 +2131,16 @@
                 inspectBtn.setAttribute("aria-pressed", String(isInspect));
             }
 
+            const roadHudBtn = document.getElementById("hud-road-btn");
+            if (roadHudBtn) {
+                const isRoad = this.selectedTool === "road";
+                roadHudBtn.classList.toggle("active", isRoad);
+                roadHudBtn.setAttribute("aria-pressed", String(isRoad));
+            }
+
             const shopBtn = document.getElementById("hud-shop-btn");
             if (shopBtn) {
-                const isBuildingMode = this.selectedTool !== "select" && this.selectedTool !== "move";
+                const isBuildingMode = this.selectedTool !== "select" && this.selectedTool !== "move" && this.selectedTool !== "road";
                 shopBtn.classList.toggle("placing-active", isBuildingMode);
             }
         },
@@ -2050,17 +2219,20 @@
                         <span class="coc-placing-text">${spec.icon} Placing: <strong>${spec.name}</strong></span>
                         <span class="subbar-cost-chip ${canAfford ? "" : "insufficient"}">${spec.cost} 🪙</span>
                         <span class="subbar-effect-tag">${spec.shortEffect}</span>
+                        <button type="button" id="subbar-rotate-place" class="dock-subbar-btn" title="Rotate Building (R)">🔄 Rotate (R)</button>
                         <button type="button" id="subbar-open-shop-quick" class="dock-subbar-btn" title="Switch item in Shop">Shop</button>
                         <button type="button" id="subbar-cancel-place" class="dock-subbar-btn cancel-move">✕ Cancel</button>
                     </div>
                 `;
                 subbar.style.display = "flex";
 
+                const rotateBtn = document.getElementById("subbar-rotate-place");
                 const quickShop = document.getElementById("subbar-open-shop-quick");
                 const cancelBtn = document.getElementById("subbar-cancel-place");
+                if (rotateBtn) rotateBtn.addEventListener("click", () => this.rotatePreview());
                 if (quickShop) {
                     quickShop.addEventListener("click", () => {
-                        const tabMap = { residential: "houses", roads: "roads", commerce: "economy", industry: "economy", services: "civic", education: "civic", parks: "nature" };
+                        const tabMap = { residential: "houses", roads: "parks_roads", commerce: "commerce", industry: "industry", services: "civic", education: "civic", parks: "parks_roads" };
                         this.openShop(tabMap[this.selectedTool] || "houses");
                     });
                 }
@@ -2169,6 +2341,9 @@
                         </div>` : "")}
                     </div>
                     <div class="inspector-actions">
+                        <button type="button" id="inspector-rotate-btn" class="inspector-action-btn rotate" title="Rotate Building (R)">
+                            <span>🔄 Rotate</span>
+                        </button>
                         <button type="button" id="inspector-move-btn" class="inspector-action-btn move">
                             <span>📍 Move Building</span>
                         </button>
@@ -2181,6 +2356,13 @@
             const closeBtn = document.getElementById("inspector-close-btn");
             if (closeBtn) {
                 closeBtn.addEventListener("click", () => this.dismissInspector());
+            }
+
+            const rotateBtn = document.getElementById("inspector-rotate-btn");
+            if (rotateBtn) {
+                rotateBtn.addEventListener("click", () => {
+                    this.rotateBuildingAt(x, y);
+                });
             }
 
             const moveBtn = document.getElementById("inspector-move-btn");
@@ -2475,7 +2657,7 @@
                 const pRight = { x: screenX + TILE_WIDTH, y: screenY + TILE_HEIGHT / 2 };
                 const pBottom = { x: screenX + TILE_WIDTH / 2, y: screenY + TILE_HEIGHT };
 
-                ctx.fillStyle = "#3c6932";
+                ctx.fillStyle = "#4b993f";
                 ctx.beginPath();
                 ctx.moveTo(pBottom.x, pBottom.y); ctx.lineTo(pRight.x, pRight.y);
                 ctx.lineTo(pRight.x, pRight.y + grassLip); ctx.lineTo(pBottom.x, pBottom.y + grassLip);
@@ -2494,7 +2676,7 @@
                 const pLeft = { x: screenX, y: screenY + TILE_HEIGHT / 2 };
                 const pBottom = { x: screenX + TILE_WIDTH / 2, y: screenY + TILE_HEIGHT };
 
-                ctx.fillStyle = "#4d8142";
+                ctx.fillStyle = "#5cb24b";
                 ctx.beginPath();
                 ctx.moveTo(pLeft.x, pLeft.y); ctx.lineTo(pBottom.x, pBottom.y);
                 ctx.lineTo(pBottom.x, pBottom.y + grassLip); ctx.lineTo(pLeft.x, pLeft.y + grassLip);
@@ -2509,7 +2691,7 @@
         },
 
         // --------------------------------------------------------------------
-        // Base Diamond Terrain, Grey Building Bases & Textured IsoCity Water
+        // Bright Lush Smooth Meadow Grass, Residential Sidewalks & Pond
         // --------------------------------------------------------------------
         drawTerrainTiles(ctx) {
             const isPlacementMode = this.selectedTool === "road" || this.selectedTool === "move" || Boolean(CITY_CATEGORIES[this.selectedTool]);
@@ -2525,35 +2707,21 @@
                         continue;
                     }
 
-                    const hash = tileHash(x, y);
-                    const hasBuilding = Boolean(tile.building || CITY_CATEGORIES[tile.type]);
-                    const isParkOrTree = tile.type === "tree" || tile.type === "parks" ||
-                        (tile.building && (tile.building.toolId === "parks" || tile.building.variantId === "park_tech"));
-
                     traceTileDiamond(ctx, screenX, screenY);
-                    if (hasBuilding && !isParkOrTree) {
-                        // IsoCity drawGreyBaseTile (#6b7280 concrete base under non-park buildings)
-                        ctx.fillStyle = GREY_TILE_COLORS.top;
-                        ctx.fill();
-                        if (this.camera.zoom >= 0.6 || isPlacementMode) {
-                            ctx.strokeStyle = GREY_TILE_COLORS.stroke;
-                            ctx.lineWidth = 0.5;
-                            ctx.stroke();
-                        }
-                    } else {
-                        const grassFill = GRASS_SHADES[Math.floor(hash * GRASS_SHADES.length)];
-                        ctx.fillStyle = grassFill;
-                        ctx.fill();
+                    // Bright, lush, smooth uniform grass directly beneath all buildings and open land (zero grey/white base slabs)
+                    ctx.fillStyle = GRASS_FILL;
+                    ctx.fill();
 
-                        if (isPlacementMode) {
-                            ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-                            ctx.lineWidth = 0.7;
-                            ctx.stroke();
-                        } else if (this.camera.zoom >= 0.6) {
-                            ctx.strokeStyle = GRASS_STROKE;
-                            ctx.lineWidth = 0.5;
-                            ctx.stroke();
-                        }
+                    // Hide grid overlay during normal view; reveal soft placement grid ONLY in build/move/road mode
+                    if (isPlacementMode && tile.type === "grass" && !tile.building) {
+                        ctx.strokeStyle = GRASS_GRID_STROKE;
+                        ctx.lineWidth = 0.85;
+                        ctx.stroke();
+                    } else {
+                        // Seal subpixel tile seam cleanly with matching grass tone
+                        ctx.strokeStyle = GRASS_FILL;
+                        ctx.lineWidth = 0.65;
+                        ctx.stroke();
                     }
                 }
             }
@@ -2690,156 +2858,238 @@
         },
 
         // --------------------------------------------------------------------
-        // Seamless Road Rendering, Uniform Outer Curbs & Markings
+        // Township-Style Two-Pass Smooth Rounded Road Renderer
         // --------------------------------------------------------------------
         drawRoads(ctx) {
+            const roadTiles = [];
             for (let y = 0; y < this.gridSize; y++) {
                 for (let x = 0; x < this.gridSize; x++) {
                     if (this.grid[y][x].type === "road") {
-                        const { screenX, screenY } = gridToScreen(x, y);
-                        this.drawRoadTile(ctx, screenX, screenY, x, y);
+                        roadTiles.push({ x, y });
                     }
                 }
             }
-        },
+            if (roadTiles.length === 0) return;
 
-        drawRoadTile(ctx, x, y, gridX, gridY) {
-            const north = this.hasRoad(gridX - 1, gridY); // u = 0 edge
-            const east = this.hasRoad(gridX, gridY - 1);  // v = 0 edge
-            const south = this.hasRoad(gridX + 1, gridY); // u = 1 edge
-            const west = this.hasRoad(gridX, gridY + 1);  // v = 1 edge
-
-            const nw = this.hasRoad(gridX - 1, gridY - 1);
-            const ne = this.hasRoad(gridX + 1, gridY - 1);
-            const se = this.hasRoad(gridX + 1, gridY + 1);
-            const sw = this.hasRoad(gridX - 1, gridY + 1);
-
-            const m = 0.16; // Uniform sidewalk margin in local tile UV space
-            const eps = 0.012; // Tiny internal overlap to prevent anti-aliasing seams
-
-            // 1. Uniform Sidewalk Base across the full tile
-            fillTileRect(ctx, x, y, 0, 0, 1, 1, ROAD_COLORS.SIDEWALK);
-
-            // Seal shared sidewalk boundaries cleanly
-            ctx.strokeStyle = ROAD_COLORS.SIDEWALK;
-            ctx.lineWidth = 0.7;
-            if (north) {
-                const a = tileUV(x, y, 0, 0);
-                const b = tileUV(x, y, 0, 1);
-                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-            }
-            if (east) {
-                const a = tileUV(x, y, 0, 0);
-                const b = tileUV(x, y, 1, 0);
-                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            // Detect non-overlapping 2x2 road clusters for grassy roundabout islands
+            const roundabouts = [];
+            const roundaboutEdges = new Set();
+            for (let y = 0; y < this.gridSize - 1; y++) {
+                for (let x = 0; x < this.gridSize - 1; x++) {
+                    if (this.hasRoad(x, y) && this.hasRoad(x + 1, y) && this.hasRoad(x, y + 1) && this.hasRoad(x + 1, y + 1)) {
+                        const overlaps = roundabouts.some(rb => Math.abs(rb.x - x) <= 1 && Math.abs(rb.y - y) <= 1);
+                        if (!overlaps) {
+                            roundabouts.push({ x, y, cx: x + 1, cy: y + 1 });
+                            roundaboutEdges.add(`${x},${y}`);
+                            roundaboutEdges.add(`${x + 1},${y}`);
+                            roundaboutEdges.add(`${x},${y + 1}`);
+                            roundaboutEdges.add(`${x + 1},${y + 1}`);
+                        }
+                    }
+                }
             }
 
-            // Outer sidewalk curb edges ONLY where bordering non-road tiles
-            const drawEdge = (u0, v0, u1, v1, color, width) => {
-                const a = tileUV(x, y, u0, v0);
-                const b = tileUV(x, y, u1, v1);
-                ctx.strokeStyle = color;
-                ctx.lineWidth = width;
+            ctx.save();
+            // Project unit tile space (u, v) cleanly into 2:1 / 0.60 isometric screen space
+            ctx.transform(TILE_WIDTH / 2, TILE_HEIGHT / 2, -TILE_WIDTH / 2, TILE_HEIGHT / 2, TILE_WIDTH / 2, 0);
+
+            const traceNetworkPaths = () => {
                 ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                ctx.lineTo(b.x, b.y);
-                ctx.stroke();
+                for (let i = 0; i < roadTiles.length; i++) {
+                    const { x, y } = roadTiles[i];
+                    const cx = x + 0.5;
+                    const cy = y + 0.5;
+                    const n = this.hasRoad(x - 1, y);
+                    const e = this.hasRoad(x, y - 1);
+                    const s = this.hasRoad(x + 1, y);
+                    const w = this.hasRoad(x, y + 1);
+                    const conn = (n ? 1 : 0) + (e ? 1 : 0) + (s ? 1 : 0) + (w ? 1 : 0);
+
+                    if (conn === 0) {
+                        ctx.moveTo(cx - 0.005, cy);
+                        ctx.lineTo(cx + 0.005, cy);
+                        continue;
+                    }
+
+                    if (conn === 2 && !(n && s) && !(e && w)) {
+                        const m1 = n ? { u: x, v: cy } : { u: x + 1, v: cy };
+                        const m2 = e ? { u: cx, v: y } : { u: cx, v: y + 1 };
+                        ctx.moveTo(m1.u, m1.v);
+                        ctx.quadraticCurveTo(cx, cy, m2.u, m2.v);
+                        continue;
+                    }
+
+                    if (n) { ctx.moveTo(cx, cy); ctx.lineTo(x, cy); }
+                    if (s) { ctx.moveTo(cx, cy); ctx.lineTo(x + 1, cy); }
+                    if (e) { ctx.moveTo(cx, cy); ctx.lineTo(cx, y); }
+                    if (w) { ctx.moveTo(cx, cy); ctx.lineTo(cx, y + 1); }
+
+                    // Smooth inner-corner arcs wherever two perpendicular arms meet at a junction
+                    if (n && e) { ctx.moveTo(x, cy); ctx.quadraticCurveTo(cx, cy, cx, y); }
+                    if (e && s) { ctx.moveTo(cx, y); ctx.quadraticCurveTo(cx, cy, x + 1, cy); }
+                    if (s && w) { ctx.moveTo(x + 1, cy); ctx.quadraticCurveTo(cx, cy, cx, y + 1); }
+                    if (w && n) { ctx.moveTo(cx, y + 1); ctx.quadraticCurveTo(cx, cy, x, cy); }
+                }
             };
 
-            if (!north) drawEdge(0, 0, 0, 1, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 1.0);
-            if (!east) drawEdge(0, 0, 1, 0, ROAD_COLORS.CURB_LIGHT, 0.9);
-            if (!south) drawEdge(1, 0, 1, 1, ROAD_COLORS.CURB_DARK, 1.0);
-            if (!west) drawEdge(0, 1, 1, 1, ROAD_COLORS.CURB_LIGHT, 0.9);
-
-            // 2. Seamless Asphalt Surface
-            fillTileRect(ctx, x, y, m, m, 1 - m, 1 - m, ROAD_COLORS.ASPHALT);
-            if (north) fillTileRect(ctx, x, y, 0, m, m + eps, 1 - m, ROAD_COLORS.ASPHALT);
-            if (south) fillTileRect(ctx, x, y, 1 - m - eps, m, 1, 1 - m, ROAD_COLORS.ASPHALT);
-            if (east) fillTileRect(ctx, x, y, m, 0, 1 - m, m + eps, ROAD_COLORS.ASPHALT);
-            if (west) fillTileRect(ctx, x, y, m, 1 - m - eps, 1 - m, 1, ROAD_COLORS.ASPHALT);
-
-            // Fill diagonal corners only when forming a continuous 2x2 paved plaza
-            if (north && east && nw) fillTileRect(ctx, x, y, 0, 0, m + eps, m + eps, ROAD_COLORS.ASPHALT);
-            if (east && south && ne) fillTileRect(ctx, x, y, 1 - m - eps, 0, 1, m + eps, ROAD_COLORS.ASPHALT);
-            if (south && west && se) fillTileRect(ctx, x, y, 1 - m - eps, 1 - m - eps, 1, 1, ROAD_COLORS.ASPHALT);
-            if (west && north && sw) fillTileRect(ctx, x, y, 0, 1 - m - eps, m + eps, 1, ROAD_COLORS.ASPHALT);
-
-            // Seal asphalt seams across connected road boundaries
-            if (north) drawEdge(0, m, 0, 1 - m, ROAD_COLORS.ASPHALT, 1.1);
-            if (east) drawEdge(m, 0, 1 - m, 0, ROAD_COLORS.ASPHALT, 1.1);
-            if (south) drawEdge(1, m, 1, 1 - m, ROAD_COLORS.ASPHALT, 1.1);
-            if (west) drawEdge(m, 1, 1 - m, 1, ROAD_COLORS.ASPHALT, 1.1);
-
-            // 3. Crisp Inner Curb Lines between Sidewalk & Asphalt
-            if (!north) drawEdge(m, m, m, 1 - m, ROAD_COLORS.CURB_DARK, 0.9);
-            if (!south) drawEdge(1 - m, m, 1 - m, 1 - m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
-            if (!east) drawEdge(m, m, 1 - m, m, ROAD_COLORS.CURB_DARK, 0.9);
-            if (!west) drawEdge(m, 1 - m, 1 - m, 1 - m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
-
-            // Short corner curb returns around connected arms
-            if (north && (!east || !nw)) drawEdge(0, m, m, m, ROAD_COLORS.CURB_DARK, 0.9);
-            if (north && (!west || !sw)) drawEdge(0, 1 - m, m, 1 - m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
-            if (south && (!east || !ne)) drawEdge(1 - m, m, 1, m, ROAD_COLORS.CURB_DARK, 0.9);
-            if (south && (!west || !se)) drawEdge(1 - m, 1 - m, 1, 1 - m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
-            if (east && (!north || !nw)) drawEdge(m, 0, m, m, ROAD_COLORS.CURB_DARK, 0.9);
-            if (east && (!south || !ne)) drawEdge(1 - m, 0, 1 - m, m, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
-            if (west && (!north || !sw)) drawEdge(m, 1 - m, m, 1, ROAD_COLORS.CURB_DARK, 0.9);
-            if (west && (!south || !se)) drawEdge(1 - m, 1 - m, 1 - m, 1, ROAD_COLORS.SIDEWALK_HIGHLIGHT, 0.9);
-
-            // 4. Crisp Road Markings (Dashed Yellow Centerlines & Crosswalks)
-            const connCount = (north ? 1 : 0) + (east ? 1 : 0) + (south ? 1 : 0) + (west ? 1 : 0);
-
-            if (connCount >= 3) {
-                // T-junction or 4-way intersection: clean open asphalt center + crosswalk stripes
-                const drawCrosswalk = (arm) => {
-                    const stripes = [0.25, 0.40, 0.55, 0.70];
-                    stripes.forEach(s => {
-                        if (arm === "north") fillTileRect(ctx, x, y, 0.04, s, 0.14, s + 0.075, ROAD_COLORS.LANE_MARKING);
-                        if (arm === "south") fillTileRect(ctx, x, y, 0.86, s, 0.96, s + 0.075, ROAD_COLORS.LANE_MARKING);
-                        if (arm === "east") fillTileRect(ctx, x, y, s, 0.04, s + 0.075, 0.14, ROAD_COLORS.LANE_MARKING);
-                        if (arm === "west") fillTileRect(ctx, x, y, s, 0.86, s + 0.075, 0.96, ROAD_COLORS.LANE_MARKING);
-                    });
-                };
-                if (north) drawCrosswalk("north");
-                if (east) drawCrosswalk("east");
-                if (south) drawCrosswalk("south");
-                if (west) drawCrosswalk("west");
-                return;
-            }
-
-            // Straight segments, L-turns, and dead-ends: neat dashed yellow centerlines
-            ctx.strokeStyle = ROAD_COLORS.CENTER_LINE;
-            ctx.lineWidth = 1.3;
             ctx.lineCap = "round";
+            ctx.lineJoin = "round";
 
-            if (north && south && !east && !west) {
-                drawEdge(0.08, 0.5, 0.38, 0.5, ROAD_COLORS.CENTER_LINE, 1.3);
-                drawEdge(0.62, 0.5, 0.92, 0.5, ROAD_COLORS.CENTER_LINE, 1.3);
-            } else if (east && west && !north && !south) {
-                drawEdge(0.5, 0.08, 0.5, 0.38, ROAD_COLORS.CENTER_LINE, 1.3);
-                drawEdge(0.5, 0.62, 0.5, 0.92, ROAD_COLORS.CENTER_LINE, 1.3);
-            } else if (connCount === 2) {
-                // Smooth curved dashed turn
-                const start = north ? tileUV(x, y, 0.06, 0.5)
-                    : south ? tileUV(x, y, 0.94, 0.5)
-                    : tileUV(x, y, 0.5, 0.06);
-                const end = (east && !north && !south) ? tileUV(x, y, 0.5, 0.06)
-                    : (east && (north || south)) ? tileUV(x, y, 0.5, 0.06)
-                    : tileUV(x, y, 0.5, 0.94);
-                const ctrl = tileUV(x, y, 0.5, 0.5);
-                ctx.save();
-                ctx.setLineDash([4, 3]);
-                ctx.beginPath();
-                ctx.moveTo(start.x, start.y);
-                ctx.quadraticCurveTo(ctrl.x, ctrl.y, end.x, end.y);
-                ctx.stroke();
-                ctx.restore();
-            } else if (connCount === 1) {
-                if (north) drawEdge(0.08, 0.5, 0.40, 0.5, ROAD_COLORS.CENTER_LINE, 1.3);
-                if (south) drawEdge(0.60, 0.5, 0.92, 0.5, ROAD_COLORS.CENTER_LINE, 1.3);
-                if (east) drawEdge(0.5, 0.08, 0.5, 0.40, ROAD_COLORS.CENTER_LINE, 1.3);
-                if (west) drawEdge(0.5, 0.60, 0.5, 0.92, ROAD_COLORS.CENTER_LINE, 1.3);
+            // ================================================================
+            // PASS 1: Warm Concrete Sidewalk & Rounded Curb Base (zero notches)
+            // ================================================================
+            traceNetworkPaths();
+            ctx.strokeStyle = ROAD_COLORS.CURB_OUTER;
+            ctx.lineWidth = 0.84;
+            ctx.stroke();
+
+            // Merge 2x2 intersection plazas cleanly before asphalt overlay
+            for (let i = 0; i < roundabouts.length; i++) {
+                const rb = roundabouts[i];
+                ctx.fillStyle = ROAD_COLORS.CURB_OUTER;
+                ctx.fillRect(rb.x + 0.08, rb.y + 0.08, 1.84, 1.84);
             }
+
+            traceNetworkPaths();
+            ctx.strokeStyle = ROAD_COLORS.SIDEWALK;
+            ctx.lineWidth = 0.78;
+            ctx.stroke();
+
+            for (let i = 0; i < roundabouts.length; i++) {
+                const rb = roundabouts[i];
+                ctx.fillStyle = ROAD_COLORS.SIDEWALK;
+                ctx.fillRect(rb.x + 0.11, rb.y + 0.11, 1.78, 1.78);
+            }
+
+            // ================================================================
+            // PASS 2: Medium-Grey Asphalt, Crosswalks, Centerlines & Roundabouts
+            // ================================================================
+            traceNetworkPaths();
+            ctx.strokeStyle = ROAD_COLORS.CURB_INNER;
+            ctx.lineWidth = 0.55;
+            ctx.stroke();
+
+            traceNetworkPaths();
+            ctx.strokeStyle = ROAD_COLORS.ASPHALT;
+            ctx.lineWidth = 0.50;
+            ctx.stroke();
+
+            for (let i = 0; i < roundabouts.length; i++) {
+                const rb = roundabouts[i];
+                ctx.fillStyle = ROAD_COLORS.ASPHALT;
+                ctx.fillRect(rb.x + 0.25, rb.y + 0.25, 1.50, 1.50);
+            }
+
+            // Dashed centerlines on straight segments & curves, plus crosswalks at T/4-way junctions
+            if (this.camera.zoom >= 0.48) {
+                for (let i = 0; i < roadTiles.length; i++) {
+                    const { x, y } = roadTiles[i];
+                    const cx = x + 0.5;
+                    const cy = y + 0.5;
+                    const n = this.hasRoad(x - 1, y);
+                    const e = this.hasRoad(x, y - 1);
+                    const s = this.hasRoad(x + 1, y);
+                    const w = this.hasRoad(x, y + 1);
+                    const conn = (n ? 1 : 0) + (e ? 1 : 0) + (s ? 1 : 0) + (w ? 1 : 0);
+                    const inRoundabout = roundaboutEdges.has(`${x},${y}`);
+
+                    // Zebra crosswalks at T-junctions & 4-way intersections (outside 2x2 roundabout interiors)
+                    if (conn >= 3 && !inRoundabout) {
+                        ctx.fillStyle = ROAD_COLORS.LANE_MARKING;
+                        const offsets = [-0.18, -0.075, 0.03, 0.135];
+                        offsets.forEach(off => {
+                            if (n) ctx.fillRect(x + 0.04, cy + off, 0.11, 0.055);
+                            if (s) ctx.fillRect(x + 0.85, cy + off, 0.11, 0.055);
+                            if (e) ctx.fillRect(cx + off, y + 0.04, 0.055, 0.11);
+                            if (w) ctx.fillRect(cx + off, y + 0.85, 0.055, 0.11);
+                        });
+                        continue;
+                    }
+
+                    if (inRoundabout) continue;
+
+                    ctx.save();
+                    ctx.strokeStyle = ROAD_COLORS.CENTER_LINE;
+                    ctx.lineWidth = 0.044;
+                    ctx.setLineDash([0.13, 0.12]);
+                    ctx.beginPath();
+
+                    if (n && s && !e && !w) {
+                        ctx.moveTo(x + 0.04, cy);
+                        ctx.lineTo(x + 0.96, cy);
+                    } else if (e && w && !n && !s) {
+                        ctx.moveTo(cx, y + 0.04);
+                        ctx.lineTo(cx, y + 0.96);
+                    } else if (conn === 2 && !(n && s) && !(e && w)) {
+                        const m1 = n ? { u: x, v: cy } : { u: x + 1, v: cy };
+                        const m2 = e ? { u: cx, v: y } : { u: cx, v: y + 1 };
+                        ctx.moveTo(m1.u, m1.v);
+                        ctx.quadraticCurveTo(cx, cy, m2.u, m2.v);
+                    } else if (conn === 1) {
+                        if (n) { ctx.moveTo(x + 0.04, cy); ctx.lineTo(cx, cy); }
+                        if (s) { ctx.moveTo(cx, cy); ctx.lineTo(x + 0.96, cy); }
+                        if (e) { ctx.moveTo(cx, y + 0.04); ctx.lineTo(cx, cy); }
+                        if (w) { ctx.moveTo(cx, cy); ctx.lineTo(cx, y + 0.96); }
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 2x2 Road Cluster Grassy / Curbed Roundabout Islands
+                for (let i = 0; i < roundabouts.length; i++) {
+                    const { cx, cy } = roundabouts[i];
+
+                    // Subtle circular lane guide on asphalt
+                    ctx.save();
+                    ctx.strokeStyle = "rgba(241, 245, 249, 0.55)";
+                    ctx.lineWidth = 0.036;
+                    ctx.setLineDash([0.11, 0.09]);
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 0.46, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Raised concrete curb ring
+                    ctx.fillStyle = ROAD_COLORS.CURB_OUTER;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 0.31, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = ROAD_COLORS.SIDEWALK;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 0.28, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = ROAD_COLORS.CURB_INNER;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 0.22, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Lush grassy roundabout center
+                    ctx.fillStyle = ROAD_COLORS.ROUNDABOUT_GRASS;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 0.20, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Central manicured shrub & blossom
+                    ctx.fillStyle = ROAD_COLORS.ROUNDABOUT_RIM;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 0.095, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = "#fde047";
+                    ctx.beginPath();
+                    ctx.arc(cx - 0.03, cy - 0.02, 0.03, 0, Math.PI * 2);
+                    ctx.arc(cx + 0.035, cy + 0.02, 0.028, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            ctx.restore();
+        },
+
+        drawRoadTile() {
+            // Two-pass road rendering handled cleanly in drawRoads(ctx)
         },
 
         // --------------------------------------------------------------------
@@ -2915,17 +3165,17 @@
             });
         },
 
-        // Unified IsoCity sprite building renderer with crisp procedural fallbacks
+        // Unified IsoCity illustrated sprite building renderer (no grey/white bases or flat polygon houses)
         drawBuilding(ctx, screenX, screenY, tile, isPreview = false, overrideVariantId = null, gx = null, gy = null) {
             const building = tile ? tile.building : null;
             const variantId = overrideVariantId || (building && (building.variantId || building.type)) || CATEGORY_TO_VARIANT[tile && tile.type] || "house_small";
             const tier = isPreview ? 1 : Math.max(1, Math.min(3, (building && (building.tier || building.level)) || 1));
             const tx = gx !== null ? gx : (tile && tile.x !== undefined ? tile.x : 0);
             const ty = gy !== null ? gy : (tile && tile.y !== undefined ? tile.y : 0);
-
-            if (!isPreview) {
-                fillTileRect(ctx, screenX, screenY, 0.16, 0.16, 0.88, 0.88, "rgba(0, 0, 0, 0.18)", 0.5);
-            }
+            const rawRot = isPreview
+                ? (building && typeof building.rotation === "number" ? building.rotation : this.previewRotation)
+                : (building && typeof building.rotation === "number" ? building.rotation : 0);
+            const rot = ((Number(rawRot) || 0) % 4 + 4) % 4;
 
             // Pick IsoCity sprite sheet key for current building + tier
             let spriteKey = variantId;
@@ -2942,12 +3192,12 @@
             if (variantId === "education_academy" && tier === 3) spriteKey = "education_t3";
 
             const spriteSpec = ISOCITY_MAIN_SPRITES[spriteKey];
-            if (spriteSpec && drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, tx, ty, true)) {
+            if (spriteSpec && drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, tx, ty, true, rot)) {
                 return;
             }
 
             if (variantId === "house_small" || variantId === "house_medium" || variantId === "house_large") {
-                this.drawResidentialBuilding(ctx, screenX, screenY, variantId, isPreview);
+                this.drawResidentialBuilding(ctx, screenX, screenY, variantId, isPreview, rot);
             } else if (variantId === "commerce_cafe") {
                 this.drawCommerceCafe(ctx, screenX, screenY, tier);
             } else if (variantId === "service_solar") {
@@ -2958,12 +3208,8 @@
                 this.drawIndustryFoundry(ctx, screenX, screenY, tier);
             } else if (variantId === "education_academy") {
                 this.drawEducationAcademy(ctx, screenX, screenY, tier);
-            } else if (variantId === "garden_plaza") {
-                this.drawGardenPlaza(ctx, screenX, screenY);
             } else if (variantId === "park_tech") {
                 this.drawTechPark(ctx, screenX, screenY, tier);
-            } else {
-                this.drawResidentialBuilding(ctx, screenX, screenY, "house_small", isPreview);
             }
         },
 
@@ -2972,175 +3218,27 @@
             return this.drawBuilding(ctx, screenX, screenY, tile, isPreview, "house_small");
         },
 
-        drawResidentialBuilding(ctx, screenX, screenY, variantId = "house_small", isPreview = false) {
+        drawResidentialBuilding(ctx, screenX, screenY, variantId = "house_small", isPreview = false, rot = 0) {
+            const spec = ISOCITY_MAIN_SPRITES[variantId] || ISOCITY_MAIN_SPRITES.house_small;
+            if (drawIsoSheetSprite(ctx, spec, screenX, screenY, 0, 0, true, rot)) {
+                return;
+            }
             const cx = screenX + TILE_WIDTH / 2;
             const img = images.house_small;
-
-            if (variantId === "house_small") {
-                if (img && img.complete && img.naturalWidth > 0) {
-                    const destWidth = TILE_WIDTH * 1.18;
-                    const destHeight = destWidth;
-                    const drawX = cx - destWidth / 2;
-                    // Anchor sprite bottom flush with bottom diamond vertex
-                    const drawY = screenY + TILE_HEIGHT * 0.965 - destHeight * 0.887;
-                    ctx.drawImage(img, drawX, drawY, destWidth, destHeight);
-                    return;
+            if (img && img.complete && (img.naturalWidth > 0 || img.width > 0)) {
+                const destWidth = TILE_WIDTH * 1.18;
+                const destHeight = destWidth;
+                const drawX = cx - destWidth / 2;
+                const drawY = screenY + TILE_HEIGHT - destHeight * 0.887;
+                ctx.save();
+                if (rot === 1 || rot === 3) {
+                    ctx.translate(Math.round(cx), 0);
+                    ctx.scale(-1, 1);
+                    ctx.translate(-Math.round(cx), 0);
                 }
-                this.drawProceduralHouse(ctx, screenX, screenY);
-                return;
+                ctx.drawImage(img, drawX, drawY, destWidth, destHeight);
+                ctx.restore();
             }
-
-            if (variantId === "house_medium") {
-                this.drawMediumTownhouse(ctx, screenX, screenY);
-                return;
-            }
-
-            this.drawLargeVilla(ctx, screenX, screenY);
-        },
-
-        drawMediumTownhouse(ctx, screenX, screenY) {
-            const cx = screenX + TILE_WIDTH / 2;
-            const wH = 17;
-            const dH = 10.2;
-            const baseY = screenY + TILE_HEIGHT - dH - 1;
-            const h = 23;
-
-            drawIsoBox(ctx, cx, baseY, wH, dH, h, "#fef9ef", "#e5dfd3", "#d97706", "rgba(92, 64, 51, 0.24)");
-
-            // Stone foundation plinth flush on grass diamond
-            ctx.fillStyle = "#94a3b8";
-            ctx.beginPath();
-            ctx.moveTo(cx - wH, baseY);
-            ctx.lineTo(cx, baseY + dH);
-            ctx.lineTo(cx, baseY + dH - 3.5);
-            ctx.lineTo(cx - wH, baseY - 3.5);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = "#64748b";
-            ctx.beginPath();
-            ctx.moveTo(cx, baseY + dH);
-            ctx.lineTo(cx + wH, baseY);
-            ctx.lineTo(cx + wH, baseY - 3.5);
-            ctx.lineTo(cx, baseY + dH - 3.5);
-            ctx.closePath();
-            ctx.fill();
-
-            const ridgeH = 12;
-            const topY = baseY - h;
-            ctx.fillStyle = "#b45309";
-            ctx.beginPath();
-            ctx.moveTo(cx - wH - 1.5, topY + 0.5);
-            ctx.lineTo(cx, topY + dH + 1);
-            ctx.lineTo(cx + 3, topY - ridgeH + 2);
-            ctx.lineTo(cx - 5, topY - ridgeH - 1);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = "#92400e";
-            ctx.beginPath();
-            ctx.moveTo(cx, topY + dH + 1);
-            ctx.lineTo(cx + wH + 1.5, topY + 0.5);
-            ctx.lineTo(cx + 3, topY - ridgeH + 2);
-            ctx.closePath();
-            ctx.fill();
-
-            drawIsoBox(ctx, cx + 6, topY - 4, 2.6, 1.6, 8, "#b91c1c", "#991b1b", "#7f1d1d", null);
-
-            ctx.fillStyle = "#bae6fd";
-            ctx.strokeStyle = "#78350f";
-            ctx.lineWidth = 0.8;
-            [[-11, -18], [-5, -15], [-11, -9], [5, -16], [10, -18], [8, -8]].forEach(([ox, oy]) => {
-                ctx.fillRect(cx + ox, baseY + oy, 3.6, 4.5);
-                ctx.strokeRect(cx + ox, baseY + oy, 3.6, 4.5);
-            });
-
-            ctx.fillStyle = "#9a3412";
-            ctx.fillRect(cx - 5.5, baseY - 3.5, 4, 6.5);
-            ctx.fillStyle = "#15803d";
-            ctx.beginPath();
-            ctx.arc(cx - 12, baseY + 2, 3.2, 0, Math.PI * 2);
-            ctx.fill();
-        },
-
-        drawLargeVilla(ctx, screenX, screenY) {
-            const cx = screenX + TILE_WIDTH / 2;
-            const dH = 11.4;
-            const baseY = screenY + TILE_HEIGHT - dH - 1;
-
-            // Stone courtyard terrace flush on tile diamond
-            fillTileRect(ctx, screenX, screenY, 0.14, 0.14, 0.88, 0.88, "#cbd5e1");
-
-            const hMain = 26;
-            drawIsoBox(ctx, cx - 2, baseY, 19, dH, hMain, "#fffdf7", "#e7e0d2", "#c2410c", "rgba(92, 64, 51, 0.22)");
-            drawIsoBox(ctx, cx + 10, baseY + 2, 9, 5.5, 16, "#fefce8", "#ddd6c5", "#0f766e", "rgba(15, 23, 42, 0.2)");
-
-            const topY = baseY - hMain;
-            const ridgeH = 13;
-            ctx.fillStyle = "#ea580c";
-            ctx.beginPath();
-            ctx.moveTo(cx - 21.5, topY + 0.5);
-            ctx.lineTo(cx - 2, topY + dH + 0.5);
-            ctx.lineTo(cx - 2, topY - ridgeH);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = "#c2410c";
-            ctx.beginPath();
-            ctx.moveTo(cx - 2, topY + dH + 0.5);
-            ctx.lineTo(cx + 17.5, topY + 0.5);
-            ctx.lineTo(cx - 2, topY - ridgeH);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.strokeStyle = "#f8fafc";
-            ctx.lineWidth = 1.1;
-            ctx.beginPath();
-            ctx.moveTo(cx + 2, baseY - 15);
-            ctx.lineTo(cx + 10, baseY - 11);
-            ctx.lineTo(cx + 18, baseY - 15);
-            ctx.stroke();
-
-            drawIsoBox(ctx, cx - 9, topY - 4, 2.8, 1.8, 9, "#a8a29e", "#78716c", "#57534e", null);
-
-            ctx.fillStyle = "#bae6fd";
-            ctx.strokeStyle = "#7c2d12";
-            ctx.lineWidth = 0.8;
-            [[-14, -20], [-8, -17], [-14, -10], [4, -19], [10, -16], [11, -7]].forEach(([ox, oy]) => {
-                ctx.fillRect(cx + ox, baseY + oy, 3.8, 5);
-                ctx.strokeRect(cx + ox, baseY + oy, 3.8, 5);
-            });
-
-            ctx.fillStyle = "#7c2d12";
-            ctx.fillRect(cx - 6, baseY - 3, 5, 7.5);
-
-            ctx.fillStyle = "#15803d";
-            ctx.beginPath();
-            ctx.arc(cx - 16, baseY + 3, 3.6, 0, Math.PI * 2);
-            ctx.arc(cx + 17, baseY + 4, 3.4, 0, Math.PI * 2);
-            ctx.fill();
-        },
-
-        // Fallback procedural small cottage (flush with bottom vertex)
-        drawProceduralHouse(ctx, screenX, screenY) {
-            const cx = screenX + TILE_WIDTH / 2;
-            const dH = 9.6;
-            const baseY = screenY + TILE_HEIGHT - dH - 1;
-            drawIsoBox(ctx, cx, baseY, 16, dH, 19, "#fffbeb", "#e7e0d2", "#dc2626", "rgba(92, 64, 51, 0.2)");
-            ctx.fillStyle = "#b91c1c";
-            ctx.beginPath();
-            ctx.moveTo(cx, baseY - 29);
-            ctx.lineTo(cx + 16, baseY - 19);
-            ctx.lineTo(cx, baseY - 19 + dH);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = "#ef4444";
-            ctx.beginPath();
-            ctx.moveTo(cx, baseY - 29);
-            ctx.lineTo(cx - 16, baseY - 19);
-            ctx.lineTo(cx, baseY - 19 + dH);
-            ctx.closePath();
-            ctx.fill();
         },
 
         drawCommerceCafe(ctx, screenX, screenY, tier = 1) {
@@ -3533,6 +3631,9 @@
                         b.tier = Math.max(1, Math.min(3, b.tier || b.level || 1));
                         b.level = b.tier;
                         b.name = b.name || (spec.tierNames ? spec.tierNames[b.tier - 1] : spec.name);
+                        b.rotation = (typeof b.rotation === "number" && b.rotation >= 0 && b.rotation <= 3)
+                            ? Math.floor(b.rotation)
+                            : 0;
                         normalized.building = b;
                     }
                     return normalized;
@@ -3583,8 +3684,8 @@
         // Curated IsoCity showcase sprites matching Landing SpriteGallery
         const showcase = [
             ISOCITY_MAIN_SPRITES.house_small,
-            ISOCITY_MAIN_SPRITES.house_medium,
-            ISOCITY_MAIN_SPRITES.house_large,
+            { sheet: "sprites_main", cols: 5, rows: 6, col: 1, row: 3, rowShift: 0.10 },
+            { sheet: "sprites_main", cols: 5, rows: 6, col: 2, row: 3, rowShift: 0.10 },
             ISOCITY_MAIN_SPRITES.park_tech,
             ISOCITY_MAIN_SPRITES.commerce_cafe,
             ISOCITY_MAIN_SPRITES.commerce_t2,
