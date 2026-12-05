@@ -35,6 +35,427 @@
     }
 
     // ------------------------------------------------------------------------
+    // 1B. DATA-DRIVEN INDUSTRIAL RAW MATERIALS & COMMERCIAL CRAFTING RECIPES
+    // ------------------------------------------------------------------------
+    const DEFAULT_RAW_INVENTORY = {
+        metal: 2,
+        wood: 2,
+        plastic: 0,
+        seeds: 0,
+        minerals: 0,
+        chemicals: 0
+    };
+
+    const RAW_MATERIALS = {
+        metal: {
+            id: "metal",
+            name: "Metal",
+            icon: "🔩",
+            durationSec: 15,
+            coinCost: 0,
+            xpReward: 6,
+            unlockLevel: 1,
+            batchQty: 1
+        },
+        wood: {
+            id: "wood",
+            name: "Wood",
+            icon: "🪵",
+            durationSec: 20,
+            coinCost: 0,
+            xpReward: 8,
+            unlockLevel: 1,
+            batchQty: 1
+        },
+        plastic: {
+            id: "plastic",
+            name: "Plastic",
+            icon: "🧴",
+            durationSec: 30,
+            coinCost: 5,
+            xpReward: 12,
+            unlockLevel: 3,
+            batchQty: 1
+        },
+        seeds: {
+            id: "seeds",
+            name: "Seeds",
+            icon: "🌱",
+            durationSec: 40,
+            coinCost: 6,
+            xpReward: 15,
+            unlockLevel: 2,
+            batchQty: 1
+        },
+        minerals: {
+            id: "minerals",
+            name: "Minerals",
+            icon: "🪨",
+            durationSec: 55,
+            coinCost: 10,
+            xpReward: 22,
+            unlockLevel: 2,
+            batchQty: 1
+        },
+        chemicals: {
+            id: "chemicals",
+            name: "Chemicals",
+            icon: "🧪",
+            durationSec: 75,
+            coinCost: 15,
+            xpReward: 32,
+            unlockLevel: 4,
+            batchQty: 1
+        }
+    };
+
+    const FACTORY_PROFILES = {
+        factory_small: {
+            tierLabel: "Small Factory",
+            roleDesc: "Starter 2-slot industrial plant producing Metal & Wood for early crafts and upgrades.",
+            unlockLevel: 1,
+            slotsByTier: [2, 2, 3],
+            speedMultiplier: 1.0,
+            efficiencyBonusPct: 0,
+            allowedMaterials: ["metal", "wood"],
+            materials: ["metal", "wood"]
+        },
+        factory_basic: {
+            tierLabel: "Basic Factory",
+            roleDesc: "3-slot early-mid industrial mill supplying Metal, Wood, Seeds & Minerals.",
+            unlockLevel: 2,
+            slotsByTier: [3, 3, 4],
+            speedMultiplier: 1.0,
+            efficiencyBonusPct: 5,
+            allowedMaterials: ["metal", "wood", "seeds", "minerals"],
+            materials: ["metal", "wood", "seeds", "minerals"]
+        },
+        factory_mass: {
+            tierLabel: "Mass Production Factory",
+            roleDesc: "4-slot high-volume line producing Metal, Wood, Plastic, Seeds & Minerals.",
+            unlockLevel: 3,
+            slotsByTier: [4, 4, 5],
+            speedMultiplier: 0.95,
+            efficiencyBonusPct: 10,
+            allowedMaterials: ["metal", "wood", "plastic", "seeds", "minerals"],
+            materials: ["metal", "wood", "plastic", "seeds", "minerals"]
+        },
+        factory_hightech: {
+            tierLabel: "High-Tech Factory",
+            roleDesc: "5-slot modern industrial plant unlocked across all 6 raw materials.",
+            unlockLevel: 4,
+            slotsByTier: [5, 5, 5],
+            speedMultiplier: 0.9,
+            efficiencyBonusPct: 15,
+            allowedMaterials: ["metal", "wood", "plastic", "seeds", "minerals", "chemicals"],
+            materials: ["metal", "wood", "plastic", "seeds", "minerals", "chemicals"]
+        },
+        factory_nanotech: {
+            tierLabel: "Nano-Tech Factory",
+            roleDesc: "5-slot precision nano-fab with a 25% faster production speed bonus across all 6 raw materials.",
+            unlockLevel: 5,
+            slotsByTier: [5, 5, 5],
+            speedMultiplier: 0.75,
+            efficiencyBonusPct: 25,
+            allowedMaterials: ["metal", "wood", "plastic", "seeds", "minerals", "chemicals"],
+            materials: ["metal", "wood", "plastic", "seeds", "minerals", "chemicals"]
+        },
+        factory_powered: {
+            tierLabel: "Powered Factory",
+            roleDesc: "5-slot heavy powered facility with 30% faster timers & +40% powered efficiency XP/Coins bonus across all 6 materials.",
+            unlockLevel: 5,
+            slotsByTier: [5, 5, 5],
+            speedMultiplier: 0.7,
+            efficiencyBonusPct: 40,
+            poweredCoinBonus: 6,
+            allowedMaterials: ["metal", "wood", "plastic", "seeds", "minerals", "chemicals"],
+            materials: ["metal", "wood", "plastic", "seeds", "minerals", "chemicals"]
+        }
+    };
+
+    // Legacy saved factory IDs safely mapped onto the 6 true Industrial Factory profiles
+    const LEGACY_FACTORY_MAP = {
+        factory_bakery: "factory_small",
+        factory_feed_mill: "factory_basic",
+        factory_sugar: "factory_mass",
+        factory_textile: "factory_hightech",
+        industry_foundry: "factory_nanotech",
+        factory_furniture: "factory_powered"
+    };
+
+    const COMMERCIAL_STORE_PROFILES = {
+        shop_supplies:    { storeName: "Building Supplies Store", icon: "🧱", maxQueue: 3, unlockLevel: 1 },
+        shop_hardware:    { storeName: "Hardware Store",          icon: "🛠️", maxQueue: 3, unlockLevel: 2 },
+        community_market: { storeName: "Farmer's Market",         icon: "🥬", maxQueue: 3, unlockLevel: 3 },
+        shop_furniture:   { storeName: "Furniture Store",         icon: "🪑", maxQueue: 3, unlockLevel: 4 },
+        shop_garden:      { storeName: "Gardening Supplies",      icon: "🌿", maxQueue: 3, unlockLevel: 5 },
+        shop_donut:       { storeName: "Donut Shop",              icon: "🍩", maxQueue: 3, unlockLevel: 6 },
+        shop_fashion:     { storeName: "Fashion Store",           icon: "👗", maxQueue: 3, unlockLevel: 7 },
+        shop_fastfood:    { storeName: "Fast Food Restaurant",    icon: "🍔", maxQueue: 3, unlockLevel: 8 },
+        shop_appliances:  { storeName: "Home Appliances",         icon: "🔌", maxQueue: 3, unlockLevel: 9 },
+        shop_sports:      { storeName: "Sports Shop",             icon: "🎾", maxQueue: 3, unlockLevel: 10 },
+        shop_toy:         { storeName: "Toy Shop",                icon: "🧸", maxQueue: 3, unlockLevel: 11 },
+        shop_restoration: { storeName: "Bureau of Restoration",   icon: "🏺", maxQueue: 3, unlockLevel: 12 },
+        shop_country:     { storeName: "Country Store",           icon: "🧺", maxQueue: 3, unlockLevel: 13 },
+        shop_dessert:     { storeName: "Dessert Shop",            icon: "🍰", maxQueue: 3, unlockLevel: 14 },
+        shop_vu:          { storeName: "Vu's Random Generator",   icon: "🧪", maxQueue: 3, unlockLevel: 15 }
+    };
+
+    const LEGACY_COMMERCE_STORE_MAP = {
+        commerce_cafe: "shop_toy",
+        community_garage: "shop_hardware",
+        community_music: "shop_appliances",
+        community_theater: "shop_restoration",
+        community_hotel: "shop_furniture",
+        community_office: "shop_appliances"
+    };
+
+    const LEGACY_COMMERCIAL_RECIPE_MAP = {
+        fruit_basket: "fruit_berries",
+        organic_produce: "vegetables",
+        cabinet: "cupboard",
+        sapling: "tree_saplings",
+        garden_plants: "grass",
+        planter_box: "garden_furniture"
+    };
+
+    const COMMERCIAL_RECIPES = {
+        // 1. Building Supplies Store (Lvl 1)
+        nails: {
+            id: "nails", name: "Nails", icon: "🪡", storeId: "shop_supplies",
+            ingredients: { metal: 2 }, durationSec: 20, coinValue: 36, xpReward: 14, unlockLevel: 1
+        },
+        planks: {
+            id: "planks", name: "Planks", icon: "🪵", storeId: "shop_supplies",
+            ingredients: { wood: 2 }, durationSec: 25, coinValue: 42, xpReward: 16, unlockLevel: 1
+        },
+        bricks: {
+            id: "bricks", name: "Bricks", icon: "🧱", storeId: "shop_supplies",
+            ingredients: { minerals: 2 }, durationSec: 40, coinValue: 74, xpReward: 26, unlockLevel: 2
+        },
+        cement: {
+            id: "cement", name: "Cement", icon: "🪣", storeId: "shop_supplies",
+            ingredients: { minerals: 1, chemicals: 1 }, durationSec: 55, coinValue: 96, xpReward: 34, unlockLevel: 4
+        },
+
+        // 2. Hardware Store (Lvl 2)
+        hammer: {
+            id: "hammer", name: "Hammer", icon: "🔨", storeId: "shop_hardware",
+            ingredients: { metal: 1, wood: 1 }, durationSec: 25, coinValue: 46, xpReward: 18, unlockLevel: 2
+        },
+        measuring_tape: {
+            id: "measuring_tape", name: "Measuring Tape", icon: "📏", storeId: "shop_hardware",
+            ingredients: { metal: 1, plastic: 1 }, durationSec: 35, coinValue: 62, xpReward: 22, unlockLevel: 3
+        },
+        shovel: {
+            id: "shovel", name: "Shovel", icon: "⛏️", storeId: "shop_hardware",
+            ingredients: { metal: 1, wood: 1, plastic: 1 }, durationSec: 45, coinValue: 82, xpReward: 28, unlockLevel: 3
+        },
+
+        // 3. Farmer's Market (Lvl 3)
+        vegetables: {
+            id: "vegetables", name: "Vegetables", icon: "🥕", storeId: "community_market",
+            ingredients: { seeds: 2 }, durationSec: 30, coinValue: 56, xpReward: 20, unlockLevel: 3
+        },
+        flour_bag: {
+            id: "flour_bag", name: "Flour Bag", icon: "🌾", storeId: "community_market",
+            ingredients: { seeds: 2, wood: 1 }, durationSec: 38, coinValue: 70, xpReward: 25, unlockLevel: 3
+        },
+        fruit_berries: {
+            id: "fruit_berries", name: "Fruit & Berries", icon: "🍓", storeId: "community_market",
+            ingredients: { seeds: 2, minerals: 1 }, durationSec: 48, coinValue: 86, xpReward: 30, unlockLevel: 3
+        },
+
+        // 4. Furniture Store (Lvl 4)
+        chair: {
+            id: "chair", name: "Chair", icon: "🪑", storeId: "shop_furniture",
+            ingredients: { wood: 2, metal: 1 }, durationSec: 35, coinValue: 72, xpReward: 24, unlockLevel: 4
+        },
+        table: {
+            id: "table", name: "Table", icon: "🛋️", storeId: "shop_furniture",
+            ingredients: { wood: 2, plastic: 1 }, durationSec: 45, coinValue: 88, xpReward: 30, unlockLevel: 4
+        },
+        cupboard: {
+            id: "cupboard", name: "Cupboard", icon: "🗄️", storeId: "shop_furniture",
+            ingredients: { wood: 2, minerals: 1 }, durationSec: 55, coinValue: 105, xpReward: 36, unlockLevel: 4
+        },
+
+        // 5. Gardening Supplies (Lvl 5)
+        grass: {
+            id: "grass", name: "Grass", icon: "🟩", storeId: "shop_garden",
+            ingredients: { seeds: 2 }, durationSec: 30, coinValue: 58, xpReward: 22, unlockLevel: 5
+        },
+        tree_saplings: {
+            id: "tree_saplings", name: "Tree Saplings", icon: "🌱", storeId: "shop_garden",
+            ingredients: { seeds: 2, wood: 1 }, durationSec: 40, coinValue: 76, xpReward: 27, unlockLevel: 5
+        },
+        garden_furniture: {
+            id: "garden_furniture", name: "Garden Furniture", icon: "🪴", storeId: "shop_garden",
+            ingredients: { wood: 2, plastic: 1 }, durationSec: 52, coinValue: 96, xpReward: 34, unlockLevel: 5
+        },
+
+        // 6. Donut Shop (Lvl 6)
+        donuts: {
+            id: "donuts", name: "Donuts", icon: "🍩", storeId: "shop_donut",
+            ingredients: { seeds: 2, chemicals: 1 }, durationSec: 42, coinValue: 92, xpReward: 32, unlockLevel: 6
+        },
+        green_smoothie: {
+            id: "green_smoothie", name: "Green Smoothie", icon: "🥤", storeId: "shop_donut",
+            ingredients: { seeds: 2, plastic: 1 }, durationSec: 36, coinValue: 80, xpReward: 28, unlockLevel: 6
+        },
+        bread_roll: {
+            id: "bread_roll", name: "Bread Roll", icon: "🥖", storeId: "shop_donut",
+            ingredients: { seeds: 2, wood: 1 }, durationSec: 34, coinValue: 74, xpReward: 26, unlockLevel: 6
+        },
+
+        // 7. Fashion Store (Lvl 7)
+        cap: {
+            id: "cap", name: "Cap", icon: "🧢", storeId: "shop_fashion",
+            ingredients: { seeds: 2, plastic: 1 }, durationSec: 38, coinValue: 86, xpReward: 30, unlockLevel: 7
+        },
+        shoes: {
+            id: "shoes", name: "Shoes", icon: "👟", storeId: "shop_fashion",
+            ingredients: { plastic: 2, chemicals: 1 }, durationSec: 48, coinValue: 108, xpReward: 38, unlockLevel: 7
+        },
+        watch: {
+            id: "watch", name: "Watch", icon: "⌚", storeId: "shop_fashion",
+            ingredients: { metal: 2, minerals: 1 }, durationSec: 54, coinValue: 118, xpReward: 40, unlockLevel: 7
+        },
+
+        // 8. Fast Food Restaurant (Lvl 8)
+        ice_cream_sandwich: {
+            id: "ice_cream_sandwich", name: "Ice Cream Sandwich", icon: "🍨", storeId: "shop_fastfood",
+            ingredients: { seeds: 2, chemicals: 1 }, durationSec: 42, coinValue: 98, xpReward: 34, unlockLevel: 8
+        },
+        pizza: {
+            id: "pizza", name: "Pizza", icon: "🍕", storeId: "shop_fastfood",
+            ingredients: { seeds: 2, wood: 1 }, durationSec: 40, coinValue: 90, xpReward: 31, unlockLevel: 8
+        },
+        burgers: {
+            id: "burgers", name: "Burgers", icon: "🍔", storeId: "shop_fastfood",
+            ingredients: { seeds: 2, minerals: 1 }, durationSec: 46, coinValue: 102, xpReward: 35, unlockLevel: 8
+        },
+
+        // 9. Home Appliances (Lvl 9)
+        bbq_grill: {
+            id: "bbq_grill", name: "BBQ Grill", icon: "🍖", storeId: "shop_appliances",
+            ingredients: { metal: 2, minerals: 1 }, durationSec: 48, coinValue: 112, xpReward: 38, unlockLevel: 9
+        },
+        refrigerator: {
+            id: "refrigerator", name: "Refrigerator", icon: "🧊", storeId: "shop_appliances",
+            ingredients: { metal: 1, plastic: 1, chemicals: 1 }, durationSec: 60, coinValue: 138, xpReward: 46, unlockLevel: 9
+        },
+        lighting_system: {
+            id: "lighting_system", name: "Lighting System", icon: "💡", storeId: "shop_appliances",
+            ingredients: { metal: 2, chemicals: 1 }, durationSec: 54, coinValue: 124, xpReward: 42, unlockLevel: 9
+        },
+
+        // 10. Sports Shop (Lvl 10)
+        tennis_racket: {
+            id: "tennis_racket", name: "Tennis Racket", icon: "🎾", storeId: "shop_sports",
+            ingredients: { wood: 2, plastic: 1 }, durationSec: 42, coinValue: 98, xpReward: 34, unlockLevel: 10
+        },
+        sports_drink: {
+            id: "sports_drink", name: "Sports Drink", icon: "🧃", storeId: "shop_sports",
+            ingredients: { seeds: 2, chemicals: 1 }, durationSec: 45, coinValue: 106, xpReward: 36, unlockLevel: 10
+        },
+        football_shoes: {
+            id: "football_shoes", name: "Football Shoes", icon: "⚽", storeId: "shop_sports",
+            ingredients: { plastic: 2, minerals: 1 }, durationSec: 52, coinValue: 122, xpReward: 42, unlockLevel: 10
+        },
+
+        // 11. Toy Shop (Lvl 11)
+        letter_blocks: {
+            id: "letter_blocks", name: "Letter Blocks", icon: "🧩", storeId: "shop_toy",
+            ingredients: { wood: 2, chemicals: 1 }, durationSec: 44, coinValue: 108, xpReward: 38, unlockLevel: 11
+        },
+        kite: {
+            id: "kite", name: "Kite", icon: "🪁", storeId: "shop_toy",
+            ingredients: { wood: 2, plastic: 1 }, durationSec: 40, coinValue: 98, xpReward: 34, unlockLevel: 11
+        },
+        game_console: {
+            id: "game_console", name: "Game Console", icon: "🎮", storeId: "shop_toy",
+            ingredients: { metal: 1, plastic: 1, chemicals: 1 }, durationSec: 65, coinValue: 155, xpReward: 52, unlockLevel: 11
+        },
+
+        // 12. Bureau of Restoration (Lvl 12)
+        wrought_iron: {
+            id: "wrought_iron", name: "Wrought Iron", icon: "⛓️", storeId: "shop_restoration",
+            ingredients: { metal: 2, minerals: 1 }, durationSec: 50, coinValue: 124, xpReward: 42, unlockLevel: 12
+        },
+        carved_wood: {
+            id: "carved_wood", name: "Carved Wood", icon: "🪵", storeId: "shop_restoration",
+            ingredients: { wood: 2, metal: 1 }, durationSec: 48, coinValue: 118, xpReward: 40, unlockLevel: 12
+        },
+        chiseled_stone: {
+            id: "chiseled_stone", name: "Chiseled Stone", icon: "🗿", storeId: "shop_restoration",
+            ingredients: { minerals: 2, metal: 1 }, durationSec: 56, coinValue: 136, xpReward: 46, unlockLevel: 12
+        },
+
+        // 13. Country Store (Lvl 13)
+        wool_shirt: {
+            id: "wool_shirt", name: "Wool Shirt", icon: "🧶", storeId: "shop_country",
+            ingredients: { seeds: 2, chemicals: 1 }, durationSec: 48, coinValue: 122, xpReward: 42, unlockLevel: 13
+        },
+        picnic_basket: {
+            id: "picnic_basket", name: "Picnic Basket", icon: "🧺", storeId: "shop_country",
+            ingredients: { wood: 2, seeds: 1 }, durationSec: 46, coinValue: 116, xpReward: 40, unlockLevel: 13
+        },
+        apple_jam: {
+            id: "apple_jam", name: "Apple Jam", icon: "🍎", storeId: "shop_country",
+            ingredients: { seeds: 2, minerals: 1 }, durationSec: 52, coinValue: 130, xpReward: 44, unlockLevel: 13
+        },
+
+        // 14. Dessert Shop (Lvl 14)
+        tiramisu: {
+            id: "tiramisu", name: "Tiramisu", icon: "🍰", storeId: "shop_dessert",
+            ingredients: { seeds: 2, chemicals: 1 }, durationSec: 54, coinValue: 142, xpReward: 48, unlockLevel: 14
+        },
+        churros: {
+            id: "churros", name: "Churros", icon: "🥨", storeId: "shop_dessert",
+            ingredients: { seeds: 2, wood: 1 }, durationSec: 44, coinValue: 120, xpReward: 40, unlockLevel: 14
+        },
+        berry_cake: {
+            id: "berry_cake", name: "Berry Cake", icon: "🧁", storeId: "shop_dessert",
+            ingredients: { seeds: 2, plastic: 1 }, durationSec: 50, coinValue: 132, xpReward: 45, unlockLevel: 14
+        },
+
+        // 15. Vu's Random Generator (Lvl 15)
+        vu_wildcard: {
+            id: "vu_wildcard", name: "Vu's Mystery Craft", icon: "🎰", storeId: "shop_vu",
+            ingredients: { metal: 1, wood: 1, plastic: 1 }, durationSec: 45, coinValue: 190, xpReward: 65, bonusCoinsOnCollect: 25, yieldsBonusItem: true, unlockLevel: 15
+        },
+        vu_omega_bundle: {
+            id: "vu_omega_bundle", name: "Omega Synergy Box", icon: "⚡", storeId: "shop_vu",
+            ingredients: { metal: 1, wood: 1, plastic: 1, seeds: 1, minerals: 1, chemicals: 1 }, durationSec: 75, coinValue: 360, xpReward: 120, bonusCoinsOnCollect: 60, yieldsBonusItem: true, unlockLevel: 15
+        }
+    };
+
+    const CITY_LEVEL_THRESHOLDS = [0, 50, 150, 300, 500, 750, 1050, 1400, 1800, 2250, 2750, 3300, 3900, 4600, 5400];
+    const CITY_LEVEL_TITLES = {
+        1: "SETTLEMENT",
+        2: "TECH VILLAGE",
+        3: "INNOVATION TOWN",
+        4: "DIGITAL CITY",
+        5: "METROPOLIS",
+        6: "MEGA-CITADEL",
+        7: "COMMERCE HUB",
+        8: "TRADE CAPITAL",
+        9: "TECH SKYLINE",
+        10: "INDUSTRIAL CORE",
+        11: "GLOBAL PORT",
+        12: "HERITAGE METRO",
+        13: "VALLEY CROWN",
+        14: "ARTISAN PEAK",
+        15: "OMEGA CITADEL"
+    };
+
+    window.RAW_MATERIALS = RAW_MATERIALS;
+    window.COMMERCIAL_RECIPES = COMMERCIAL_RECIPES;
+    window.FACTORY_PROFILES = FACTORY_PROFILES;
+    window.COMMERCIAL_STORE_PROFILES = COMMERCIAL_STORE_PROFILES;
+
+    // ------------------------------------------------------------------------
     // 2. CITY DISTRICTS CONFIGURATION
     // ------------------------------------------------------------------------
     const DISTRICTS = [
@@ -917,6 +1338,13 @@
             lastTickAt: Date.now()
         },
 
+        // Data-Driven Industrial Raw Inventory, Commercial Finished Goods & Queues
+        rawInventory: Object.assign({}, DEFAULT_RAW_INVENTORY),
+        finishedInventory: {},
+        productionQueues: {},
+        _activeProductionContext: null,
+        _productionTimer: null,
+
         // Urban Simulation-Lite State
         inventory: {
             silicon: 5,
@@ -965,27 +1393,56 @@
             // Center on District 1 initially
             this.centerOnDistrict("d1");
 
-            // Income & Health pill click breakdown
-            const showCityEconomySummary = () => {
-                const stats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function")
-                    ? window.CityCanvas.getCityStats()
-                    : { coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
-                const msg = `Every 10s: +${stats.coinsPerTick} 🪙, +${stats.goodsPerTick} 📦 • Power ${this.services.powerDemand}/${this.services.powerCapacity} MW • Water ${this.services.waterDemand}/${this.services.waterCapacity} kL • Happiness ${Math.round(stats.happinessPct)}%` +
-                    (stats.xpBonusPct > 0 ? ` • Academy XP +${stats.xpBonusPct}%` : "");
-                if (window.showToast) {
-                    window.showToast("", "CITY HEALTH & ECONOMY", msg, "", "📊");
-                } else {
-                    this.spawnFloatingToast(`📊 ${msg}`);
-                }
-            };
+            // City Overview Modal triggers (Population chip, Health/Utilities pill, Income pill, Bottom-left Overview icon)
+            const openOverview = () => this.openCityOverviewModal();
 
             const incomePill = document.getElementById("hud-income-pill");
             if (incomePill) {
-                incomePill.addEventListener("click", showCityEconomySummary);
+                incomePill.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    openOverview();
+                });
             }
             const healthPill = document.getElementById("coc-health-pill");
             if (healthPill) {
-                healthPill.addEventListener("click", showCityEconomySummary);
+                healthPill.addEventListener("click", openOverview);
+            }
+            const popChip = document.getElementById("city-pop-text");
+            if (popChip) {
+                popChip.addEventListener("click", openOverview);
+                popChip.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openOverview();
+                    }
+                });
+            }
+            const overviewHudBtn = document.getElementById("hud-overview-btn");
+            if (overviewHudBtn) {
+                overviewHudBtn.addEventListener("click", openOverview);
+            }
+
+            const overviewClose = document.getElementById("city-overview-close");
+            const overviewReturn = document.getElementById("city-overview-return-btn");
+            const overviewModal = document.getElementById("city-overview-modal");
+            if (overviewClose) overviewClose.addEventListener("click", () => this.closeCityOverviewModal());
+            if (overviewReturn) overviewReturn.addEventListener("click", () => this.closeCityOverviewModal());
+            if (overviewModal) {
+                overviewModal.addEventListener("click", (e) => {
+                    if (e.target === overviewModal) this.closeCityOverviewModal();
+                });
+            }
+
+            // Production Modal Listeners
+            const prodClose = document.getElementById("city-production-close");
+            const prodReturn = document.getElementById("city-production-return-btn");
+            const prodModal = document.getElementById("city-production-modal");
+            if (prodClose) prodClose.addEventListener("click", () => this.closeProductionPanel());
+            if (prodReturn) prodReturn.addEventListener("click", () => this.closeProductionPanel());
+            if (prodModal) {
+                prodModal.addEventListener("click", (e) => {
+                    if (e.target === prodModal) this.closeProductionPanel();
+                });
             }
 
             // Bind Guide Modal
@@ -1661,11 +2118,12 @@
             const rawTotalXp = typeof window.getTotalXp === "function" ? window.getTotalXp() : (window.totalXp || 0);
             const totalXp = Math.max(rawTotalXp || 0, window.checkpointXp || 0);
             let xpLevel = 1;
-            if (totalXp >= 750) xpLevel = 6;
-            else if (totalXp >= 500) xpLevel = 5;
-            else if (totalXp >= 300) xpLevel = 4;
-            else if (totalXp >= 150) xpLevel = 3;
-            else if (totalXp >= 50) xpLevel = 2;
+            for (let i = CITY_LEVEL_THRESHOLDS.length - 1; i >= 0; i--) {
+                if (totalXp >= CITY_LEVEL_THRESHOLDS[i]) {
+                    xpLevel = i + 1;
+                    break;
+                }
+            }
 
             let legacyLevel = 1;
             if (legacyCompleted >= 18) legacyLevel = 6;
@@ -1675,21 +2133,14 @@
             else if (legacyCompleted >= 2) legacyLevel = 2;
 
             const level = Math.max(xpLevel, legacyLevel);
-            const titles = {
-                1: "SETTLEMENT",
-                2: "TECH VILLAGE",
-                3: "INNOVATION TOWN",
-                4: "DIGITAL CITY",
-                5: "METROPOLIS",
-                6: "MEGA-CITADEL"
-            };
-            const thresholds = [0, 50, 150, 300, 500, 750];
-            const nextLevelXp = level < 6 ? thresholds[level] : null;
+            const maxLevel = CITY_LEVEL_THRESHOLDS.length;
+            const nextLevelXp = level < maxLevel ? CITY_LEVEL_THRESHOLDS[level] : null;
+            const title = CITY_LEVEL_TITLES[level] || "OMEGA CITADEL";
 
             return {
                 level,
-                title: titles[level] || "MEGA-CITADEL",
-                label: `LEVEL ${level} • ${titles[level] || "MEGA-CITADEL"}`,
+                title,
+                label: `LEVEL ${level} • ${title}`,
                 totalXp,
                 nextLevelXp
             };
@@ -2451,8 +2902,7 @@
             if (levelTextEl) levelTextEl.textContent = levelInfo.label;
             if (levelNumEl) levelNumEl.textContent = String(levelInfo.level);
             if (xpBarFillEl || xpBarLabelEl) {
-                const thresholds = [0, 50, 150, 300, 500, 750];
-                const curFloor = thresholds[Math.min(thresholds.length - 1, levelInfo.level - 1)] || 0;
+                const curFloor = CITY_LEVEL_THRESHOLDS[Math.min(CITY_LEVEL_THRESHOLDS.length - 1, levelInfo.level - 1)] || 0;
                 const nextXp = levelInfo.nextLevelXp;
                 const pct = nextXp
                     ? Math.max(0, Math.min(100, Math.round(((levelInfo.totalXp - curFloor) / Math.max(1, nextXp - curFloor)) * 100)))
@@ -2474,11 +2924,20 @@
             // Notify player & unlock Shop categories on Level Up
             if (this._levelInitialized && levelInfo.level > this.lastKnownCityLevel) {
                 const unlockNames = {
-                    2: "Townhouse, Victorian Villa, Bakery, Feed Mill, Python Café & Farmers Mart",
-                    3: "Duplex, Sugar & Textile Factories, Police/Fire Stations, Power & Water",
-                    4: "City Apartments, Hospital, Library, Theater & Furniture Factory",
-                    5: "Grand Apartment Tower, University, Hotel & Office Building",
-                    6: "City Stadium & Broadcast TV Tower"
+                    2: "Basic Factory, Hardware Store, Townhouse & Bungalow",
+                    3: "Mass Production Factory, Farmer's Market, Plastic & Utilities",
+                    4: "High-Tech Factory, Furniture Store, Chemicals & City Apartments",
+                    5: "Nano-Tech Factory, Powered Factory & Gardening Supplies",
+                    6: "Donut Shop, City Stadium & Broadcast TV Tower",
+                    7: "Fashion Store",
+                    8: "Fast Food Restaurant",
+                    9: "Home Appliances",
+                    10: "Sports Shop",
+                    11: "Toy Shop",
+                    12: "Bureau of Restoration",
+                    13: "Country Store",
+                    14: "Dessert Shop",
+                    15: "Vu's Random Generator"
                 };
                 for (let lv = this.lastKnownCityLevel + 1; lv <= levelInfo.level; lv++) {
                     if (unlockNames[lv]) {
@@ -2589,6 +3048,9 @@
                     codeCoins: this.getCodeCoins(),
                     goods: this.getGoods()
                 },
+                rawInventory: this.getRawInventory(),
+                finishedInventory: this.getFinishedInventory(),
+                productionQueues: this.getProductionQueues(),
                 inventory: this.inventory,
                 services: this.services,
                 conceptMastery: this.conceptMastery,
@@ -2641,6 +3103,59 @@
 
             if (state.inventory) {
                 this.inventory = Object.assign(this.inventory, state.inventory);
+            }
+
+            // Backward-compatible production inventories & timestamp queues
+            this.rawInventory = Object.assign({}, DEFAULT_RAW_INVENTORY);
+            if (state.rawInventory && typeof state.rawInventory === "object") {
+                Object.keys(RAW_MATERIALS).forEach(matId => {
+                    const v = state.rawInventory[matId];
+                    if (typeof v === "number" && Number.isFinite(v) && v >= 0) {
+                        this.rawInventory[matId] = Math.floor(v);
+                    }
+                });
+            }
+
+            this.finishedInventory = {};
+            if (state.finishedInventory && typeof state.finishedInventory === "object") {
+                Object.keys(state.finishedInventory).forEach(recId => {
+                    const resolvedId = LEGACY_COMMERCIAL_RECIPE_MAP[recId] || recId;
+                    const v = state.finishedInventory[recId];
+                    if (typeof v === "number" && Number.isFinite(v) && v > 0 && COMMERCIAL_RECIPES[resolvedId]) {
+                        this.finishedInventory[resolvedId] = (this.finishedInventory[resolvedId] || 0) + Math.floor(v);
+                    }
+                });
+            }
+
+            this.productionQueues = {};
+            if (state.productionQueues && typeof state.productionQueues === "object") {
+                Object.entries(state.productionQueues).forEach(([qKey, slots]) => {
+                    if (!Array.isArray(slots)) return;
+                    const sanitized = slots
+                        .filter(s => s && typeof s === "object" && s.itemId && (RAW_MATERIALS[s.itemId] || COMMERCIAL_RECIPES[LEGACY_COMMERCIAL_RECIPE_MAP[s.itemId] || s.itemId]))
+                        .map(s => {
+                            const resolvedItem = COMMERCIAL_RECIPES[LEGACY_COMMERCIAL_RECIPE_MAP[s.itemId] || s.itemId]
+                                ? (LEGACY_COMMERCIAL_RECIPE_MAP[s.itemId] || s.itemId)
+                                : s.itemId;
+                            const dur = Math.max(1, Number(s.durationSec) || 15);
+                            const start = Number(s.startTimestamp) || Date.now();
+                            const end = Number(s.endTimestamp) || (start + dur * 1000);
+                            return {
+                                uid: String(s.uid || `${resolvedItem}_${start}`),
+                                mode: s.mode === "commercial" ? "commercial" : "factory",
+                                itemId: String(resolvedItem),
+                                qty: Math.max(1, Math.floor(Number(s.qty) || 1)),
+                                startTimestamp: start,
+                                durationSec: dur,
+                                endTimestamp: end,
+                                bonusPct: Number(s.bonusPct) || 0,
+                                poweredCoinBonus: Number(s.poweredCoinBonus) || 0
+                            };
+                        });
+                    if (sanitized.length > 0) {
+                        this.productionQueues[qKey] = sanitized;
+                    }
+                });
             }
 
             if (state.conceptMastery) {
@@ -2731,6 +3246,750 @@
 
         getShopCatalog() {
             return (window.CityCanvas && window.CityCanvas.CATALOG) ? window.CityCanvas.CATALOG : {};
+        },
+
+        // --------------------------------------------------------------------
+        // 12. LIVE CITY OVERVIEW DASHBOARD (PHASE 2 HUD)
+        // --------------------------------------------------------------------
+        openCityOverviewModal() {
+            const modal = document.getElementById("city-overview-modal");
+            if (!modal) return;
+            this.renderCityOverviewModal();
+            modal.style.display = "flex";
+        },
+
+        closeCityOverviewModal() {
+            const modal = document.getElementById("city-overview-modal");
+            if (modal) modal.style.display = "none";
+        },
+
+        renderCityOverviewModal() {
+            const body = document.getElementById("city-overview-body");
+            if (!body) return;
+
+            this.updateServices();
+            const levelInfo = this.getCityLevelInfo();
+            const overview = (window.CityCanvas && typeof window.CityCanvas.getOverviewBreakdown === "function")
+                ? window.CityCanvas.getOverviewBreakdown()
+                : { counts: { residential: 0, industry: 0, commerce: 0, services: 0, education: 0, parks: 0, roads: 0, water: 0 }, residentialBreakdown: {}, placedList: [], stats: { buildingCount: 0, population: 0, maxPopulation: 120, happinessPct: 75, coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, powerDemand: 0, powerCapacity: 60, waterDemand: 0, waterCapacity: 80 } };
+
+            const stats = overview.stats;
+            const counts = overview.counts;
+
+            // Compute exact residentCapacity shown on HUD pill so overview matches HUD 1:1
+            let residentCapacity = 0;
+            Object.values(this.buildings).forEach(b => {
+                if (!b.isCivic && (b.status === "completed" || b.currentStage >= b.totalStages) && b.urbanRole) {
+                    if (b.urbanRole.popCapacity) residentCapacity += b.urbanRole.popCapacity;
+                    if (b.urbanRole.popBonus) residentCapacity += b.urbanRole.popBonus;
+                }
+            });
+            const livePopulation = (stats.population || 0) + residentCapacity + (levelInfo.totalXp * 2);
+            const popCap = Math.max(livePopulation, stats.maxPopulation || 120);
+            const popPct = Math.min(100, Math.round((livePopulation / Math.max(1, popCap)) * 100));
+            const happyPct = Math.round(stats.happinessPct || 75);
+
+            const powerOk = !this.services.powerShortage;
+            const waterOk = !this.services.waterShortage;
+            const rawInv = this.getRawInventory();
+            const finInv = this.getFinishedInventory();
+            const activeQueueCount = Object.values(this.productionQueues).reduce((sum, list) => sum + (Array.isArray(list) ? list.length : 0), 0);
+
+            const resEntries = Object.entries(overview.residentialBreakdown);
+            const resText = resEntries.length > 0
+                ? resEntries.map(([name, qty]) => `<div class="overview-chip-stat"><span>${name}</span><strong>×${qty}</strong></div>`).join("")
+                : `<div class="overview-chip-stat"><span>Placed Homes</span><strong>0</strong></div>`;
+
+            const rawPills = Object.values(RAW_MATERIALS).map(mat => {
+                const qty = rawInv[mat.id] || 0;
+                return `<span class="inv-pill-chip ${qty === 0 ? "empty" : ""}">${mat.icon} ${mat.name}: ${qty}</span>`;
+            }).join("");
+
+            const finEntries = Object.entries(finInv).filter(([, qty]) => qty > 0);
+            const finPills = finEntries.length > 0
+                ? finEntries.map(([rId, qty]) => {
+                    const rec = COMMERCIAL_RECIPES[rId];
+                    return rec ? `<span class="inv-pill-chip">${rec.icon} ${rec.name}: ${qty}</span>` : "";
+                }).join("")
+                : `<span class="inv-pill-chip empty">No crafted goods in warehouse yet</span>`;
+
+            const xpTargetText = levelInfo.nextLevelXp ? `${levelInfo.totalXp} / ${levelInfo.nextLevelXp} XP` : `${levelInfo.totalXp} XP (MAX)`;
+
+            body.innerHTML = `
+                <div class="overview-kpi-grid">
+                    <div class="overview-kpi-card">
+                        <span class="overview-kpi-label">Population</span>
+                        <span class="overview-kpi-value">👥 ${livePopulation.toLocaleString()}</span>
+                        <span class="overview-kpi-sub">Cap: ${popCap.toLocaleString()}</span>
+                    </div>
+                    <div class="overview-kpi-card">
+                        <span class="overview-kpi-label">Happiness</span>
+                        <span class="overview-kpi-value">${happyPct >= 80 ? "😄" : (happyPct >= 60 ? "🙂" : "😟")} ${happyPct}%</span>
+                        <span class="overview-kpi-sub">${powerOk && waterOk ? "Utilities Healthy" : "Utility Shortage"}</span>
+                    </div>
+                    <div class="overview-kpi-card">
+                        <span class="overview-kpi-label">Level &amp; XP</span>
+                        <span class="overview-kpi-value">⭐ LVL ${levelInfo.level}</span>
+                        <span class="overview-kpi-sub">${levelInfo.title} • ${xpTargetText}</span>
+                    </div>
+                    <div class="overview-kpi-card">
+                        <span class="overview-kpi-label">City Treasury</span>
+                        <span class="overview-kpi-value">🪙 ${this.getCodeCoins().toLocaleString()}</span>
+                        <span class="overview-kpi-sub">+${stats.coinsPerTick} 🪙/10s • +${stats.xpBonusPct}% XP Bonus</span>
+                    </div>
+                </div>
+
+                <div class="overview-section-box">
+                    <h4 class="overview-section-title">
+                        <span>🏘️ Residential &amp; District Footprint</span>
+                        <span>${counts.residential} Homes • ${stats.buildingCount} Total Buildings</span>
+                    </h4>
+                    <div class="overview-progress-track">
+                        <div class="overview-progress-fill" style="width: ${popPct}%;"></div>
+                    </div>
+                    <div class="overview-breakdown-grid">
+                        ${resText}
+                    </div>
+                </div>
+
+                <div class="overview-section-box">
+                    <h4 class="overview-section-title">
+                        <span>⚡ Utilities, Civic &amp; Infrastructure</span>
+                        <span>${counts.roads} Roads • ${counts.water} River Tiles</span>
+                    </h4>
+                    <div class="overview-breakdown-grid">
+                        <div class="overview-chip-stat">
+                            <span>⚡ Power Grid</span>
+                            <strong style="color: ${powerOk ? "#16a34a" : "#dc2626"};">${this.services.powerDemand}/${this.services.powerCapacity} MW</strong>
+                        </div>
+                        <div class="overview-chip-stat">
+                            <span>💧 Water Supply</span>
+                            <strong style="color: ${waterOk ? "#0284c7" : "#dc2626"};">${this.services.waterDemand}/${this.services.waterCapacity} kL</strong>
+                        </div>
+                        <div class="overview-chip-stat">
+                            <span>🌳 Parks &amp; Decor</span>
+                            <strong>${counts.parks}</strong>
+                        </div>
+                        <div class="overview-chip-stat">
+                            <span>🏭 Factories</span>
+                            <strong>${counts.industry}</strong>
+                        </div>
+                        <div class="overview-chip-stat">
+                            <span>🛍️ Commercial</span>
+                            <strong>${counts.commerce}</strong>
+                        </div>
+                        <div class="overview-chip-stat">
+                            <span>🎓 Civic &amp; Edu</span>
+                            <strong>${counts.services + counts.education}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overview-section-box">
+                    <h4 class="overview-section-title">
+                        <span>📦 Warehouse Inventory &amp; Active Queues</span>
+                        <span>${activeQueueCount} Queued Jobs • General Goods: ${this.getGoods()}</span>
+                    </h4>
+                    <div class="overview-inventory-strip">${rawPills}</div>
+                    <div class="overview-inventory-strip">${finPills}</div>
+                </div>
+            `;
+        },
+
+        // --------------------------------------------------------------------
+        // 13. INDUSTRIAL FACTORIES & COMMERCIAL CRAFTING ENGINE (PHASE 4)
+        // --------------------------------------------------------------------
+        getRawInventory() {
+            if (!this.rawInventory || typeof this.rawInventory !== "object") {
+                this.rawInventory = Object.assign({}, DEFAULT_RAW_INVENTORY);
+            }
+            return this.rawInventory;
+        },
+
+        getFinishedInventory() {
+            if (!this.finishedInventory || typeof this.finishedInventory !== "object") {
+                this.finishedInventory = {};
+            }
+            return this.finishedInventory;
+        },
+
+        getProductionQueues() {
+            if (!this.productionQueues || typeof this.productionQueues !== "object") {
+                this.productionQueues = {};
+            }
+            return this.productionQueues;
+        },
+
+        RAW_MATERIALS,
+        FACTORY_PROFILES,
+        COMMERCIAL_RECIPES,
+        COMMERCIAL_STORE_PROFILES,
+
+        resolveFactoryId(variantId) {
+            if (FACTORY_PROFILES[variantId]) return variantId;
+            return LEGACY_FACTORY_MAP[variantId] || "factory_small";
+        },
+
+        getFactoryProfile(variantId, tier = 1) {
+            const resolvedId = this.resolveFactoryId(variantId);
+            const p = FACTORY_PROFILES[resolvedId] || FACTORY_PROFILES.factory_small;
+            const list = Array.isArray(p.allowedMaterials) ? p.allowedMaterials : (Array.isArray(p.materials) ? p.materials : ["metal", "wood"]);
+            return {
+                id: resolvedId,
+                tierLabel: p.tierLabel || "Factory",
+                roleDesc: p.roleDesc || "Produces designated raw materials.",
+                maxSlots: this.getFactorySlotLimit(resolvedId, tier),
+                speedMultiplier: p.speedMultiplier || 1.0,
+                efficiencyBonusPct: p.efficiencyBonusPct || 0,
+                poweredCoinBonus: p.poweredCoinBonus || 0,
+                allowedMaterials: list.filter(id => Boolean(RAW_MATERIALS[id]))
+            };
+        },
+
+        isMaterialAllowedInFactory(variantId, materialId, tier = 1) {
+            const profile = this.getFactoryProfile(variantId, tier);
+            return profile.allowedMaterials.includes(materialId);
+        },
+
+        getFactorySlotLimit(variantId, tier = 1) {
+            const resolvedId = this.resolveFactoryId(variantId);
+            const profile = FACTORY_PROFILES[resolvedId];
+            const idx = Math.max(0, Math.min(2, (Number(tier) || 1) - 1));
+            if (profile && Array.isArray(profile.slotsByTier)) {
+                return profile.slotsByTier[Math.min(idx, profile.slotsByTier.length - 1)] || 2;
+            }
+            return tier >= 3 ? 4 : (tier === 2 ? 3 : 2);
+        },
+
+        getFactoryAllowedMaterials(variantId, tier = 1) {
+            const profile = this.getFactoryProfile(variantId, tier);
+            return profile.allowedMaterials.map(id => RAW_MATERIALS[id]).filter(Boolean);
+        },
+
+        getCommercialStoreIdForBuilding(variantId) {
+            if (COMMERCIAL_STORE_PROFILES[variantId]) return variantId;
+            return LEGACY_COMMERCE_STORE_MAP[variantId] || "shop_supplies";
+        },
+
+        getRecipesForStore(storeId) {
+            const resolved = this.getCommercialStoreIdForBuilding(storeId);
+            return Object.values(COMMERCIAL_RECIPES).filter(r => r.storeId === resolved);
+        },
+
+        getQueueForBuilding(queueKey, createIfMissing = false) {
+            const queues = this.getProductionQueues();
+            if (!Array.isArray(queues[queueKey])) {
+                if (!createIfMissing) return [];
+                queues[queueKey] = [];
+            }
+            return queues[queueKey];
+        },
+
+        formatDurationSec(totalSec) {
+            const s = Math.max(0, Math.ceil(totalSec));
+            if (s < 60) return `${s}s`;
+            const mins = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${mins}m ${String(rem).padStart(2, "0")}s`;
+        },
+
+        getQueueSummaryForBuilding(queueKey, variantId, tier = 1, toolId = "industry", now = Date.now()) {
+            const queue = this.getQueueForBuilding(queueKey);
+            const isCommercial = toolId === "commerce";
+            const storeProfile = COMMERCIAL_STORE_PROFILES[this.getCommercialStoreIdForBuilding(variantId)];
+            const maxSlots = isCommercial
+                ? (storeProfile ? storeProfile.maxQueue : 3)
+                : this.getFactorySlotLimit(variantId, tier);
+
+            let readyCount = 0;
+            let activeCount = 0;
+            const slots = queue.map(slot => {
+                const startTs = Number(slot.startTimestamp) || now;
+                const endTs = Number(slot.endTimestamp) || (startTs + (Number(slot.durationSec) || 15) * 1000);
+                const durationMs = Math.max(1000, endTs - startTs);
+                const ready = now >= endTs;
+                const started = now >= startTs;
+                let progressPct = 0;
+                let remainingSec = 0;
+                if (ready) {
+                    readyCount++;
+                    progressPct = 100;
+                    remainingSec = 0;
+                } else {
+                    activeCount++;
+                    if (started) {
+                        progressPct = Math.min(99, Math.max(1, Math.round(((now - startTs) / durationMs) * 100)));
+                        remainingSec = Math.ceil((endTs - now) / 1000);
+                    } else {
+                        progressPct = 0;
+                        remainingSec = Math.ceil((endTs - now) / 1000);
+                    }
+                }
+                return Object.assign({}, slot, { ready, started, progressPct, remainingSec });
+            });
+
+            return { maxSlots, readyCount, activeCount, slots };
+        },
+
+        startFactoryProduction(queueKey, variantId, materialId, tier = 1) {
+            const mat = RAW_MATERIALS[materialId];
+            if (!mat) return { ok: false, reason: "Unknown raw material." };
+            const factoryProfile = this.getFactoryProfile(variantId, tier);
+            if (!this.isMaterialAllowedInFactory(variantId, materialId, tier)) {
+                return { ok: false, reason: `${factoryProfile.tierLabel} does not produce ${mat.name}.` };
+            }
+            const cityLevel = this.getCityLevel();
+            if (cityLevel < mat.unlockLevel) {
+                return { ok: false, reason: `${mat.name} unlocks at Level ${mat.unlockLevel}.` };
+            }
+            const maxSlots = this.getFactorySlotLimit(variantId, tier);
+            const queue = this.getQueueForBuilding(queueKey, true);
+            if (queue.length >= maxSlots) {
+                return { ok: false, reason: `All ${maxSlots} factory slots are full.` };
+            }
+            if (mat.coinCost > 0 && !this.spendCodeCoins(mat.coinCost)) {
+                return { ok: false, reason: `Requires ${mat.coinCost} CodeCoins.` };
+            }
+
+            const now = Date.now();
+            const effectiveDurationSec = Math.max(5, Math.round(mat.durationSec * (factoryProfile.speedMultiplier || 1.0)));
+            const entry = {
+                uid: `fac_${materialId}_${now}_${Math.floor(Math.random() * 10000)}`,
+                mode: "factory",
+                itemId: materialId,
+                qty: mat.batchQty || 1,
+                startTimestamp: now,
+                durationSec: effectiveDurationSec,
+                endTimestamp: now + effectiveDurationSec * 1000,
+                bonusPct: factoryProfile.efficiencyBonusPct || 0,
+                poweredCoinBonus: factoryProfile.poweredCoinBonus || 0
+            };
+            queue.push(entry);
+            this.updateHUD();
+            if (window.CityCanvas && typeof window.CityCanvas.render === "function") window.CityCanvas.render();
+            if (window.saveGameProgress) window.saveGameProgress();
+            if (window.AudioManager) window.AudioManager.playSound("click");
+            return { ok: true, slot: entry };
+        },
+
+        collectFactoryProduction(queueKey, slotUid) {
+            const queue = this.getQueueForBuilding(queueKey);
+            const idx = queue.findIndex(s => s.uid === slotUid);
+            if (idx < 0) return { ok: false, reason: "Slot not found." };
+            const slot = queue[idx];
+            const now = Date.now();
+            if (now < slot.endTimestamp) {
+                return { ok: false, reason: "Still producing." };
+            }
+
+            queue.splice(idx, 1);
+            if (queue.length === 0 && this.productionQueues) delete this.productionQueues[queueKey];
+            const mat = RAW_MATERIALS[slot.itemId];
+            const qty = slot.qty || 1;
+            const rawInv = this.getRawInventory();
+            rawInv[slot.itemId] = (rawInv[slot.itemId] || 0) + qty;
+
+            const baseXp = mat ? (mat.xpReward || 5) : 5;
+            const xp = Math.max(baseXp, Math.round(baseXp * (1 + (slot.bonusPct || 0) / 100)));
+            if (slot.poweredCoinBonus > 0) {
+                this.addCodeCoins(slot.poweredCoinBonus);
+            }
+            const suffix = slot.poweredCoinBonus > 0 ? ` (+${slot.poweredCoinBonus} 🪙)` : "";
+            this._awardProductionXp(xp, `+${qty} ${mat ? mat.name : slot.itemId}${suffix}`);
+
+            if (window.CityCanvas && typeof window.CityCanvas.render === "function") window.CityCanvas.render();
+            this.updateHUD();
+            if (window.saveGameProgress) window.saveGameProgress();
+            return { ok: true, itemId: slot.itemId, qty };
+        },
+
+        startCommercialCraft(queueKey, variantId, recipeId) {
+            const resolvedRecipeId = LEGACY_COMMERCIAL_RECIPE_MAP[recipeId] || recipeId;
+            const rec = COMMERCIAL_RECIPES[resolvedRecipeId];
+            if (!rec) return { ok: false, reason: "Unknown recipe." };
+            const storeId = this.getCommercialStoreIdForBuilding(variantId);
+            if (rec.storeId !== storeId) {
+                const sp = COMMERCIAL_STORE_PROFILES[storeId];
+                return { ok: false, reason: `${sp ? sp.storeName : "This store"} cannot craft ${rec.name}.` };
+            }
+            const cityLevel = this.getCityLevel();
+            if (cityLevel < rec.unlockLevel) {
+                return { ok: false, reason: `${rec.name} unlocks at Level ${rec.unlockLevel}.` };
+            }
+
+            const maxSlots = (COMMERCIAL_STORE_PROFILES[storeId] && COMMERCIAL_STORE_PROFILES[storeId].maxQueue) || 3;
+            const queue = this.getQueueForBuilding(queueKey, true);
+            if (queue.length >= maxSlots) {
+                return { ok: false, reason: `Crafting queue (${maxSlots}) is full.` };
+            }
+
+            const rawInv = this.getRawInventory();
+            const reqEntries = Object.entries(rec.ingredients || {});
+            for (const [matId, needed] of reqEntries) {
+                if ((rawInv[matId] || 0) < needed) {
+                    const mat = RAW_MATERIALS[matId];
+                    return { ok: false, reason: `Need ${needed} ${mat ? mat.name : matId}.` };
+                }
+            }
+
+            // Consume raw ingredients
+            for (const [matId, needed] of reqEntries) {
+                rawInv[matId] = Math.max(0, (rawInv[matId] || 0) - needed);
+            }
+
+            const now = Date.now();
+            const lastSlot = queue.length > 0 ? queue[queue.length - 1] : null;
+            const startTs = lastSlot ? Math.max(now, Number(lastSlot.endTimestamp) || now) : now;
+            const entry = {
+                uid: `com_${resolvedRecipeId}_${now}_${Math.floor(Math.random() * 10000)}`,
+                mode: "commercial",
+                itemId: resolvedRecipeId,
+                qty: 1,
+                startTimestamp: startTs,
+                durationSec: rec.durationSec,
+                endTimestamp: startTs + rec.durationSec * 1000
+            };
+            queue.push(entry);
+            this.updateHUD();
+            if (window.CityCanvas && typeof window.CityCanvas.render === "function") window.CityCanvas.render();
+            if (window.saveGameProgress) window.saveGameProgress();
+            if (window.AudioManager) window.AudioManager.playSound("click");
+            return { ok: true, slot: entry };
+        },
+
+        collectCommercialCraft(queueKey, slotUid) {
+            const queue = this.getQueueForBuilding(queueKey);
+            const idx = queue.findIndex(s => s.uid === slotUid);
+            if (idx < 0) return { ok: false, reason: "Craft job not found." };
+            const slot = queue[idx];
+            const now = Date.now();
+            if (now < slot.endTimestamp) {
+                return { ok: false, reason: "Still crafting." };
+            }
+
+            queue.splice(idx, 1);
+            if (queue.length === 0 && this.productionQueues) delete this.productionQueues[queueKey];
+            const recId = LEGACY_COMMERCIAL_RECIPE_MAP[slot.itemId] || slot.itemId;
+            const rec = COMMERCIAL_RECIPES[recId];
+            const qty = slot.qty || 1;
+            const finInv = this.getFinishedInventory();
+            finInv[recId] = (finInv[recId] || 0) + qty;
+            this.addGoods(qty);
+
+            let bonusNote = "";
+            if (rec && rec.bonusCoinsOnCollect > 0) {
+                this.addCodeCoins(rec.bonusCoinsOnCollect);
+                bonusNote += ` +${rec.bonusCoinsOnCollect} 🪙`;
+            }
+            if (rec && rec.yieldsBonusItem) {
+                const pool = Object.values(COMMERCIAL_RECIPES).filter(r => r.storeId !== "shop_vu");
+                if (pool.length > 0) {
+                    const pick = pool[Math.floor(Math.random() * pool.length)];
+                    finInv[pick.id] = (finInv[pick.id] || 0) + 1;
+                    this.addGoods(1);
+                    bonusNote += ` + 1 ${pick.icon} ${pick.name}!`;
+                }
+            }
+
+            const xp = rec ? (rec.xpReward || 10) : 10;
+            this._awardProductionXp(xp, `+${qty} ${rec ? rec.name : recId}${bonusNote}`);
+
+            if (window.CityCanvas && typeof window.CityCanvas.render === "function") window.CityCanvas.render();
+            this.updateHUD();
+            if (window.saveGameProgress) window.saveGameProgress();
+            return { ok: true, itemId: recId, qty };
+        },
+
+        sellFinishedGood(recipeId, count = 1) {
+            const resolvedId = LEGACY_COMMERCIAL_RECIPE_MAP[recipeId] || recipeId;
+            const rec = COMMERCIAL_RECIPES[resolvedId] || COMMERCIAL_RECIPES[recipeId];
+            if (!rec) return { ok: false, reason: "Unknown product." };
+            const finInv = this.getFinishedInventory();
+            const avail = finInv[resolvedId] !== undefined ? finInv[resolvedId] : (finInv[recipeId] || 0);
+            if (avail < count) return { ok: false, reason: "Insufficient stock." };
+            if (finInv[resolvedId] !== undefined) {
+                finInv[resolvedId] = avail - count;
+                if (finInv[resolvedId] <= 0) delete finInv[resolvedId];
+            } else {
+                finInv[recipeId] = avail - count;
+                if (finInv[recipeId] <= 0) delete finInv[recipeId];
+            }
+            const earned = (rec.coinValue || 25) * count;
+            this.addCodeCoins(earned);
+            if (window.AudioManager) window.AudioManager.playSound("correct");
+            if (window.saveGameProgress) window.saveGameProgress();
+            return { ok: true, earned };
+        },
+
+        _awardProductionXp(baseXp, label) {
+            if (typeof window.applyPythonChallengeRewards === "function") {
+                window.applyPythonChallengeRewards({ baseXp, baseCoins: 0 });
+            } else {
+                window.totalXp = (window.totalXp || 0) + baseXp;
+                window.checkpointXp = Math.max(window.checkpointXp || 0, window.totalXp);
+                this.updateHUD();
+            }
+            if (window.AudioManager) window.AudioManager.playSound("build");
+            if (!(window.CityPrefs && window.CityPrefs.floatingPopups === false)) {
+                this.spawnFloatingToast(`📦 Collected ${label} (+${baseXp} XP)`);
+            }
+        },
+
+        openProductionPanel(building, x, y) {
+            const modal = document.getElementById("city-production-modal");
+            if (!modal || !building) return;
+
+            const queueKey = (window.CityCanvas && typeof window.CityCanvas.getBuildingQueueKey === "function")
+                ? window.CityCanvas.getBuildingQueueKey(building, x, y)
+                : String(building.id || `${building.type}_${x}_${y}`);
+
+            this._activeProductionContext = {
+                queueKey,
+                variantId: building.variantId || building.type || "factory_small",
+                tier: building.tier || building.level || 1,
+                toolId: building.toolId || "industry",
+                name: building.name || "Production Building",
+                x,
+                y
+            };
+
+            this.renderProductionPanel();
+            modal.style.display = "flex";
+
+            if (this._productionTimer) clearInterval(this._productionTimer);
+            this._productionTimer = setInterval(() => {
+                const m = document.getElementById("city-production-modal");
+                if (!m || m.style.display === "none") {
+                    clearInterval(this._productionTimer);
+                    this._productionTimer = null;
+                    return;
+                }
+                this.renderProductionPanel();
+            }, 1000);
+        },
+
+        closeProductionPanel() {
+            const modal = document.getElementById("city-production-modal");
+            if (modal) modal.style.display = "none";
+            if (this._productionTimer) {
+                clearInterval(this._productionTimer);
+                this._productionTimer = null;
+            }
+            this._activeProductionContext = null;
+        },
+
+        renderProductionPanel() {
+            const ctxObj = this._activeProductionContext;
+            const body = document.getElementById("city-production-body");
+            const badgeEl = document.getElementById("city-production-badge");
+            const titleEl = document.getElementById("city-production-title");
+            if (!ctxObj || !body) return;
+
+            const isCommercial = ctxObj.toolId === "commerce";
+            const storeId = isCommercial ? this.getCommercialStoreIdForBuilding(ctxObj.variantId) : null;
+            const storeProfile = storeId ? COMMERCIAL_STORE_PROFILES[storeId] : null;
+            const factoryProfile = !isCommercial ? this.getFactoryProfile(ctxObj.variantId, ctxObj.tier) : null;
+            const summary = this.getQueueSummaryForBuilding(ctxObj.queueKey, ctxObj.variantId, ctxObj.tier, ctxObj.toolId);
+            const rawInv = this.getRawInventory();
+            const finInv = this.getFinishedInventory();
+            const cityLevel = this.getCityLevel();
+
+            if (badgeEl) {
+                badgeEl.textContent = isCommercial
+                    ? `${storeProfile ? storeProfile.icon : "🛍️"} COMMERCIAL CRAFTING • SEQUENTIAL QUEUE`
+                    : `🏭 ${factoryProfile.tierLabel.toUpperCase()} • ${summary.maxSlots} PARALLEL SLOTS`;
+            }
+            if (titleEl) {
+                titleEl.textContent = ctxObj.name.toUpperCase();
+            }
+
+            const slotsHtml = [];
+            for (let i = 0; i < summary.maxSlots; i++) {
+                const slot = summary.slots[i];
+                if (!slot) {
+                    slotsHtml.push(`
+                        <div class="production-slot-card empty">
+                            <span class="production-slot-icon">${isCommercial ? "🧁" : "⚙️"}</span>
+                            <span class="production-slot-name">Empty Slot</span>
+                            <span style="font-size: 0.7rem;">Select below</span>
+                        </div>
+                    `);
+                } else {
+                    const meta = isCommercial ? COMMERCIAL_RECIPES[slot.itemId] : RAW_MATERIALS[slot.itemId];
+                    const label = meta ? meta.name : slot.itemId;
+                    const icon = meta ? meta.icon : "📦";
+                    slotsHtml.push(`
+                        <div class="production-slot-card ${slot.ready ? "ready" : ""}">
+                            <span class="production-slot-icon">${icon}</span>
+                            <span class="production-slot-name">${label}</span>
+                            <div class="production-slot-progress">
+                                <div class="production-slot-progress-fill" style="width: ${slot.progressPct}%;"></div>
+                            </div>
+                            ${slot.ready
+                                ? `<button type="button" class="production-collect-btn" data-collect-uid="${slot.uid}">Collect ✓</button>`
+                                : `<span class="production-slot-timer">${slot.started ? this.formatDurationSec(slot.remainingSec) : `Queued (${this.formatDurationSec(slot.remainingSec)})`}</span>`
+                            }
+                        </div>
+                    `);
+                }
+            }
+
+            const rawStripHtml = Object.values(RAW_MATERIALS).map(mat => {
+                const qty = rawInv[mat.id] || 0;
+                return `<span class="inv-pill-chip ${qty === 0 ? "empty" : ""}">${mat.icon} ${mat.name}: <strong data-raw-count="${mat.id}">${qty}</strong></span>`;
+            }).join("");
+
+            let catalogHtml = "";
+            if (isCommercial) {
+                const recipes = this.getRecipesForStore(storeId);
+                catalogHtml = recipes.map(rec => {
+                    const unlocked = cityLevel >= rec.unlockLevel;
+                    const ingEntries = Object.entries(rec.ingredients || {});
+                    const hasAll = ingEntries.every(([mId, qty]) => (rawInv[mId] || 0) >= qty);
+                    const queueFull = summary.slots.length >= summary.maxSlots;
+                    const inStock = finInv[rec.id] || 0;
+                    const reqBadges = ingEntries.map(([mId, qty]) => {
+                        const mat = RAW_MATERIALS[mId];
+                        const have = rawInv[mId] || 0;
+                        return `<span class="req-badge ${have < qty ? "missing" : ""}">${mat ? mat.icon : ""} ${have}/${qty} ${mat ? mat.name : mId}</span>`;
+                    }).join("");
+
+                    return `
+                        <div class="production-item-card ${unlocked ? "" : "locked"}">
+                            <div class="production-item-top">
+                                <span class="item-emoji">${rec.icon}</span>
+                                <div>
+                                    <h5 class="item-title">${rec.name}</h5>
+                                    <span class="item-sub">⏱️ ${rec.durationSec}s • Sells ${rec.coinValue} 🪙 • +${rec.xpReward} XP</span>
+                                </div>
+                            </div>
+                            <div class="production-req-row">${reqBadges}</div>
+                            <div class="production-item-actions">
+                                <button type="button" class="production-start-btn" data-craft-id="${rec.id}" ${(!unlocked || !hasAll || queueFull) ? "disabled" : ""}>
+                                    ${!unlocked ? `🔒 LVL ${rec.unlockLevel}` : (queueFull ? "Queue Full" : (hasAll ? "Craft ➔" : "Need Mats"))}
+                                </button>
+                                ${inStock > 0
+                                    ? `<button type="button" class="production-sell-btn" data-sell-id="${rec.id}">Sell (${inStock}) +${rec.coinValue} 🪙</button>`
+                                    : `<span style="font-size:0.72rem;color:#8c5a32;font-weight:700;">Stock: 0</span>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            } else {
+                const mats = this.getFactoryAllowedMaterials(ctxObj.variantId, ctxObj.tier);
+                catalogHtml = mats.map(mat => {
+                    const unlocked = cityLevel >= mat.unlockLevel;
+                    const queueFull = summary.slots.length >= summary.maxSlots;
+                    const canAfford = mat.coinCost <= 0 || this.getCodeCoins() >= mat.coinCost;
+                    const inStock = rawInv[mat.id] || 0;
+                    return `
+                        <div class="production-item-card ${unlocked ? "" : "locked"}">
+                            <div class="production-item-top">
+                                <span class="item-emoji">${mat.icon}</span>
+                                <div>
+                                    <h5 class="item-title">${mat.name}</h5>
+                                    <span class="item-sub">⏱️ ${Math.max(5, Math.round(mat.durationSec * (factoryProfile.speedMultiplier || 1.0)))}s • +${Math.max(mat.xpReward, Math.round(mat.xpReward * (1 + (factoryProfile.efficiencyBonusPct || 0) / 100)))} XP • Stock: ${inStock}</span>
+                                </div>
+                            </div>
+                            <div class="production-item-actions">
+                                <button type="button" class="production-start-btn" data-produce-id="${mat.id}" ${(!unlocked || queueFull || !canAfford) ? "disabled" : ""}>
+                                    ${!unlocked ? `🔒 LVL ${mat.unlockLevel}` : (queueFull ? "Slots Full" : (mat.coinCost > 0 ? `Produce (${mat.coinCost} 🪙)` : "Produce Free"))}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            body.innerHTML = `
+                <div class="production-hero-bar">
+                    <div class="production-hero-preview">
+                        <canvas id="production-hero-thumb" width="58" height="58"></canvas>
+                    </div>
+                    <div class="production-hero-meta">
+                        <h4>${ctxObj.name} ${storeProfile && ctxObj.variantId !== storeId ? `<small style="font-weight:700;color:#8c5a32;">(${storeProfile.storeName})</small>` : (!isCommercial && factoryProfile ? `<small style="font-weight:700;color:#0284c7;">(${factoryProfile.tierLabel})</small>` : "")}</h4>
+                        <p>${isCommercial
+                            ? `Sequential Crafting Counter (${summary.slots.length}/${summary.maxSlots} queued) • Turn raw materials into high-value goods!`
+                            : `${factoryProfile.roleDesc} (${summary.slots.length}/${summary.maxSlots} active slots)`}</p>
+                    </div>
+                </div>
+
+                <div class="overview-section-box">
+                    <h4 class="overview-section-title">
+                        <span>📦 Raw Material Warehouse</span>
+                        <span>General Goods: ${this.getGoods()}</span>
+                    </h4>
+                    <div class="overview-inventory-strip">${rawStripHtml}</div>
+                </div>
+
+                <div class="overview-section-box">
+                    <h4 class="overview-section-title">
+                        <span>${isCommercial ? "🧁 Crafting Queue" : "⚙️ Factory Production Slots"}</span>
+                        <span>${summary.readyCount > 0 ? `${summary.readyCount} Ready to Collect!` : `${summary.activeCount} In Progress`}</span>
+                    </h4>
+                    <div class="production-queue-grid">${slotsHtml.join("")}</div>
+                </div>
+
+                <div class="overview-section-box">
+                    <h4 class="overview-section-title">
+                        <span>${isCommercial ? "🛍️ Available Store Recipes" : "🔩 Raw Material Batches"}</span>
+                        <span>City Level ${cityLevel}</span>
+                    </h4>
+                    <div class="production-catalog-grid">${catalogHtml}</div>
+                </div>
+            `;
+
+            const thumb = document.getElementById("production-hero-thumb");
+            if (thumb && window.CityCanvas && typeof window.CityCanvas.renderShopSpriteThumb === "function") {
+                window.CityCanvas.renderShopSpriteThumb(thumb, ctxObj.variantId);
+            }
+
+            body.querySelectorAll("[data-produce-id]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const res = this.startFactoryProduction(ctxObj.queueKey, ctxObj.variantId, btn.getAttribute("data-produce-id"), ctxObj.tier);
+                    if (!res.ok && window.showToast) window.showToast("", "Factory Notice", res.reason, "", "🏭");
+                    this.renderProductionPanel();
+                    this.refreshOpenInspectorIfMatching();
+                });
+            });
+
+            body.querySelectorAll("[data-craft-id]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const res = this.startCommercialCraft(ctxObj.queueKey, ctxObj.variantId, btn.getAttribute("data-craft-id"));
+                    if (!res.ok && window.showToast) window.showToast("", "Crafting Notice", res.reason, "", "🛍️");
+                    this.renderProductionPanel();
+                    this.refreshOpenInspectorIfMatching();
+                });
+            });
+
+            body.querySelectorAll("[data-collect-uid]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const uid = btn.getAttribute("data-collect-uid");
+                    if (isCommercial) this.collectCommercialCraft(ctxObj.queueKey, uid);
+                    else this.collectFactoryProduction(ctxObj.queueKey, uid);
+                    this.renderProductionPanel();
+                    this.refreshOpenInspectorIfMatching();
+                });
+            });
+
+            body.querySelectorAll("[data-sell-id]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const res = this.sellFinishedGood(btn.getAttribute("data-sell-id"), 1);
+                    if (res.ok && !(window.CityPrefs && window.CityPrefs.floatingPopups === false)) {
+                        this.spawnFloatingToast(`🪙 Sold crafted item for +${res.earned} CodeCoins!`);
+                    }
+                    this.renderProductionPanel();
+                });
+            });
+        },
+
+        refreshOpenInspectorIfMatching() {
+            if (window.CityCanvas && window.CityCanvas.selectedTile && window.CityCanvas.selectedBuilding &&
+                window.CityCanvas.inspectorEl && window.CityCanvas.inspectorEl.style.display === "block") {
+                const { x, y } = window.CityCanvas.selectedTile;
+                window.CityCanvas.showInspector(window.CityCanvas.selectedBuilding, x, y);
+            }
         },
 
         hexToRgb(hex) {

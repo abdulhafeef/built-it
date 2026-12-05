@@ -2300,9 +2300,12 @@ const SOUND_PRIORITIES = {
 
 const AudioManager = {
     enabled: true,
+    musicEnabled: true,
     audioCtx: null,
     lastSoundType: null,
     lastSoundTime: 0,
+    musicTimer: null,
+    _musicStep: 0,
 
     init() {
         if (!this.audioCtx) {
@@ -2314,6 +2317,51 @@ const AudioManager = {
         if (this.audioCtx && this.audioCtx.state === "suspended") {
             this.audioCtx.resume();
         }
+        if (this.enabled && this.musicEnabled && !this.musicTimer) {
+            this.startAmbientChimes();
+        }
+    },
+
+    startAmbientChimes() {
+        if (this.musicTimer) return;
+        const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99];
+        this.musicTimer = setInterval(() => {
+            if (!this.enabled || !this.musicEnabled || !this.audioCtx || document.hidden) return;
+            if (this.audioCtx.state !== "running") return;
+            try {
+                const now = this.audioCtx.currentTime;
+                const freq = notes[this._musicStep % notes.length];
+                this._musicStep++;
+                const osc = this.audioCtx.createOscillator();
+                const gain = this.audioCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.015, now);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+                osc.connect(gain);
+                gain.connect(this.audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.48);
+            } catch (e) {}
+        }, 5200);
+    },
+
+    stopAmbientChimes() {
+        if (this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+        }
+    },
+
+    setMusicEnabled(val) {
+        this.musicEnabled = Boolean(val);
+        if (this.musicEnabled && this.enabled) {
+            this.init();
+            this.startAmbientChimes();
+        } else {
+            this.stopAmbientChimes();
+        }
+        if (typeof syncSettingsModalUI === "function") syncSettingsModalUI();
     },
 
     toggle() {
@@ -2321,12 +2369,16 @@ const AudioManager = {
         if (this.enabled) {
             this.init();
             this.playSound("click");
+            if (this.musicEnabled) this.startAmbientChimes();
+        } else {
+            this.stopAmbientChimes();
         }
         if (soundToggleIcon && soundToggleLabel && soundToggleBtn) {
             soundToggleIcon.textContent = this.enabled ? "🔊" : "🔇";
             soundToggleLabel.textContent = this.enabled ? "Sound ON" : "Sound OFF";
             soundToggleBtn.classList.toggle("is-muted", !this.enabled);
         }
+        if (typeof syncSettingsModalUI === "function") syncSettingsModalUI();
     },
 
     playSound(type) {
@@ -3400,8 +3452,39 @@ function validateSaveData(data) {
         triggeredMilestones: Array.isArray(rawCrisis.triggeredMilestones) ? rawCrisis.triggeredMilestones.filter(function (id) { return typeof id === "string"; }) : []
     };
 
+    const rawPrefs = (data.cityPrefs && typeof data.cityPrefs === "object") ? data.cityPrefs : {};
+    const validatedPrefs = {
+        soundEnabled: rawPrefs.soundEnabled !== false,
+        musicEnabled: rawPrefs.musicEnabled !== false,
+        floatingPopups: rawPrefs.floatingPopups !== false,
+        showTileCoords: rawPrefs.showTileCoords !== false
+    };
+
+    const rawCityState = (data.cityState && typeof data.cityState === "object")
+        ? Object.assign({}, data.cityState)
+        : null;
+    const hasTopLevelProd = Boolean(
+        (data.rawInventory && typeof data.rawInventory === "object") ||
+        (data.finishedInventory && typeof data.finishedInventory === "object") ||
+        (data.productionQueues && typeof data.productionQueues === "object")
+    );
+    const validatedCityState = (rawCityState || hasTopLevelProd)
+        ? Object.assign({}, rawCityState || {}, {
+            rawInventory: (rawCityState && rawCityState.rawInventory && typeof rawCityState.rawInventory === "object")
+                ? rawCityState.rawInventory
+                : (data.rawInventory && typeof data.rawInventory === "object" ? data.rawInventory : undefined),
+            finishedInventory: (rawCityState && rawCityState.finishedInventory && typeof rawCityState.finishedInventory === "object")
+                ? rawCityState.finishedInventory
+                : (data.finishedInventory && typeof data.finishedInventory === "object" ? data.finishedInventory : undefined),
+            productionQueues: (rawCityState && rawCityState.productionQueues && typeof rawCityState.productionQueues === "object")
+                ? rawCityState.productionQueues
+                : (data.productionQueues && typeof data.productionQueues === "object" ? data.productionQueues : undefined)
+        })
+        : null;
+
     return {
         version: data.version,
+        timestamp: typeof data.timestamp === "number" ? data.timestamp : null,
         completedLevels: validatedCompleted,
         checkpointXp: checkpointXpVal,
         totalXp: totalXpVal,
@@ -3418,10 +3501,11 @@ function validateSaveData(data) {
         dailyStreak: validatedDaily,
         conceptMastery: data.conceptMastery && typeof data.conceptMastery === "object" ? data.conceptMastery : null,
         dailyBuild: data.dailyBuild && typeof data.dailyBuild === "object" ? data.dailyBuild : null,
-        cityState: data.cityState && typeof data.cityState === "object" ? data.cityState : null,
+        cityState: validatedCityState,
         cityCanvasState: data.cityCanvasState && typeof data.cityCanvasState === "object" ? data.cityCanvasState : null,
         cityQuestState: validatedQuestState,
         cityCrisisState: validatedCrisisState,
+        cityPrefs: validatedPrefs,
         metrics: data.metrics && typeof data.metrics === "object" ? data.metrics : null
     };
 }
@@ -3524,6 +3608,12 @@ function saveGameProgress() {
             cityCanvasState: (window.CityCanvas && window.CityCanvas.getState && window.CityCanvas.grid && window.CityCanvas.grid.length > 0) ? window.CityCanvas.getState() : null,
             cityQuestState: (window.CityQuestManager && typeof window.CityQuestManager.getData === "function") ? window.CityQuestManager.getData() : null,
             cityCrisisState: (window.CityCrisisManager && typeof window.CityCrisisManager.getData === "function") ? window.CityCrisisManager.getData() : null,
+            cityPrefs: {
+                soundEnabled: Boolean(AudioManager.enabled),
+                musicEnabled: Boolean(AudioManager.musicEnabled),
+                floatingPopups: !(window.CityPrefs && window.CityPrefs.floatingPopups === false),
+                showTileCoords: !(window.CityPrefs && window.CityPrefs.showTileCoords === false)
+            },
             metrics: {
                 totalQuestionsAttempted: totalQuestionsAttempted,
                 totalCorrectAnswers: totalCorrectAnswers,
@@ -3536,6 +3626,7 @@ function saveGameProgress() {
             }
         };
 
+        window._lastSaveTimestamp = saveData.timestamp;
         SafeStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(saveData));
         updateStartScreenUI(hasSavedProgress());
         return true;
@@ -3755,6 +3846,21 @@ function loadGameProgress() {
         window.totalXp = totalXp;
         window.checkpointXp = checkpointXp;
 
+        if (valid.cityPrefs) {
+            AudioManager.enabled = valid.cityPrefs.soundEnabled !== false;
+            AudioManager.musicEnabled = valid.cityPrefs.musicEnabled !== false;
+            if (!window.CityPrefs) window.CityPrefs = { floatingPopups: true, showTileCoords: true };
+            window.CityPrefs.floatingPopups = valid.cityPrefs.floatingPopups !== false;
+            window.CityPrefs.showTileCoords = valid.cityPrefs.showTileCoords !== false;
+            if (soundToggleIcon && soundToggleLabel && soundToggleBtn) {
+                soundToggleIcon.textContent = AudioManager.enabled ? "🔊" : "🔇";
+                soundToggleLabel.textContent = AudioManager.enabled ? "Sound ON" : "Sound OFF";
+                soundToggleBtn.classList.toggle("is-muted", !AudioManager.enabled);
+            }
+        }
+        window._lastSaveTimestamp = valid.timestamp || Date.now();
+        syncSettingsModalUI();
+
         return true;
     } catch (e) {
         console.warn("BUILD IT! loadGameProgress exception:", e);
@@ -3763,8 +3869,47 @@ function loadGameProgress() {
     }
 }
 
+window.CityPrefs = window.CityPrefs || {
+    floatingPopups: true,
+    showTileCoords: true
+};
+
+function syncSettingsModalUI() {
+    const sfxBtn = document.getElementById("settings-sfx-toggle");
+    const musicBtn = document.getElementById("settings-music-toggle");
+    const popupsBtn = document.getElementById("settings-popups-toggle");
+    const coordsBtn = document.getElementById("settings-coords-toggle");
+    const saveStatusEl = document.getElementById("settings-save-status");
+
+    const applyToggleBtn = function (btn, isOn) {
+        if (!btn) return;
+        btn.classList.toggle("is-on", Boolean(isOn));
+        btn.textContent = isOn ? "ON" : "OFF";
+        btn.setAttribute("aria-pressed", String(Boolean(isOn)));
+    };
+
+    applyToggleBtn(sfxBtn, AudioManager.enabled);
+    applyToggleBtn(musicBtn, AudioManager.musicEnabled);
+    applyToggleBtn(popupsBtn, window.CityPrefs.floatingPopups !== false);
+    applyToggleBtn(coordsBtn, window.CityPrefs.showTileCoords !== false);
+
+    if (saveStatusEl) {
+        const ts = window._lastSaveTimestamp;
+        if (ts) {
+            const d = new Date(ts);
+            const hh = String(d.getHours()).padStart(2, "0");
+            const mm = String(d.getMinutes()).padStart(2, "0");
+            const ss = String(d.getSeconds()).padStart(2, "0");
+            saveStatusEl.textContent = `Last saved at ${hh}:${mm}:${ss} • Local Storage OK`;
+        } else {
+            saveStatusEl.textContent = "Ready • Auto-saves to browser storage";
+        }
+    }
+}
+
 function openNewGameModal() {
     const modal = document.getElementById("new-game-confirm-modal");
+    syncSettingsModalUI();
     if (modal) {
         modal.style.display = "flex";
     }
@@ -3821,6 +3966,9 @@ function resetWorldProgressForNewRun() {
             window.CityEngine.economy.codeCoins = 250;
             window.CityEngine.economy.goods = 10;
         }
+        window.CityEngine.rawInventory = { metal: 2, wood: 2, plastic: 0, seeds: 0, minerals: 0, chemicals: 0 };
+        window.CityEngine.finishedInventory = {};
+        window.CityEngine.productionQueues = {};
         window.CityEngine.lastKnownCityLevel = 1;
         if (window.CityQuestManager && typeof window.CityQuestManager.reset === "function") {
             window.CityQuestManager.reset();
@@ -3911,6 +4059,9 @@ function clearSavedProgress() {
             window.CityEngine.economy.codeCoins = 250;
             window.CityEngine.economy.goods = 10;
         }
+        window.CityEngine.rawInventory = { metal: 2, wood: 2, plastic: 0, seeds: 0, minerals: 0, chemicals: 0 };
+        window.CityEngine.finishedInventory = {};
+        window.CityEngine.productionQueues = {};
         window.CityEngine.lastKnownCityLevel = 1;
         if (window.CityQuestManager && typeof window.CityQuestManager.reset === "function") {
             window.CityQuestManager.reset();
@@ -7740,7 +7891,35 @@ document.addEventListener("keydown", function (e) {
         return; // Don't trigger gameplay behind the modal
     }
 
-    // New Game Confirmation Modal (Modal is open)
+    // Production / Crafting Modal (Modal is open)
+    const prodModal = document.getElementById("city-production-modal");
+    if (prodModal && prodModal.style.display !== "none" && prodModal.style.display !== "") {
+        if (e.key === "Escape") {
+            if (window.CityEngine && typeof window.CityEngine.closeProductionPanel === "function") {
+                window.CityEngine.closeProductionPanel();
+            } else {
+                prodModal.style.display = "none";
+            }
+            return;
+        }
+        return;
+    }
+
+    // City Overview Modal (Modal is open)
+    const ovModal = document.getElementById("city-overview-modal");
+    if (ovModal && ovModal.style.display !== "none" && ovModal.style.display !== "") {
+        if (e.key === "Escape") {
+            if (window.CityEngine && typeof window.CityEngine.closeCityOverviewModal === "function") {
+                window.CityEngine.closeCityOverviewModal();
+            } else {
+                ovModal.style.display = "none";
+            }
+            return;
+        }
+        return;
+    }
+
+    // New Game / Settings Modal (Modal is open)
     const ngModal = document.getElementById("new-game-confirm-modal");
     if (ngModal && ngModal.style.display !== "none" && ngModal.style.display !== "") {
         if (e.key === "Escape") {
@@ -7922,6 +8101,62 @@ if (newGameConfirmModal) {
         }
     });
 }
+
+// Settings modal toggles & Save Now control
+const settingsSfxToggle = document.getElementById("settings-sfx-toggle");
+if (settingsSfxToggle) {
+    settingsSfxToggle.addEventListener("click", function () {
+        AudioManager.toggle();
+        saveGameProgress();
+    });
+}
+const settingsMusicToggle = document.getElementById("settings-music-toggle");
+if (settingsMusicToggle) {
+    settingsMusicToggle.addEventListener("click", function () {
+        AudioManager.setMusicEnabled(!AudioManager.musicEnabled);
+        saveGameProgress();
+    });
+}
+const settingsPopupsToggle = document.getElementById("settings-popups-toggle");
+if (settingsPopupsToggle) {
+    settingsPopupsToggle.addEventListener("click", function () {
+        AudioManager.playSound("click");
+        window.CityPrefs.floatingPopups = !(window.CityPrefs.floatingPopups !== false);
+        syncSettingsModalUI();
+        saveGameProgress();
+    });
+}
+const settingsCoordsToggle = document.getElementById("settings-coords-toggle");
+if (settingsCoordsToggle) {
+    settingsCoordsToggle.addEventListener("click", function () {
+        AudioManager.playSound("click");
+        window.CityPrefs.showTileCoords = !(window.CityPrefs.showTileCoords !== false);
+        syncSettingsModalUI();
+        if (window.CityEngine && typeof window.CityEngine.refreshOpenInspectorIfMatching === "function") {
+            window.CityEngine.refreshOpenInspectorIfMatching();
+        }
+        saveGameProgress();
+    });
+}
+const settingsSaveNowBtn = document.getElementById("settings-save-now-btn");
+if (settingsSaveNowBtn) {
+    settingsSaveNowBtn.addEventListener("click", function () {
+        AudioManager.playSound("correct");
+        window._lastSaveTimestamp = Date.now();
+        saveGameProgress();
+        syncSettingsModalUI();
+        if (window.showToast) {
+            window.showToast("", "CITY SAVED", "Your progress & production queues are safely stored locally.", "", "💾");
+        }
+    });
+}
+
+// Prevent wheel zoom leak on Overview, Settings & Production modals
+document.querySelectorAll("#city-overview-modal, #city-production-modal, #new-game-confirm-modal").forEach(function (ovEl) {
+    ovEl.addEventListener("wheel", function (e) {
+        e.stopPropagation();
+    }, { passive: true });
+});
 
 // Bind World Map Actions & Navigation
 if (mapBackBtn) {

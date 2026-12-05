@@ -187,7 +187,15 @@
         house_apartment:      { sheet: "sprites_dense", cols: 5, rows: 6, col: 3, row: 3, scale: 1.02, rowShift: 0.1523, cropBottom: 0.1152, bottomAnchor: 1.000 },
         house_tower:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 0, scale: 1.04, rowShift: 0.0176, cropBottom: -0.0840, bottomAnchor: 1.000 },
 
-        // --- FACTORIES ---
+        // --- INDUSTRIAL FACTORIES (6 TRUE TIERS) ---
+        factory_small:        { sheet: "sprites_main",     cols: 5, rows: 6, col: 1, row: 4, scale: 1.02, rowShift: 0.0000, cropBottom: 0.0117, bottomAnchor: 1.000 },
+        factory_basic:        { sheet: "sprites_main",     cols: 5, rows: 6, col: 2, row: 4, scale: 1.02, rowShift: 0.1367, cropBottom: 0.1650, bottomAnchor: 1.000 },
+        factory_mass:         { sheet: "sprites_main",     cols: 5, rows: 6, col: 3, row: 4, scale: 1.02, rowShift: 0.1074, cropBottom: 0.1270, bottomAnchor: 1.000 },
+        factory_hightech:     { sheet: "sprites_main",     cols: 5, rows: 6, col: 4, row: 4, scale: 1.02, rowShift: 0.0986, cropBottom: 0.1152, bottomAnchor: 1.000 },
+        factory_nanotech:     { sheet: "sprites_infra",    cols: 5, rows: 6, col: 4, row: 2, scale: 1.04, rowShift: 0.0000, cropBottom: 0.0412, bottomAnchor: 1.000, hOffset: 0.04 },
+        factory_powered:      { sheet: "sprites_services", cols: 5, rows: 6, col: 2, row: 5, scale: 1.02, rowShift: 0.0647, cropBottom: 0.1647, bottomAnchor: 1.000 },
+
+        // Legacy factory sprites preserved for backward-compatible rendering
         factory_bakery:       { sheet: "sprites_shops",   cols: 5, rows: 6, col: 3, row: 1, scale: 1.00, rowShift: 0.0693, cropBottom: 0.1006, bottomAnchor: 1.000 },
         factory_feed_mill:    { sheet: "sprites_farm",    cols: 5, rows: 6, col: 4, row: 2, scale: 1.02, rowShift: 0.0889, cropBottom: -0.0254, bottomAnchor: 1.000 },
         feed_mill_tower:      { sheet: "feed_mill_tower", cols: 1, rows: 1, col: 0, row: 0, scale: 1.02, rowShift: 0,      cropBottom: 0,       bottomAnchor: 1.000 },
@@ -197,11 +205,25 @@
         industry_t2:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 4, row: 4, scale: 1.02, rowShift: 0.0986, cropBottom: 0.1152, bottomAnchor: 1.000 },
         factory_furniture:    { sheet: "sprites_main",  cols: 5, rows: 6, col: 2, row: 4, scale: 1.02, rowShift: 0.1367, cropBottom: 0.1650, bottomAnchor: 1.000 },
 
-        // --- COMMUNITY ---
+        // --- COMMERCIAL STORES (15 STORES) & COMMUNITY ---
+        shop_supplies:        { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 5, scale: 1.02, rowShift: 0.0645, cropBottom: 0.1290, bottomAnchor: 1.000 },
+        shop_hardware:        { sheet: "sprites_shops", cols: 5, rows: 6, col: 1, row: 0, scale: 1.02, rowShift: 0.0352, cropBottom: 0.0352, bottomAnchor: 1.000 },
+        community_market:     { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 0, scale: 1.02, rowShift: 0.1406, cropBottom: 0.1152, bottomAnchor: 1.000 },
+        shop_furniture:       { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 4, scale: 1.02, rowShift: 0.0323, cropBottom: 0.0470, bottomAnchor: 1.000 },
+        shop_garden:          { sheet: "sprites_shops", cols: 5, rows: 6, col: 1, row: 1, scale: 1.02, rowShift: 0.0000, cropBottom: 0.0264, bottomAnchor: 1.000 },
+        shop_donut:           { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 1, scale: 1.00, rowShift: 0.0000, cropBottom: 0.0293, bottomAnchor: 1.000 },
+        shop_fashion:         { sheet: "sprites_shops", cols: 5, rows: 6, col: 0, row: 4, scale: 1.02, rowShift: 0.0381, cropBottom: 0.0557, bottomAnchor: 1.000 },
+        shop_fastfood:        { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 2, scale: 1.02, rowShift: 0.1173, cropBottom: 0.2023, bottomAnchor: 1.000 },
+        shop_appliances:      { sheet: "sprites_shops", cols: 5, rows: 6, col: 2, row: 1, scale: 1.02, rowShift: 0.0000, cropBottom: 0.0323, bottomAnchor: 1.000 },
+        shop_sports:          { sheet: "sprites_shops", cols: 5, rows: 6, col: 1, row: 2, scale: 1.02, rowShift: 0.0704, cropBottom: 0.1232, bottomAnchor: 1.000 },
+        shop_toy:             { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 4, scale: 1.02, rowShift: 0.1689, cropBottom: 0.1943, bottomAnchor: 1.000 },
+        shop_restoration:     { sheet: "sprites_main",  cols: 5, rows: 6, col: 3, row: 5, scale: 1.02, rowShift: 0.0733, cropBottom: 0.0821, bottomAnchor: 1.000 },
+        shop_country:         { sheet: "sprites_shops", cols: 5, rows: 6, col: 4, row: 2, scale: 1.02, rowShift: 0.0205, cropBottom: 0.0440, bottomAnchor: 1.000 },
+        shop_dessert:         { sheet: "sprites_shops", cols: 5, rows: 6, col: 2, row: 2, scale: 1.02, rowShift: 0.1114, cropBottom: 0.1818, bottomAnchor: 1.000 },
+        shop_vu:              { sheet: "sprites_shops", cols: 5, rows: 6, col: 0, row: 5, scale: 1.02, rowShift: 0.0968, cropBottom: 0.1672, bottomAnchor: 1.000 },
         commerce_cafe:        { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 4, scale: 1.02, rowShift: 0.1689, cropBottom: 0.1943, bottomAnchor: 1.000 },
         commerce_t2:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 4, row: 3, scale: 1.02, rowShift: 0.1550, cropBottom: 0.1450, bottomAnchor: 1.000 },
         commerce_t3:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 1, row: 0, scale: 1.02, rowShift: 0.0352, cropBottom: -0.0459, bottomAnchor: 1.000 },
-        community_market:     { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 0, scale: 1.02, rowShift: 0.1406, cropBottom: 0.1152, bottomAnchor: 1.000 },
         community_garage:     { sheet: "sprites_shops", cols: 5, rows: 6, col: 2, row: 4, scale: 1.02, rowShift: 0.0313, cropBottom: 0.0537, bottomAnchor: 1.000 },
         community_music:      { sheet: "sprites_shops", cols: 5, rows: 6, col: 2, row: 5, scale: 1.02, rowShift: 0.0391, cropBottom: 0.0684, bottomAnchor: 1.000 },
         community_theater:    { sheet: "sprites_shops", cols: 5, rows: 6, col: 0, row: 2, scale: 1.02, rowShift: 0.0889, cropBottom: 0.1504, bottomAnchor: 1.000 },
@@ -246,6 +268,21 @@
         factory_textile: [
             { fx: 0.165, fy: 0.220, scale: 0.78, warm: false },
             { fx: 0.525, fy: 0.030, scale: 0.85, warm: false }
+        ],
+        factory_basic: [
+            { fx: 0.445, fy: 0.055, scale: 0.78, warm: false },
+            { fx: 0.505, fy: 0.105, scale: 0.76, warm: false }
+        ],
+        factory_mass: [
+            { fx: 0.560, fy: 0.140, scale: 0.80, warm: false },
+            { fx: 0.680, fy: 0.200, scale: 0.78, warm: false },
+            { fx: 0.740, fy: 0.250, scale: 0.72, warm: false }
+        ],
+        factory_hightech: [
+            { fx: 0.300, fy: 0.170, scale: 0.75, warm: false },
+            { fx: 0.610, fy: 0.060, scale: 0.85, warm: false },
+            { fx: 0.770, fy: 0.130, scale: 0.80, warm: false },
+            { fx: 0.870, fy: 0.190, scale: 0.75, warm: false }
         ],
         industry_foundry: [
             { fx: 0.560, fy: 0.140, scale: 0.80, warm: false },
@@ -337,8 +374,8 @@
     const CITY_CATEGORIES = {
         residential: { id: "residential", label: "Housing",     unlockLevel: 1, defaultVariant: "house_small",      variants: ["house_small", "house_medium", "house_townhouse", "house_large", "house_duplex", "house_apartment", "house_tower"] },
         roads:       { id: "roads",       label: "Roads",       unlockLevel: 1, defaultVariant: "road_segment",     variants: ["road_segment"] },
-        industry:    { id: "industry",    label: "Factories",   unlockLevel: 2, defaultVariant: "factory_bakery",   variants: ["factory_bakery", "factory_feed_mill", "factory_sugar", "factory_textile", "industry_foundry", "factory_furniture"] },
-        commerce:    { id: "commerce",    label: "Community",   unlockLevel: 2, defaultVariant: "commerce_cafe",    variants: ["commerce_cafe", "community_market", "community_garage", "community_music", "community_theater", "community_hotel", "community_office"] },
+        industry:    { id: "industry",    label: "Factories",   unlockLevel: 1, defaultVariant: "factory_small",    variants: ["factory_small", "factory_basic", "factory_mass", "factory_hightech", "factory_nanotech", "factory_powered"] },
+        commerce:    { id: "commerce",    label: "Commercial",  unlockLevel: 1, defaultVariant: "shop_supplies",    variants: ["shop_supplies", "shop_hardware", "community_market", "shop_furniture", "shop_garden", "shop_donut", "shop_fashion", "shop_fastfood", "shop_appliances", "shop_sports", "shop_toy", "shop_restoration", "shop_country", "shop_dessert", "shop_vu"] },
         services:    { id: "services",    label: "Civic",       unlockLevel: 3, defaultVariant: "service_solar",    variants: ["service_solar", "service_water", "community_police", "community_fire", "community_hospital", "community_stadium"] },
         education:   { id: "education",   label: "Education",   unlockLevel: 4, defaultVariant: "community_library",variants: ["community_library", "education_academy", "community_university", "community_tv"] },
         parks:       { id: "parks",       label: "Decorations", unlockLevel: 1, defaultVariant: "nature_tree",      variants: ["nature_tree", "decor_fir", "decor_wildflowers", "decor_garden_beds", "garden_plaza", "decor_playground", "park_tech"] }
@@ -476,15 +513,132 @@
         },
 
         // ====================================================================
-        // 2. FACTORIES (Production & Goods Supply)
+        // 2. INDUSTRIAL FACTORIES (6 Progressive Tiers -> Raw Materials)
         // ====================================================================
+        factory_small: {
+            id: "factory_small",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Small Factory",
+            factoryTierLabel: "Small Factory",
+            subtitle: "2 Slots • Metal & Wood",
+            icon: "🏭",
+            unlockLevel: 1,
+            cost: 90,
+            quota: [2, 4],
+            powerDemand: [8],
+            waterDemand: [6],
+            goodsByTier: [1, 2, 3],
+            coinsByTier: [8, 12, 18],
+            shortEffect: "2 Slots • Metal & Wood • +1 📦",
+            zoning: "Small Factory"
+        },
+        factory_basic: {
+            id: "factory_basic",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Basic Factory",
+            factoryTierLabel: "Basic Factory",
+            subtitle: "3 Slots • Metal, Wood, Seeds & Minerals",
+            icon: "🏗️",
+            unlockLevel: 2,
+            cost: 150,
+            quota: [2, 4],
+            powerDemand: [14],
+            waterDemand: [12],
+            goodsByTier: [2, 3, 4],
+            coinsByTier: [12, 16, 22],
+            shortEffect: "3 Slots • Metal, Wood, Seeds, Minerals",
+            zoning: "Basic Factory"
+        },
+        factory_mass: {
+            id: "factory_mass",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Mass Production Factory",
+            factoryTierLabel: "Mass Production Factory",
+            subtitle: "4 Slots • Metal, Wood, Plastic, Seeds & Minerals",
+            icon: "🏢",
+            unlockLevel: 3,
+            cost: 220,
+            quota: [2, 4],
+            powerDemand: [20],
+            waterDemand: [18],
+            goodsByTier: [3, 4, 6],
+            coinsByTier: [16, 22, 30],
+            shortEffect: "4 Slots • Core & Mid-Tier Raw Mats",
+            zoning: "Mass Production Factory"
+        },
+        factory_hightech: {
+            id: "factory_hightech",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "High-Tech Factory",
+            factoryTierLabel: "High-Tech Factory",
+            subtitle: "5 Slots • All 6 Raw Materials",
+            icon: "⚙️",
+            unlockLevel: 4,
+            cost: 310,
+            quota: [2, 4],
+            powerDemand: [26],
+            waterDemand: [22],
+            goodsByTier: [4, 5, 7],
+            coinsByTier: [20, 28, 36],
+            shortEffect: "5 Slots • All 6 Raw Materials • 10% Faster",
+            zoning: "High-Tech Factory"
+        },
+        factory_nanotech: {
+            id: "factory_nanotech",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Nano-Tech Factory",
+            factoryTierLabel: "Nano-Tech Factory",
+            subtitle: "5 Slots • 25% Faster • All 6 Materials",
+            icon: "🔬",
+            unlockLevel: 5,
+            cost: 420,
+            quota: [2, 4],
+            powerDemand: [32],
+            waterDemand: [24],
+            goodsByTier: [5, 7, 9],
+            coinsByTier: [26, 34, 44],
+            shortEffect: "5 Slots • 25% Speed Bonus • +25% XP",
+            zoning: "Nano-Tech Factory"
+        },
+        factory_powered: {
+            id: "factory_powered",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Powered Factory",
+            factoryTierLabel: "Powered Factory",
+            subtitle: "5 Slots • 30% Faster • Powered Efficiency Bonus",
+            icon: "⚡",
+            unlockLevel: 5,
+            cost: 480,
+            quota: [2, 4],
+            powerDemand: [38],
+            waterDemand: [28],
+            goodsByTier: [6, 8, 10],
+            coinsByTier: [30, 40, 52],
+            shortEffect: "5 Slots • 30% Faster • +40% XP & Bonus 🪙",
+            zoning: "Powered Factory"
+        },
+
+        // Legacy industrial IDs preserved quietly for backward-compatible BUILD_IT_SAVE rendering
         factory_bakery: {
             id: "factory_bakery",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Bakery",
-            subtitle: "Artisan Brick Oven",
+            name: "Artisan Mill (Legacy Small Factory)",
+            factoryTierLabel: "Small Factory",
             icon: "🥐",
             unlockLevel: 2,
             cost: 110,
@@ -493,16 +647,17 @@
             waterDemand: [10],
             goodsByTier: [1, 2, 3],
             coinsByTier: [12, 18, 26],
-            shortEffect: "+1 📦 & +12 🪙/10s",
-            zoning: "Artisan Production"
+            shortEffect: "Legacy Small Factory • Metal & Wood",
+            zoning: "Small Factory"
         },
         factory_feed_mill: {
             id: "factory_feed_mill",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Feed Mill",
-            subtitle: "Timber Grain Windmill",
+            name: "Grain Windmill (Legacy Basic Factory)",
+            factoryTierLabel: "Basic Factory",
             icon: "🌾",
             unlockLevel: 2,
             cost: 140,
@@ -510,16 +665,17 @@
             powerDemand: [10],
             waterDemand: [12],
             goodsByTier: [2, 3, 4],
-            shortEffect: "Produces +2 Goods 📦/10s",
-            zoning: "Agricultural Mill"
+            shortEffect: "Legacy Basic Factory • Ore, Wood, Seeds, Minerals",
+            zoning: "Basic Factory"
         },
         factory_sugar: {
             id: "factory_sugar",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Sugar Factory",
-            subtitle: "Syrup & Sweet Refinery",
+            name: "Refinery Plant (Legacy Mass Production)",
+            factoryTierLabel: "Mass Production Factory",
             icon: "🍬",
             unlockLevel: 3,
             cost: 170,
@@ -528,16 +684,17 @@
             waterDemand: [16],
             goodsByTier: [2, 3, 5],
             coinsByTier: [10, 15, 22],
-            shortEffect: "+2 📦 & +10 🪙/10s",
-            zoning: "Food Processing"
+            shortEffect: "Legacy Mass Production Factory",
+            zoning: "Mass Production Factory"
         },
         factory_textile: {
             id: "factory_textile",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Textile Factory",
-            subtitle: "Historic Brick Weaving Mill",
+            name: "Textile Plant (Legacy High-Tech)",
+            factoryTierLabel: "High-Tech Factory",
             icon: "🧵",
             unlockLevel: 3,
             cost: 210,
@@ -545,15 +702,17 @@
             powerDemand: [22],
             waterDemand: [18],
             goodsByTier: [3, 5, 7],
-            shortEffect: "Produces +3 Goods 📦/10s",
-            zoning: "Textile Manufacturing"
+            shortEffect: "Legacy High-Tech Factory",
+            zoning: "High-Tech Factory"
         },
         industry_foundry: {
             id: "industry_foundry",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Data Foundry",
+            name: "Data Foundry (Legacy Nano-Tech)",
+            factoryTierLabel: "Nano-Tech Factory",
             tierNames: ["Data Foundry", "Automated Refinery", "Quantum Fab"],
             icon: "🏭",
             unlockLevel: 4,
@@ -564,16 +723,17 @@
             waterDemand: [20, 26, 32],
             goodsByTier: [3, 5, 7],
             coinsByTier: [8, 14, 22],
-            shortEffect: "Produces +3 Goods 📦/10s",
-            zoning: "Industrial Production"
+            shortEffect: "Legacy Nano-Tech Factory",
+            zoning: "Nano-Tech Factory"
         },
         factory_furniture: {
             id: "factory_furniture",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Furniture Factory",
-            subtitle: "Craft & Lumber Workshop",
+            name: "Craft Foundry (Legacy Powered)",
+            factoryTierLabel: "Powered Factory",
             icon: "🪑",
             unlockLevel: 4,
             cost: 280,
@@ -582,72 +742,117 @@
             waterDemand: [18],
             goodsByTier: [4, 6, 8],
             coinsByTier: [14, 20, 28],
-            shortEffect: "+4 📦 & +14 🪙/10s",
-            zoning: "Craft Manufacturing"
+            shortEffect: "Legacy Powered Factory",
+            zoning: "Powered Factory"
         },
 
         // ====================================================================
-        // 3. COMMUNITY BUILDINGS (Civic, Utilities & Population Cap Boosts)
+        // 3. COMMERCIAL STORES (15 CRAFTING STORES) & COMMUNITY CIVIC BUILDINGS
         // ====================================================================
-        commerce_cafe: {
-            id: "commerce_cafe",
-            toolId: "commerce",
-            shopTab: "community",
-            category: "Community",
-            name: "Python Café",
-            tierNames: ["Python Café", "Code Roastery", "Skyline Hub"],
-            icon: "☕",
-            unlockLevel: 2,
-            cost: 120,
-            quota: [2, 4],
-            upgradeCosts: [140, 220],
-            powerDemand: [15, 20, 25],
-            waterDemand: [10, 14, 18],
-            goodsConsumed: [1, 1, 2],
-            coinsPerGoods: [25, 40, 65],
-            baseCoinsByTier: [6, 10, 15],
-            popCapBonus: 25,
-            shortEffect: "1 📦 ➔ +25 🪙 • +25 Max Pop",
-            zoning: "Community Bistro"
+        shop_supplies: {
+            id: "shop_supplies", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Building Supplies Store", subtitle: "Nails, Planks, Bricks & Cement",
+            icon: "🧱", unlockLevel: 1, cost: 110, quota: [2, 4], powerDemand: [8], waterDemand: [6],
+            coinsByTier: [14], popCapBonus: 25, shortEffect: "Crafts Nails, Planks, Bricks & Cement", zoning: "Commercial Store"
+        },
+        shop_hardware: {
+            id: "shop_hardware", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Hardware Store", subtitle: "Hammer, Measuring Tape & Shovel",
+            icon: "🛠️", unlockLevel: 2, cost: 130, quota: [2, 4], powerDemand: [10], waterDemand: [6],
+            coinsByTier: [18], popCapBonus: 35, shortEffect: "Crafts Hammer, Measuring Tape & Shovel", zoning: "Commercial Store"
         },
         community_market: {
-            id: "community_market",
-            toolId: "commerce",
-            shopTab: "community",
-            category: "Community",
-            name: "Farmers Mart",
-            subtitle: "Organic Town Market",
-            icon: "🧺",
-            unlockLevel: 2,
-            cost: 150,
-            quota: [2, 4],
-            powerDemand: [10],
-            waterDemand: [8],
-            goodsConsumed: [1],
-            coinsPerGoods: [28],
-            baseCoinsByTier: [10],
-            popCapBonus: 35,
-            happinessByTier: [4],
-            shortEffect: "+35 Max Pop • +4% Happy • +28 🪙",
-            zoning: "Fresh Market"
+            id: "community_market", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Farmer's Market", subtitle: "Vegetables, Flour Bag & Fruit & Berries",
+            icon: "🥬", unlockLevel: 3, cost: 155, quota: [2, 4], powerDemand: [10], waterDemand: [8],
+            coinsByTier: [22], popCapBonus: 45, happinessByTier: [4], shortEffect: "Crafts Vegetables, Flour Bag & Berries", zoning: "Commercial Store"
+        },
+        shop_furniture: {
+            id: "shop_furniture", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Furniture Store", subtitle: "Chair, Table & Cupboard",
+            icon: "🪑", unlockLevel: 4, cost: 185, quota: [2, 4], powerDemand: [12], waterDemand: [8],
+            coinsByTier: [26], popCapBonus: 55, happinessByTier: [3], shortEffect: "Crafts Chair, Table & Cupboard", zoning: "Commercial Store"
+        },
+        shop_garden: {
+            id: "shop_garden", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Gardening Supplies", subtitle: "Grass, Tree Saplings & Garden Furniture",
+            icon: "🌿", unlockLevel: 5, cost: 210, quota: [2, 4], powerDemand: [10], waterDemand: [14],
+            coinsByTier: [28], popCapBonus: 65, happinessByTier: [5], shortEffect: "Crafts Grass, Saplings & Garden Furniture", zoning: "Commercial Store"
+        },
+        shop_donut: {
+            id: "shop_donut", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Donut Shop", subtitle: "Donuts, Green Smoothie & Bread Roll",
+            icon: "🍩", unlockLevel: 6, cost: 240, quota: [2, 4], powerDemand: [14], waterDemand: [10],
+            coinsByTier: [32], popCapBonus: 75, happinessByTier: [5], shortEffect: "Crafts Donuts, Smoothie & Bread Roll", zoning: "Commercial Store"
+        },
+        shop_fashion: {
+            id: "shop_fashion", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Fashion Store", subtitle: "Cap, Shoes & Watch",
+            icon: "👗", unlockLevel: 7, cost: 270, quota: [2, 4], powerDemand: [16], waterDemand: [10],
+            coinsByTier: [36], popCapBonus: 90, happinessByTier: [5], shortEffect: "Crafts Cap, Shoes & Watch", zoning: "Commercial Store"
+        },
+        shop_fastfood: {
+            id: "shop_fastfood", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Fast Food Restaurant", subtitle: "Ice Cream Sandwich, Pizza & Burgers",
+            icon: "🍔", unlockLevel: 8, cost: 300, quota: [2, 4], powerDemand: [18], waterDemand: [14],
+            coinsByTier: [40], popCapBonus: 105, happinessByTier: [6], shortEffect: "Crafts Ice Cream, Pizza & Burgers", zoning: "Commercial Store"
+        },
+        shop_appliances: {
+            id: "shop_appliances", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Home Appliances", subtitle: "BBQ Grill, Refrigerator & Lighting System",
+            icon: "🔌", unlockLevel: 9, cost: 340, quota: [2, 4], powerDemand: [22], waterDemand: [12],
+            coinsByTier: [46], popCapBonus: 120, shortEffect: "Crafts BBQ Grill, Fridge & Lighting", zoning: "Commercial Store"
+        },
+        shop_sports: {
+            id: "shop_sports", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Sports Shop", subtitle: "Tennis Racket, Sports Drink & Football Shoes",
+            icon: "🎾", unlockLevel: 10, cost: 375, quota: [2, 4], powerDemand: [18], waterDemand: [12],
+            coinsByTier: [50], popCapBonus: 135, happinessByTier: [6], shortEffect: "Crafts Racket, Sports Drink & Cleats", zoning: "Commercial Store"
+        },
+        shop_toy: {
+            id: "shop_toy", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Toy Shop", subtitle: "Letter Blocks, Kite & Game Console",
+            icon: "🧸", unlockLevel: 11, cost: 410, quota: [2, 4], powerDemand: [20], waterDemand: [12],
+            coinsByTier: [54], popCapBonus: 150, happinessByTier: [7], shortEffect: "Crafts Blocks, Kite & Game Console", zoning: "Commercial Store"
+        },
+        shop_restoration: {
+            id: "shop_restoration", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Bureau of Restoration", subtitle: "Wrought Iron, Carved Wood & Chiseled Stone",
+            icon: "🏺", unlockLevel: 12, cost: 450, quota: [2, 4], powerDemand: [22], waterDemand: [16],
+            coinsByTier: [58], popCapBonus: 170, happinessByTier: [6], shortEffect: "Crafts Wrought Iron, Wood & Stone", zoning: "Heritage Craft"
+        },
+        shop_country: {
+            id: "shop_country", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Country Store", subtitle: "Wool Shirt, Picnic Basket & Apple Jam",
+            icon: "🧺", unlockLevel: 13, cost: 490, quota: [2, 4], powerDemand: [20], waterDemand: [16],
+            coinsByTier: [62], popCapBonus: 185, happinessByTier: [7], shortEffect: "Crafts Wool Shirt, Picnic & Apple Jam", zoning: "Commercial Store"
+        },
+        shop_dessert: {
+            id: "shop_dessert", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Dessert Shop", subtitle: "Tiramisu, Churros & Berry Cake",
+            icon: "🍰", unlockLevel: 14, cost: 530, quota: [2, 4], powerDemand: [22], waterDemand: [16],
+            coinsByTier: [68], popCapBonus: 205, happinessByTier: [8], shortEffect: "Crafts Tiramisu, Churros & Berry Cake", zoning: "Commercial Store"
+        },
+        shop_vu: {
+            id: "shop_vu", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Vu's Random Generator", subtitle: "High-Value Wildcard Synthesis & Bonus Yield",
+            icon: "🧪", unlockLevel: 15, cost: 600, quota: [1, 3], powerDemand: [28], waterDemand: [20],
+            coinsByTier: [85], popCapBonus: 240, happinessByTier: [8], shortEffect: "Wildcard Mixed Craft • High Coins & Bonus XP", zoning: "Experimental Store"
+        },
+
+        // Legacy commercial IDs preserved silently for saved cities
+        commerce_cafe: {
+            id: "commerce_cafe", toolId: "commerce", shopTab: "community", legacyOnly: true, category: "Community",
+            name: "Python Café", tierNames: ["Python Café", "Code Roastery", "Skyline Hub"],
+            icon: "☕", unlockLevel: 2, cost: 120, quota: [2, 4], upgradeCosts: [140, 220],
+            powerDemand: [15, 20, 25], waterDemand: [10, 14, 18], goodsConsumed: [1, 1, 2], coinsPerGoods: [25, 40, 65],
+            baseCoinsByTier: [6, 10, 15], popCapBonus: 25, shortEffect: "1 📦 ➔ +25 🪙 • +25 Max Pop", zoning: "Community Bistro"
         },
         community_garage: {
-            id: "community_garage",
-            toolId: "commerce",
-            shopTab: "community",
-            category: "Community",
-            name: "Gas & Auto Station",
-            subtitle: "Roadside Service Bay",
-            icon: "⛽",
-            unlockLevel: 2,
-            cost: 135,
-            quota: [2, 3],
-            powerDemand: [12],
-            waterDemand: [8],
-            coinsByTier: [18],
-            popCapBonus: 30,
-            shortEffect: "+30 Max Pop • +18 🪙/10s",
-            zoning: "Transit Service"
+            id: "community_garage", toolId: "commerce", shopTab: "community", legacyOnly: true, category: "Community",
+            name: "Gas & Auto Station", subtitle: "Roadside Service Bay", icon: "⛽",
+            unlockLevel: 2, cost: 135, quota: [2, 3], powerDemand: [12], waterDemand: [8],
+            coinsByTier: [18], popCapBonus: 30, shortEffect: "+30 Max Pop • +18 🪙/10s", zoning: "Transit Service"
         },
         service_solar: {
             id: "service_solar",
@@ -725,6 +930,7 @@
             id: "community_music",
             toolId: "commerce",
             shopTab: "community",
+            legacyOnly: true,
             category: "Community",
             name: "Music Store",
             subtitle: "Vinyl & Instruments",
@@ -744,6 +950,7 @@
             id: "community_theater",
             toolId: "commerce",
             shopTab: "community",
+            legacyOnly: true,
             category: "Community",
             name: "Cinema Theater",
             subtitle: "Historic Star Cinema",
@@ -839,6 +1046,7 @@
             id: "community_hotel",
             toolId: "commerce",
             shopTab: "community",
+            legacyOnly: true,
             category: "Community",
             name: "City Hotel",
             subtitle: "Boutique Skyline Suites",
@@ -858,6 +1066,7 @@
             id: "community_office",
             toolId: "commerce",
             shopTab: "community",
+            legacyOnly: true,
             category: "Community",
             name: "Office Building",
             subtitle: "Tech Commerce Tower",
@@ -1036,9 +1245,9 @@
 
     const CATEGORY_TO_VARIANT = {
         residential: "house_small",
-        commerce: "commerce_cafe",
+        commerce: "shop_supplies",
         services: "service_solar",
-        industry: "industry_foundry",
+        industry: "factory_small",
         education: "education_academy",
         parks: "nature_tree"
     };
@@ -1137,8 +1346,8 @@
         selectedParkVariant: "nature_tree",
         selectedVariantByTool: {
             residential: "house_small",
-            industry: "factory_bakery",
-            commerce: "commerce_cafe",
+            industry: "factory_small",
+            commerce: "shop_supplies",
             services: "service_solar",
             education: "education_academy",
             parks: "nature_tree"
@@ -1658,6 +1867,58 @@
                 goodsConsumedPerTick,
                 xpBonusPct,
                 happinessPct
+            };
+        },
+
+        getBuildingQueueKey(building, x, y) {
+            if (building && building.id) return String(building.id);
+            const specId = (building && (building.variantId || building.type)) || "building";
+            return `${specId}_${x}_${y}`;
+        },
+
+        getOverviewBreakdown() {
+            const counts = {
+                residential: 0,
+                industry: 0,
+                commerce: 0,
+                services: 0,
+                education: 0,
+                parks: 0,
+                roads: 0,
+                water: 0
+            };
+            const residentialBreakdown = {};
+            const placedList = [];
+
+            for (let y = 0; y < this.gridSize; y++) {
+                for (let x = 0; x < this.gridSize; x++) {
+                    const tile = this.grid[y][x];
+                    if (tile.type === "road") counts.roads++;
+                    else if (tile.type === "water" && x > 0) counts.water++;
+                    const b = tile.building;
+                    if (!b) continue;
+                    const spec = resolveBuildingSpec(b);
+                    if (counts[spec.toolId] !== undefined) counts[spec.toolId]++;
+                    if (spec.toolId === "residential") {
+                        residentialBreakdown[spec.name] = (residentialBreakdown[spec.name] || 0) + 1;
+                    }
+                    placedList.push({
+                        x,
+                        y,
+                        id: this.getBuildingQueueKey(b, x, y),
+                        variantId: spec.id,
+                        toolId: spec.toolId,
+                        name: b.name || spec.name,
+                        tier: Math.max(1, Math.min(3, b.tier || b.level || 1))
+                    });
+                }
+            }
+
+            return {
+                counts,
+                residentialBreakdown,
+                placedList,
+                stats: this.getCityStats()
             };
         },
 
@@ -2712,7 +2973,7 @@
             const shopTabs = [
                 { id: "houses", label: "🏠 Housing" },
                 { id: "factories", label: "🏭 Factories" },
-                { id: "community", label: "🏛️ Community" },
+                { id: "community", label: "🏪 Stores & Civic" },
                 { id: "decorations", label: "🌳 Decorations" }
             ];
 
@@ -2744,29 +3005,39 @@
                     "house_tower"
                 ],
                 factories: [
-                    "factory_bakery",
-                    "factory_feed_mill",
-                    "factory_sugar",
-                    "factory_textile",
-                    "industry_foundry",
-                    "factory_furniture"
+                    "factory_small",
+                    "factory_basic",
+                    "factory_mass",
+                    "factory_hightech",
+                    "factory_nanotech",
+                    "factory_powered"
                 ],
                 community: [
-                    "commerce_cafe",
+                    { header: "🏪 Commercial Stores (15 Crafting Shops)" },
+                    "shop_supplies",
+                    "shop_hardware",
                     "community_market",
-                    "community_garage",
+                    "shop_furniture",
+                    "shop_garden",
+                    "shop_donut",
+                    "shop_fashion",
+                    "shop_fastfood",
+                    "shop_appliances",
+                    "shop_sports",
+                    "shop_toy",
+                    "shop_restoration",
+                    "shop_country",
+                    "shop_dessert",
+                    "shop_vu",
+                    { header: "🏛️ Civic, Utilities & Education" },
                     "service_solar",
                     "service_water",
                     "community_police",
                     "community_fire",
-                    "community_music",
-                    "community_theater",
                     "community_hospital",
                     "community_library",
                     "education_academy",
                     "community_university",
-                    "community_hotel",
-                    "community_office",
                     "community_tv",
                     "community_stadium"
                 ],
@@ -2807,8 +3078,11 @@
 
             const rawItems = itemsByTab[this.activeShopTab] || [];
             gridEl.innerHTML = waterToolCardHtml + rawItems.map(entry => {
+                if (entry && typeof entry === "object" && entry.header) {
+                    return `<div class="shop-section-divider">${entry.header}</div>`;
+                }
                 const spec = BUILDING_CATALOG[entry];
-                if (!spec) return "";
+                if (!spec || spec.legacyOnly) return "";
                 const unlocked = cityLevel >= spec.unlockLevel;
                 const canAfford = coins >= spec.cost;
                 const isActive = this.selectedTool === spec.toolId && this.getActiveVariantForTool(spec.toolId) === spec.id;
@@ -2824,7 +3098,9 @@
                     : (spec.popCapBonus ? `<span class="coc-shop-bonus-chip">+${spec.popCapBonus} Max Pop</span>` : "");
                 const bonusChip = isParkAdjacency
                     ? `<span class="coc-shop-bonus-chip">+15% Home Bonus</span>`
-                    : (spec.happinessByTier ? `<span class="coc-shop-bonus-chip">+${spec.happinessByTier[0]}% Happy</span>` : "");
+                    : (spec.factoryTierLabel
+                        ? `<span class="coc-shop-bonus-chip">${spec.factoryTierLabel}</span>`
+                        : (spec.happinessByTier ? `<span class="coc-shop-bonus-chip">+${spec.happinessByTier[0]}% Happy</span>` : ""));
 
                 return `
                     <button type="button" class="coc-shop-card ts-shop-card ${isActive ? "selected" : ""} ${unlocked ? "" : "locked"}" data-shop-variant="${spec.id}" data-unlock-level="${spec.unlockLevel}">
@@ -2896,8 +3172,8 @@
                 { id: "select", section: "tools", label: "Inspect", unlockLevel: 1, costText: "", svg: '<path d="M5 3l14 9-6.5 1.8L9 20z"/><path d="M13 13l5 5"/>' },
                 { id: "roads", section: "tools", label: "Road", unlockLevel: 1, costText: "$10", svg: '<path d="M6 20L9 4"/><path d="M18 20L15 4"/><path d="M12 5v2"/><path d="M12 11v2"/><path d="M12 17v2"/>' },
                 { id: "residential", section: "zones", label: "Residential", unlockLevel: 1, costText: "50+", svg: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/>' },
-                { id: "commerce", section: "zones", label: "Commercial", unlockLevel: 2, costText: "120", svg: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M9.5 20v-4.5h5V20"/>' },
-                { id: "industry", section: "zones", label: "Industrial", unlockLevel: 4, costText: "180", svg: '<path d="M3 21h18"/><path d="M4 21V10l6 4v-4l6 4V5h4v16"/><path d="M8 17h1"/><path d="M13 17h1"/>' },
+                { id: "commerce", section: "zones", label: "Commercial", unlockLevel: 1, costText: "110+", svg: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M9.5 20v-4.5h5V20"/>' },
+                { id: "industry", section: "zones", label: "Industrial", unlockLevel: 1, costText: "90+", svg: '<path d="M3 21h18"/><path d="M4 21V10l6 4v-4l6 4V5h4v16"/><path d="M8 17h1"/><path d="M13 17h1"/>' },
                 { id: "services", section: "buildings", label: "Services", unlockLevel: 3, costText: "150", svg: '<path d="M13 2L4 14h7l-1 8 10-12h-7z"/>' },
                 { id: "education", section: "buildings", label: "Education", unlockLevel: 5, costText: "220", svg: '<path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 10v6"/>' },
                 { id: "parks", section: "buildings", label: "Parks & Nature", unlockLevel: 1, costText: "25+", svg: '<path d="M12 21v-5"/><path d="M7 16h10l-3-5h2l-4-6-4 6h2z"/>' }
@@ -3271,13 +3547,21 @@
             if (stats.waterDemand > 0) utilParts.push(`-${stats.waterDemand} kL`);
             const utilSummary = utilParts.join(" • ") || "Self-Sustaining";
 
+            const isProductionBuilding = spec.toolId === "industry" || spec.toolId === "commerce";
+            const queueKey = this.getBuildingQueueKey(building, x, y);
+            const prodSummary = (isProductionBuilding && window.CityEngine && typeof window.CityEngine.getQueueSummaryForBuilding === "function")
+                ? window.CityEngine.getQueueSummaryForBuilding(queueKey, spec.id, building.tier || building.level || 1, spec.toolId)
+                : null;
+            const showCoords = !(window.CityPrefs && window.CityPrefs.showTileCoords === false);
+            const headerTitle = showCoords ? `Tile (${x}, ${y})` : spec.category;
+
             this.inspectorEl.innerHTML = `
                 <div class="inspector-card isocity-tile-card">
                     <div class="inspector-header">
                         <div class="inspector-title-row">
                             <span class="inspector-icon">${spec.icon}</span>
                             <div>
-                                <h4 class="inspector-title">Tile (${x}, ${y})</h4>
+                                <h4 class="inspector-title">${headerTitle}</h4>
                                 <span class="inspector-subtitle">${stats.displayName}</span>
                             </div>
                         </div>
@@ -3286,7 +3570,7 @@
                     <div class="inspector-body">
                         <div class="inspector-stat">
                             <span class="inspector-stat-label">Category</span>
-                            <span class="inspector-stat-val inspector-zone-badge zone-${spec.toolId}">${spec.category}</span>
+                            <span class="inspector-stat-val inspector-zone-badge zone-${spec.toolId}">${spec.factoryTierLabel || spec.category}</span>
                         </div>
                         <div class="inspector-stat">
                             <span class="inspector-stat-label">Road Access</span>
@@ -3300,6 +3584,11 @@
                             <span class="inspector-stat-label">Utilities</span>
                             <span class="inspector-stat-val">${utilSummary}</span>
                         </div>
+                        ${prodSummary ? `
+                        <div class="inspector-stat">
+                            <span class="inspector-stat-label">${spec.toolId === "industry" ? "Factory Slots" : "Craft Queue"}</span>
+                            <span class="inspector-stat-val ${prodSummary.readyCount > 0 ? "text-emerald" : ""}">${prodSummary.readyCount > 0 ? `${prodSummary.readyCount} Ready ✓` : (prodSummary.activeCount > 0 ? `${prodSummary.activeCount}/${prodSummary.maxSlots} Working` : `Idle (0/${prodSummary.maxSlots})`)}</span>
+                        </div>` : ""}
                         ${stats.adjacencyBonusPct > 0 ? `
                         <div class="inspector-stat inspector-synergy-stat">
                             <span class="inspector-stat-label">Adjacency Bonus</span>
@@ -3311,6 +3600,10 @@
                         </div>` : "")}
                     </div>
                     <div class="inspector-actions" style="flex-wrap: wrap;">
+                        ${isProductionBuilding ? `
+                        <button type="button" id="inspector-production-btn" class="inspector-action-btn produce">
+                            <span>${spec.toolId === "industry" ? "🏭 Open Factory Production" : "🛍️ Open Crafting Counter"}</span>
+                        </button>` : ""}
                         <button type="button" id="inspector-rotate-btn" class="inspector-action-btn rotate" title="Rotate Building (R)">
                             <span>🔄 Rotate</span>
                         </button>
@@ -3326,6 +3619,15 @@
             `;
 
             this.inspectorEl.style.display = "block";
+
+            const prodBtn = document.getElementById("inspector-production-btn");
+            if (prodBtn) {
+                prodBtn.addEventListener("click", () => {
+                    if (window.CityEngine && typeof window.CityEngine.openProductionPanel === "function") {
+                        window.CityEngine.openProductionPanel(building, x, y);
+                    }
+                });
+            }
 
             const closeBtn = document.getElementById("inspector-close-btn");
             if (closeBtn) {
@@ -3598,6 +3900,7 @@
         // Floating Economy Popups (1.2s upward drift + fade)
         // --------------------------------------------------------------------
         spawnFloatingPopup(x, y, text, color = "#4ade80") {
+            if (window.CityPrefs && window.CityPrefs.floatingPopups === false) return;
             if (!this.isValidTile(x, y) || !text) return;
             const now = Date.now();
             if (this.floatingPopups.length >= 24) {
@@ -4659,6 +4962,9 @@
                 if (towerImg && towerImg.complete && (towerImg.naturalWidth > 0 || towerImg.width > 0)) {
                     drawIsoSheetSprite(ctx, ISOCITY_MAIN_SPRITES.feed_mill_tower, screenX, screenY, tx, ty, true, rot);
                     this.drawFeedMillBlades(ctx, screenX, screenY, tx, ty, rot, isPreview);
+                    if (!isPreview && building) {
+                        this.drawBuildingProductionBadge(ctx, screenX, screenY, building, tx, ty);
+                    }
                     return;
                 }
             }
@@ -4668,6 +4974,9 @@
 
             const spriteSpec = ISOCITY_MAIN_SPRITES[spriteKey] || ISOCITY_MAIN_SPRITES.house_small;
             if (drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, tx, ty, true, rot)) {
+                if (!isPreview && building) {
+                    this.drawBuildingProductionBadge(ctx, screenX, screenY, building, tx, ty);
+                }
                 return;
             }
 
@@ -4692,6 +5001,42 @@
         // Legacy alias preserved for compatibility
         drawHouseSprite(ctx, screenX, screenY, tile, isPreview = false) {
             return this.drawBuilding(ctx, screenX, screenY, tile, isPreview, "house_small");
+        },
+
+        drawBuildingProductionBadge(ctx, screenX, screenY, building, tx, ty) {
+            if (!window.CityEngine || typeof window.CityEngine.getQueueSummaryForBuilding !== "function") return;
+            const spec = resolveBuildingSpec(building);
+            if (spec.toolId !== "industry" && spec.toolId !== "commerce") return;
+            const key = this.getBuildingQueueKey(building, tx, ty);
+            const summary = window.CityEngine.getQueueSummaryForBuilding(key, spec.id, building.tier || building.level || 1, spec.toolId);
+            if (!summary || (summary.readyCount === 0 && summary.activeCount === 0)) return;
+
+            const isReady = summary.readyCount > 0;
+            const cx = screenX + TILE_WIDTH * 0.5;
+            const cy = screenY - 12;
+            const label = isReady ? `✓ ${summary.readyCount}` : `⏳ ${summary.activeCount}`;
+
+            ctx.save();
+            ctx.font = "800 10px ui-sans-serif, system-ui, sans-serif";
+            const textW = ctx.measureText(label).width;
+            const pillW = Math.max(28, textW + 12);
+            const pillH = 16;
+            const rx = Math.round(cx - pillW / 2);
+            const ry = Math.round(cy - pillH / 2);
+
+            ctx.fillStyle = isReady ? "#16a34a" : "#0284c7";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(rx, ry, pillW, pillH, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(label, cx, cy + 0.5);
+            ctx.restore();
         },
 
         // Render IsoCity illustrated tree & coastal foliage sprites grounded with soft contact shadow
