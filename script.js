@@ -44,85 +44,8 @@ const openAchievementsBtn = document.getElementById("open-achievements-btn");
 
 const scoreDisplay = document.getElementById("score");
 const streakDisplay = document.getElementById("streak");
-const legacyScoreDisplay = document.getElementById("legacy-score");
-const legacyStreakDisplay = document.getElementById("legacy-streak");
 const livesDisplay = document.getElementById("lives");
 const tryAgainButton = document.getElementById("try-again-button");
-
-window.Phase3State = {
-    lastCrisisResolvedAt: 0,
-    lastSavedAt: Date.now(),
-    pendingTaxCoins: 0,
-    happiness: 85,
-    activeQuestIndex: 0,
-    questsCompleted: [],
-    mistakeReview: [],
-    stats: {
-        questionsSolved: 0,
-        housesUpgraded: 0,
-        goodsProduced: 0,
-        crisesSolved: 0
-    }
-};
-
-function syncScoreAndStreakDisplays() {
-    const xpText = "⭐ " + (typeof totalXp === "number" ? totalXp : 0) + " XP";
-    const streakText = "🔥 " + (typeof streak === "number" ? streak : 0);
-    if (scoreDisplay) scoreDisplay.textContent = xpText;
-    if (legacyScoreDisplay) legacyScoreDisplay.textContent = xpText;
-    if (streakDisplay) streakDisplay.textContent = streakText;
-    if (legacyStreakDisplay) legacyStreakDisplay.textContent = streakText;
-}
-
-function recordPhase3Mistake(entry) {
-    if (!entry || !window.Phase3State) return;
-    const id = String(entry.id || ("m_" + Date.now()));
-    const record = {
-        id: id,
-        type: entry.type || "mcq",
-        prompt: entry.prompt || "",
-        explanation: entry.explanation || "",
-        concept: entry.concept || "Python Fundamentals",
-        code: entry.code || null,
-        correctAnswer: entry.correctAnswer || "",
-        userAnswer: entry.userAnswer || "",
-        timestamp: Date.now()
-    };
-
-    const arr = window.Phase3State.mistakeReview;
-    const existingIdx = arr.findIndex(function (item) { return item && item.id === id; });
-    if (existingIdx >= 0) {
-        arr[existingIdx] = record;
-    } else {
-        arr.unshift(record);
-        if (arr.length > 60) arr.length = 60;
-    }
-
-    const dupInRun = runMistakes.some(function (m) { return m && (m.id === id || (m.questionText === record.prompt && record.prompt)); });
-    if (!dupInRun) {
-        runMistakes.push({
-            id: record.id,
-            levelIndex: currentBuildIndex,
-            levelNumber: (window.CityEngine ? window.CityEngine.getCityLevel() : 1),
-            levelName: entry.levelName || "City Engineering",
-            questionText: record.prompt,
-            code: record.code,
-            type: record.type,
-            concept: record.concept,
-            options: Array.isArray(entry.options) ? entry.options.slice() : null,
-            correctIndex: Number.isInteger(entry.correctIndex) ? entry.correctIndex : 0,
-            userAnswer: record.userAnswer,
-            correctAnswer: record.correctAnswer,
-            explanation: record.explanation,
-            takeaway: entry.takeaway || "",
-            learnMore: entry.learnMore || ""
-        });
-    }
-    if (window.CityEngine && typeof window.CityEngine.updateHUD === "function") {
-        window.CityEngine.updateHUD();
-    }
-}
-window.recordPhase3Mistake = recordPhase3Mistake;
 
 const levelIndicator = document.getElementById("level-indicator");
 const questionProgress = document.getElementById("question-progress");
@@ -3469,41 +3392,12 @@ function validateSaveData(data) {
     };
 
     const rawCrisis = (data.cityCrisisState && typeof data.cityCrisisState === "object") ? data.cityCrisisState : {};
-    const validatedLastCrisisResolvedAt = (typeof data.lastCrisisResolvedAt === "number" && Number.isFinite(data.lastCrisisResolvedAt) && data.lastCrisisResolvedAt >= 0)
-        ? data.lastCrisisResolvedAt
-        : ((typeof rawCrisis.lastResolvedAt === "number" && Number.isFinite(rawCrisis.lastResolvedAt) && rawCrisis.lastResolvedAt >= 0) ? rawCrisis.lastResolvedAt : 0);
-
     const validatedCrisisState = {
         activeCrisisId: typeof rawCrisis.activeCrisisId === "string" ? rawCrisis.activeCrisisId : null,
         resolvedCount: (typeof rawCrisis.resolvedCount === "number" && Number.isFinite(rawCrisis.resolvedCount) && rawCrisis.resolvedCount >= 0) ? Math.floor(rawCrisis.resolvedCount) : 0,
         ticksSinceLastCrisis: (typeof rawCrisis.ticksSinceLastCrisis === "number" && Number.isFinite(rawCrisis.ticksSinceLastCrisis) && rawCrisis.ticksSinceLastCrisis >= 0) ? Math.floor(rawCrisis.ticksSinceLastCrisis) : 0,
         lastTriggeredAt: (typeof rawCrisis.lastTriggeredAt === "number" && Number.isFinite(rawCrisis.lastTriggeredAt)) ? rawCrisis.lastTriggeredAt : 0,
-        lastResolvedAt: validatedLastCrisisResolvedAt,
         triggeredMilestones: Array.isArray(rawCrisis.triggeredMilestones) ? rawCrisis.triggeredMilestones.filter(function (id) { return typeof id === "string"; }) : []
-    };
-
-    // Phase 3 extended state defaults (100% backward compatible)
-    const validatedLastSavedAt = (typeof data.lastSavedAt === "number" && Number.isFinite(data.lastSavedAt) && data.lastSavedAt > 0)
-        ? data.lastSavedAt
-        : ((typeof data.timestamp === "number" && Number.isFinite(data.timestamp) && data.timestamp > 0) ? data.timestamp : Date.now());
-    const validatedPendingTaxCoins = (typeof data.pendingTaxCoins === "number" && Number.isFinite(data.pendingTaxCoins) && data.pendingTaxCoins >= 0)
-        ? Math.floor(data.pendingTaxCoins) : 0;
-    const validatedHappiness = (typeof data.happiness === "number" && Number.isFinite(data.happiness))
-        ? Math.max(0, Math.min(100, Math.round(data.happiness))) : 85;
-    const validatedActiveQuestIndex = (typeof data.activeQuestIndex === "number" && Number.isFinite(data.activeQuestIndex) && data.activeQuestIndex >= 0)
-        ? Math.floor(data.activeQuestIndex) : validatedQuestState.currentIndex;
-    const validatedQuestsCompleted = Array.isArray(data.questsCompleted)
-        ? data.questsCompleted.filter(function (id) { return typeof id === "string"; })
-        : validatedQuestState.claimedIds.slice();
-    const validatedMistakeReview = Array.isArray(data.mistakeReview)
-        ? data.mistakeReview.filter(function (m) { return m && typeof m === "object" && typeof m.id === "string"; }).slice(0, 60)
-        : [];
-    const rawP3Stats = (data.stats && typeof data.stats === "object") ? data.stats : {};
-    const validatedP3Stats = {
-        questionsSolved: (typeof rawP3Stats.questionsSolved === "number" && rawP3Stats.questionsSolved >= 0) ? Math.floor(rawP3Stats.questionsSolved) : validatedQuestState.pythonCorrectCount,
-        housesUpgraded: (typeof rawP3Stats.housesUpgraded === "number" && rawP3Stats.housesUpgraded >= 0) ? Math.floor(rawP3Stats.housesUpgraded) : 0,
-        goodsProduced: (typeof rawP3Stats.goodsProduced === "number" && rawP3Stats.goodsProduced >= 0) ? Math.floor(rawP3Stats.goodsProduced) : 0,
-        crisesSolved: (typeof rawP3Stats.crisesSolved === "number" && rawP3Stats.crisesSolved >= 0) ? Math.floor(rawP3Stats.crisesSolved) : validatedCrisisState.resolvedCount
     };
 
     return {
@@ -3528,15 +3422,7 @@ function validateSaveData(data) {
         cityCanvasState: data.cityCanvasState && typeof data.cityCanvasState === "object" ? data.cityCanvasState : null,
         cityQuestState: validatedQuestState,
         cityCrisisState: validatedCrisisState,
-        metrics: data.metrics && typeof data.metrics === "object" ? data.metrics : null,
-        lastCrisisResolvedAt: validatedLastCrisisResolvedAt,
-        lastSavedAt: validatedLastSavedAt,
-        pendingTaxCoins: validatedPendingTaxCoins,
-        happiness: validatedHappiness,
-        activeQuestIndex: validatedActiveQuestIndex,
-        questsCompleted: validatedQuestsCompleted,
-        mistakeReview: validatedMistakeReview,
-        stats: validatedP3Stats
+        metrics: data.metrics && typeof data.metrics === "object" ? data.metrics : null
     };
 }
 
@@ -3604,25 +3490,9 @@ function saveGameProgress() {
         const curCoins = (window.CityEngine && typeof window.CityEngine.getCodeCoins === "function") ? window.CityEngine.getCodeCoins() : 250;
         const curGoods = (window.CityEngine && typeof window.CityEngine.getGoods === "function") ? window.CityEngine.getGoods() : 10;
 
-        const p3 = (window.Phase3State && typeof window.Phase3State === "object") ? window.Phase3State : {};
-        const nowTs = Date.now();
-        p3.lastSavedAt = nowTs;
-        const questData = (window.CityQuestManager && typeof window.CityQuestManager.getData === "function") ? window.CityQuestManager.getData() : null;
-        const crisisData = (window.CityCrisisManager && typeof window.CityCrisisManager.getData === "function") ? window.CityCrisisManager.getData() : null;
-        const resolvedAt = Math.max(p3.lastCrisisResolvedAt || 0, (crisisData && crisisData.lastResolvedAt) || 0);
-        p3.lastCrisisResolvedAt = resolvedAt;
-
         const saveData = {
             version: CURRENT_SAVE_VERSION,
-            timestamp: nowTs,
-            lastSavedAt: nowTs,
-            lastCrisisResolvedAt: resolvedAt,
-            pendingTaxCoins: Math.max(0, Math.floor(p3.pendingTaxCoins || 0)),
-            happiness: Math.max(0, Math.min(100, Math.round(p3.happiness ?? 85))),
-            activeQuestIndex: questData ? (questData.currentIndex || 0) : (p3.activeQuestIndex || 0),
-            questsCompleted: questData && Array.isArray(questData.claimedIds) ? questData.claimedIds.slice() : (Array.isArray(p3.questsCompleted) ? p3.questsCompleted.slice() : []),
-            mistakeReview: Array.isArray(p3.mistakeReview) ? p3.mistakeReview.slice(0, 60) : [],
-            stats: Object.assign({ questionsSolved: 0, housesUpgraded: 0, goodsProduced: 0, crisesSolved: 0 }, p3.stats || {}),
+            timestamp: Date.now(),
             unlockedBuildIndex: unlockedIndex,
             completedLevels: completedLevels.slice(0, BUILDS.length),
             checkpointXp: persistentCheckpointXp,
@@ -3652,8 +3522,8 @@ function saveGameProgress() {
             dailyBuild: DailyBuildManager.getData(),
             cityState: (window.CityEngine && window.CityEngine.getState) ? window.CityEngine.getState() : null,
             cityCanvasState: (window.CityCanvas && window.CityCanvas.getState && window.CityCanvas.grid && window.CityCanvas.grid.length > 0) ? window.CityCanvas.getState() : null,
-            cityQuestState: questData,
-            cityCrisisState: crisisData,
+            cityQuestState: (window.CityQuestManager && typeof window.CityQuestManager.getData === "function") ? window.CityQuestManager.getData() : null,
+            cityCrisisState: (window.CityCrisisManager && typeof window.CityCrisisManager.getData === "function") ? window.CityCrisisManager.getData() : null,
             metrics: {
                 totalQuestionsAttempted: totalQuestionsAttempted,
                 totalCorrectAnswers: totalCorrectAnswers,
@@ -3853,49 +3723,11 @@ function loadGameProgress() {
         hintUsedForCurrentQuestion = false;
         isAnswerLocked = false;
 
-        // Update displays (Single icon per HUD pill)
-        if (typeof syncScoreAndStreakDisplays === "function") {
-            syncScoreAndStreakDisplays();
-        } else {
-            if (scoreDisplay) scoreDisplay.textContent = "⭐ " + totalXp + " XP";
-            if (streakDisplay) streakDisplay.textContent = "🔥 0";
-        }
+        // Update displays
+        if (scoreDisplay) scoreDisplay.textContent = "⭐ " + totalXp + " XP";
+        if (streakDisplay) streakDisplay.textContent = "🔥 0";
         updateLivesDisplay();
         updateHintDisplay();
-
-        // Restore Phase 3 state safely with backward-compatible defaults
-        if (window.Phase3State) {
-            window.Phase3State.lastCrisisResolvedAt = valid.lastCrisisResolvedAt || 0;
-            window.Phase3State.lastSavedAt = valid.lastSavedAt || Date.now();
-            window.Phase3State.pendingTaxCoins = valid.pendingTaxCoins || 0;
-            window.Phase3State.happiness = valid.happiness ?? 85;
-            window.Phase3State.activeQuestIndex = valid.activeQuestIndex || 0;
-            window.Phase3State.questsCompleted = Array.isArray(valid.questsCompleted) ? valid.questsCompleted.slice() : [];
-            window.Phase3State.mistakeReview = Array.isArray(valid.mistakeReview) ? valid.mistakeReview.slice() : [];
-            window.Phase3State.stats = Object.assign({ questionsSolved: 0, housesUpgraded: 0, goodsProduced: 0, crisesSolved: 0 }, valid.stats || {});
-            // Sync restored mistakeReview entries into Mistake Review list
-            if (window.Phase3State.mistakeReview.length > 0 && runMistakes.length === 0) {
-                window.Phase3State.mistakeReview.forEach(function (m) {
-                    runMistakes.push({
-                        id: m.id,
-                        levelIndex: currentBuildIndex,
-                        levelNumber: 1,
-                        levelName: "City Engineering",
-                        questionText: m.prompt || "",
-                        code: m.code || null,
-                        type: m.type || "mcq",
-                        concept: m.concept || "Python Fundamentals",
-                        options: m.options || null,
-                        correctIndex: Number.isInteger(m.correctIndex) ? m.correctIndex : 0,
-                        userAnswer: m.userAnswer || "",
-                        correctAnswer: m.correctAnswer || "",
-                        explanation: m.explanation || "",
-                        takeaway: m.takeaway || "",
-                        learnMore: m.learnMore || ""
-                    });
-                });
-            }
-        }
 
         // Restore or migrate City Engine, Isometric Canvas, Quests & Crisis state
         if (window.CityCanvas && valid.cityCanvasState && typeof window.CityCanvas.loadState === "function") {
@@ -3922,11 +3754,6 @@ function loadGameProgress() {
         }
         window.totalXp = totalXp;
         window.checkpointXp = checkpointXp;
-
-        // Offline / Daily Tax Vault accrual on load
-        if (window.TaxVaultManager && typeof window.TaxVaultManager.accrueOfflineTaxes === "function") {
-            window.TaxVaultManager.accrueOfflineTaxes(valid.lastSavedAt);
-        }
 
         return true;
     } catch (e) {
@@ -3982,26 +3809,8 @@ function resetWorldProgressForNewRun() {
         }
     });
 
-    if (window.Phase3State) {
-        window.Phase3State.lastCrisisResolvedAt = 0;
-        window.Phase3State.lastSavedAt = Date.now();
-        window.Phase3State.pendingTaxCoins = 0;
-        window.Phase3State.happiness = 85;
-        window.Phase3State.activeQuestIndex = 0;
-        window.Phase3State.questsCompleted = [];
-        window.Phase3State.mistakeReview = [];
-        window.Phase3State.stats = { questionsSolved: 0, housesUpgraded: 0, goodsProduced: 0, crisesSolved: 0 };
-    }
-    if (window.TaxVaultManager && typeof window.TaxVaultManager.updateUI === "function") {
-        window.TaxVaultManager.updateUI();
-    }
-
-    if (typeof syncScoreAndStreakDisplays === "function") {
-        syncScoreAndStreakDisplays();
-    } else {
-        if (scoreDisplay) scoreDisplay.textContent = "⭐ 0 XP";
-        if (streakDisplay) streakDisplay.textContent = "🔥 0";
-    }
+    if (scoreDisplay) scoreDisplay.textContent = "⭐ 0 XP";
+    if (streakDisplay) streakDisplay.textContent = "🔥 0";
     updateLivesDisplay();
     updateHintDisplay();
     window.totalXp = 0;
@@ -4090,26 +3899,8 @@ function clearSavedProgress() {
         }
     });
 
-    if (window.Phase3State) {
-        window.Phase3State.lastCrisisResolvedAt = 0;
-        window.Phase3State.lastSavedAt = Date.now();
-        window.Phase3State.pendingTaxCoins = 0;
-        window.Phase3State.happiness = 85;
-        window.Phase3State.activeQuestIndex = 0;
-        window.Phase3State.questsCompleted = [];
-        window.Phase3State.mistakeReview = [];
-        window.Phase3State.stats = { questionsSolved: 0, housesUpgraded: 0, goodsProduced: 0, crisesSolved: 0 };
-    }
-    if (window.TaxVaultManager && typeof window.TaxVaultManager.updateUI === "function") {
-        window.TaxVaultManager.updateUI();
-    }
-
-    if (typeof syncScoreAndStreakDisplays === "function") {
-        syncScoreAndStreakDisplays();
-    } else {
-        if (scoreDisplay) scoreDisplay.textContent = "⭐ 0 XP";
-        if (streakDisplay) streakDisplay.textContent = "🔥 0";
-    }
+    if (scoreDisplay) scoreDisplay.textContent = "⭐ 0 XP";
+    if (streakDisplay) streakDisplay.textContent = "🔥 0";
     updateLivesDisplay();
     updateHintDisplay();
     window.totalXp = 0;
@@ -6468,7 +6259,7 @@ function handleAnswer(selectedIndex) {
         if (streak > bestStreak) {
             bestStreak = streak;
         }
-        syncScoreAndStreakDisplays();
+        streakDisplay.textContent = "🔥 " + streak;
 
         if (lives === 1 && reachedOneLifeInLevel) {
             postOneLifeConsecutiveCorrect++;
@@ -6607,13 +6398,11 @@ function handleAnswer(selectedIndex) {
         }
 
         // Store mistake details for learning review mode (V11-B enriched)
-        const mistakeEntry = {
-            id: question.id || (qType + ":" + String(question.question || "").slice(0, 60)),
+        runMistakes.push({
             levelIndex: currentBuildIndex,
-            levelNumber: (window.CityEngine && typeof window.CityEngine.getCityLevel === "function") ? window.CityEngine.getCityLevel() : build.levelNumber,
+            levelNumber: build.levelNumber,
             levelName: build.name,
             questionText: question.question,
-            prompt: question.question,
             code: question.code || null,
             type: qType,
             concept: question.concept || "Python Fundamentals",
@@ -6625,9 +6414,7 @@ function handleAnswer(selectedIndex) {
             explanation: question.explanation,
             takeaway: question.takeaway || "",
             learnMore: question.learnMore || ""
-        };
-        runMistakes.push(mistakeEntry);
-        recordPhase3Mistake(mistakeEntry);
+        });
 
         // Record concept mastery & queue revenge challenge
         if (question.concept) {
@@ -6653,7 +6440,7 @@ function handleAnswer(selectedIndex) {
         if (successfulCorrectAnswers >= 7) {
             levelFinal3Correct = false;
         }
-        syncScoreAndStreakDisplays();
+        streakDisplay.textContent = "🔥 0";
         updateLivesDisplay();
 
         AudioManager.playSound("wrong");
@@ -6776,7 +6563,7 @@ function handleAnswer(selectedIndex) {
 continueButton.addEventListener("click", function () {
     AudioManager.playSound("click");
 
-    // Practice Python (+Coins), House Upgrade, Factory Produce & Crisis Sprint continuation
+    // Practice Python (+Coins), Crisis Rescue Sprint & legacy Upgrade Check session continuation
     if (window.CityChallengeSession) {
         const sess = window.CityChallengeSession;
         if (sess.mode === "crisis" && sess.completed) {
@@ -6789,18 +6576,18 @@ continueButton.addEventListener("click", function () {
             if (window.CityEngine) window.CityEngine.updateHUD();
             return;
         }
-        if ((sess.mode === "house-build" || sess.mode === "commerce-order" || sess.mode === "house-upgrade" || sess.mode === "factory-produce" || sess.mode === "upgrade") && (sess.completed || sess.cancelled)) {
+        if (sess.mode === "upgrade" && sess.completed) {
             const tx = sess.x;
             const ty = sess.y;
             window.CityChallengeSession = null;
             if (cityChallengeModal) cityChallengeModal.style.display = "none";
             if (window.CityCanvas && window.CityCanvas.grid && window.CityCanvas.grid[ty] && window.CityCanvas.grid[ty][tx]) {
-                const targetTile = window.CityCanvas.grid[ty][tx];
-                if (targetTile.building) {
+                const upgradedTile = window.CityCanvas.grid[ty][tx];
+                if (upgradedTile.building) {
                     window.CityCanvas.setTool("select");
                     window.CityCanvas.selectedTile = { x: tx, y: ty };
-                    window.CityCanvas.selectedBuilding = targetTile.building;
-                    window.CityCanvas.showInspector(targetTile.building, tx, ty);
+                    window.CityCanvas.selectedBuilding = upgradedTile.building;
+                    window.CityCanvas.showInspector(upgradedTile.building, tx, ty);
                 }
             }
             return;
@@ -8511,8 +8298,6 @@ window.loadQuestionForCity = function (building, question) {
     const bIconEl = document.getElementById("challenge-building-icon");
     const bTitleEl = document.getElementById("challenge-building-title");
     const distSubEl = document.getElementById("challenge-district-subtitle");
-    const pStageReset = document.getElementById("puzzle-interactive-stage");
-    if (pStageReset) { pStageReset.style.display = "none"; pStageReset.innerHTML = ""; }
 
     if (bIconEl) bIconEl.textContent = building.icon || "🏗️";
     if (bTitleEl) bTitleEl.textContent = building.name.toUpperCase();
@@ -8625,780 +8410,70 @@ function applyPythonChallengeRewards(opts) {
     } else if (window.CityEngine && typeof window.CityEngine.updateHUD === "function") {
         window.CityEngine.updateHUD();
     }
-    if (typeof syncScoreAndStreakDisplays === "function") syncScoreAndStreakDisplays();
 
     saveGameProgress();
     return { earnedXp: earnedXp, earnedCoins: earnedCoins, xpMultiplier: mult };
 }
 window.applyPythonChallengeRewards = applyPythonChallengeRewards;
 
-// ============================================================================
-// PHASE 3: INTERACTIVE PYTHON PUZZLE ENGINE (4 MODES — CITY-THEMED PACK)
-// ============================================================================
-const PHASE3_PUZZLES = {
-    fillBlank: [
-        {
-            id: "p3_fb_1",
-            type: "fill-blank",
-            difficulty: "VERY EASY",
-            concept: "Variables & Arithmetic",
-            question: "Fill in the blank to compute total population across 3 houses (10 citizens each):",
-            codeTemplate: "houses = 3\npop_per_house = 10\ntotal_pop = houses ___ pop_per_house\nprint(total_pop)",
-            blanks: ["*"],
-            chips: ["*", "+", "-", "//"],
-            explanation: "In Python, the * operator multiplies two numbers, so 3 * 10 gives 30 citizens.",
-            takeaway: "Use * for multiplication, not x."
-        },
-        {
-            id: "p3_fb_2",
-            type: "fill-blank",
-            difficulty: "VERY EASY",
-            concept: "Loops & range()",
-            question: "Complete the loop so the road crew builds 4 road tiles:",
-            codeTemplate: "___ tile in range(4):\n    build_road(tile)",
-            blanks: ["for"],
-            chips: ["for", "while", "if", "def"],
-            explanation: "A `for` loop with `range(4)` iterates 4 times over tiles 0, 1, 2, and 3.",
-            takeaway: "`for item in iterable:` repeats actions cleanly."
-        },
-        {
-            id: "p3_fb_3",
-            type: "fill-blank",
-            difficulty: "EASY",
-            concept: "Conditionals",
-            question: "Complete both blanks to check whether city power meets demand:",
-            codeTemplate: "___ power_cap >= power_used:\n    status = 'STABLE'\n___:\n    status = 'BLACKOUT'",
-            blanks: ["if", "else"],
-            chips: ["if", "else", "elif", "return"],
-            explanation: "Use `if` for the primary condition and `else` for the fallback branch.",
-            takeaway: "Every `if` / `else` header ends with a colon `:`."
-        },
-        {
-            id: "p3_fb_4",
-            type: "fill-blank",
-            difficulty: "EASY",
-            concept: "Lists & .append()",
-            question: "Add 'Park' to the end of the city's zoning list:",
-            codeTemplate: "zones = ['House', 'Road']\nzones.___('Park')\nprint(len(zones))",
-            blanks: ["append"],
-            chips: ["append", "add", "push", "insert"],
-            explanation: "Python lists use `.append(item)` to add one item to the end of a list.",
-            takeaway: "Lists use `.append()`, whereas sets use `.add()`."
-        },
-        {
-            id: "p3_fb_5",
-            type: "fill-blank",
-            difficulty: "EASY",
-            concept: "Functions & return",
-            question: "Complete the tax calculation function so it sends coins back to the city vault:",
-            codeTemplate: "___ collect_tax(pop):\n    ___ pop * 2",
-            blanks: ["def", "return"],
-            chips: ["def", "return", "print", "class"],
-            explanation: "Use `def` to define a Python function and `return` to output the computed value.",
-            takeaway: "`print()` displays text; `return` hands the value back to the caller."
-        },
-        {
-            id: "p3_fb_6",
-            type: "fill-blank",
-            difficulty: "MEDIUM",
-            concept: "Dictionaries",
-            question: "Look up 'Solar Plant' power output safely without crashing if the key is missing:",
-            codeTemplate: "grid = {'Windmill': 45}\npower = grid.___('Solar Plant', 0)",
-            blanks: ["get"],
-            chips: ["get", "find", "pop", "keys"],
-            explanation: "Dictionary `.get(key, default)` safely returns `0` instead of raising a KeyError.",
-            takeaway: "`dict.get(k, fallback)` avoids KeyError crashes."
-        },
-        {
-            id: "p3_fb_7",
-            type: "fill-blank",
-            difficulty: "MEDIUM",
-            concept: "f-Strings",
-            question: "Prefix the formatted string so `{coins}` evaluates inside the Mayor HUD:",
-            codeTemplate: "coins = 250\nbanner = ___'Treasury: {coins} coins'",
-            blanks: ["f"],
-            chips: ["f", "r", "b", "u"],
-            explanation: "An `f` before quotes creates an f-string that substitutes `{coins}` with `250`.",
-            takeaway: "f-strings start with `f'...'` or `f\"...\"`."
-        }
-    ],
-    parsons: [
-        {
-            id: "p3_pr_1",
-            type: "parsons",
-            difficulty: "VERY EASY",
-            concept: "Sequential State Update",
-            question: "Arrange the lines in exact order to award building coins and print the new balance:",
-            lines: [
-                "coins = 100",
-                "bonus = 50",
-                "coins = coins + bonus",
-                "print(coins)"
-            ],
-            shuffled: [
-                "coins = coins + bonus",
-                "print(coins)",
-                "coins = 100",
-                "bonus = 50"
-            ],
-            explanation: "Variables `coins` and `bonus` must be assigned before adding them and printing the total.",
-            takeaway: "Python runs top-to-bottom: initialize variables before reading them."
-        },
-        {
-            id: "p3_pr_2",
-            type: "parsons",
-            difficulty: "EASY",
-            concept: "Loops & Accumulation",
-            question: "Reorder the lines to sum population across every district in `districts`:",
-            lines: [
-                "total = 0",
-                "for pop in [10, 30, 65]:",
-                "    total += pop",
-                "print(total)"
-            ],
-            shuffled: [
-                "    total += pop",
-                "print(total)",
-                "for pop in [10, 30, 65]:",
-                "total = 0"
-            ],
-            explanation: "Initialize `total = 0` first, accumulate inside the `for` loop, then print the final total afterward.",
-            takeaway: "Always initialize accumulator variables outside the loop."
-        },
-        {
-            id: "p3_pr_3",
-            type: "parsons",
-            difficulty: "EASY",
-            concept: "Road Connectivity Guard",
-            question: "Order the blueprint lines to build a house only when it connects to a road:",
-            lines: [
-                "has_road = True",
-                "if has_road:",
-                "    place_house()",
-                "print('Done')"
-            ],
-            shuffled: [
-                "    place_house()",
-                "has_road = True",
-                "print('Done')",
-                "if has_road:"
-            ],
-            explanation: "Set the flag `has_road`, check `if has_road:`, run the indented call, then log completion.",
-            takeaway: "Indented statements belong exclusively inside the preceding `if` block."
-        },
-        {
-            id: "p3_pr_4",
-            type: "parsons",
-            difficulty: "EASY",
-            concept: "Function Definition & Call",
-            question: "Arrange the lines to define `upgrade_cost(stage)` and store the Stage 2 price:",
-            lines: [
-                "def upgrade_cost(stage):",
-                "    return stage * 80",
-                "price = upgrade_cost(2)",
-                "print(price)"
-            ],
-            shuffled: [
-                "price = upgrade_cost(2)",
-                "    return stage * 80",
-                "print(price)",
-                "def upgrade_cost(stage):"
-            ],
-            explanation: "A function must be defined with `def` and its indented `return` body before calling `upgrade_cost(2)`.",
-            takeaway: "Define helper functions above the code that calls them."
-        },
-        {
-            id: "p3_pr_5",
-            type: "parsons",
-            difficulty: "MEDIUM",
-            concept: "While Loop Countdown",
-            question: "Order the lines to count down crisis patches from 2 down to 1:",
-            lines: [
-                "patches = 2",
-                "while patches > 0:",
-                "    print('Fixing:', patches)",
-                "    patches -= 1"
-            ],
-            shuffled: [
-                "    patches -= 1",
-                "while patches > 0:",
-                "patches = 2",
-                "    print('Fixing:', patches)"
-            ],
-            explanation: "Start at `patches = 2`, loop while positive, print progress, and decrement `patches` each iteration.",
-            takeaway: "Always decrement a `while` loop counter to prevent infinite loops."
-        },
-        {
-            id: "p3_pr_6",
-            type: "parsons",
-            difficulty: "MEDIUM",
-            concept: "List Filtering",
-            question: "Assemble the lines to collect districts with happiness above 80:",
-            lines: [
-                "happy = []",
-                "for score in [72, 90, 85]:",
-                "    if score > 80:",
-                "        happy.append(score)"
-            ],
-            shuffled: [
-                "    if score > 80:",
-                "happy = []",
-                "        happy.append(score)",
-                "for score in [72, 90, 85]:"
-            ],
-            explanation: "Create an empty `happy` list, iterate each score, check the threshold, and append matching scores.",
-            takeaway: "Nested conditions inside a `for` loop indent by 8 spaces."
-        },
-        {
-            id: "p3_pr_7",
-            type: "parsons",
-            difficulty: "MEDIUM",
-            concept: "Dictionary Update",
-            question: "Reorder the lines to store factory goods and add a +6 shipment:",
-            lines: [
-                "depot = {'goods': 4}",
-                "shipment = 6",
-                "depot['goods'] += shipment",
-                "print(depot['goods'])"
-            ],
-            shuffled: [
-                "depot['goods'] += shipment",
-                "shipment = 6",
-                "print(depot['goods'])",
-                "depot = {'goods': 4}"
-            ],
-            explanation: "Define both `depot` and `shipment` before updating `depot['goods']` and printing the result.",
-            takeaway: "Dictionaries support in-place updates like `dict[key] += value`."
-        }
-    ],
-    bugHunt: [
-        {
-            id: "p3_bh_1",
-            type: "bug-hunt",
-            difficulty: "VERY EASY",
-            concept: "Syntax: Missing Colon",
-            question: "Tap the exact buggy line preventing the tax collector from running:",
-            lines: [
-                "pop = 40",
-                "if pop >= 30",
-                "    tax = pop * 2",
-                "print(tax)"
-            ],
-            bugLineIndex: 1,
-            explanation: "Line 2 (`if pop >= 30`) is missing the required trailing colon `:`.",
-            takeaway: "Every `if`, `elif`, `else`, `for`, `while`, and `def` statement must end with `:`."
-        },
-        {
-            id: "p3_bh_2",
-            type: "bug-hunt",
-            difficulty: "VERY EASY",
-            concept: "TypeError: str + int",
-            question: "Find the line that crashes with TypeError when logging city level:",
-            lines: [
-                "level = 2",
-                "name = 'Town'",
-                "msg = name + ' Lv.' + level",
-                "print(msg)"
-            ],
-            bugLineIndex: 2,
-            explanation: "Line 3 tries to concatenate a string `' Lv.'` with integer `level` without `str(level)`.",
-            takeaway: "Convert ints with `str(n)` or use f-strings like `f'{name} Lv.{level}'`."
-        },
-        {
-            id: "p3_bh_3",
-            type: "bug-hunt",
-            difficulty: "EASY",
-            concept: "IndentationError",
-            question: "Click the buggy line causing an IndentationError inside the power check:",
-            lines: [
-                "power = 60",
-                "if power >= 50:",
-                "status = 'Grid Online'",
-                "print(status)"
-            ],
-            bugLineIndex: 2,
-            explanation: "Line 3 (`status = 'Grid Online'`) is not indented under the `if power >= 50:` header.",
-            takeaway: "Code inside an `if` block must be indented (typically 4 spaces)."
-        },
-        {
-            id: "p3_bh_4",
-            type: "bug-hunt",
-            difficulty: "EASY",
-            concept: "Assignment vs Equality",
-            question: "Which line uses assignment `=` instead of equality `==` in a condition?",
-            lines: [
-                "stage = 2",
-                "cost = 80",
-                "if stage = 3:",
-                "    cost = 180"
-            ],
-            bugLineIndex: 2,
-            explanation: "Line 3 uses `stage = 3` instead of `stage == 3` for comparison inside an `if` condition.",
-            takeaway: "Use `=` to assign a value and `==` to compare values."
-        },
-        {
-            id: "p3_bh_5",
-            type: "bug-hunt",
-            difficulty: "EASY",
-            concept: "IndexError Out of Range",
-            question: "Find the line that raises IndexError on the 3-item park list:",
-            lines: [
-                "parks = ['Plaza', 'Tree', 'Lake']",
-                "first = parks[0]",
-                "last = parks[3]",
-                "print(first, last)"
-            ],
-            bugLineIndex: 2,
-            explanation: "A 3-element list uses indices `0, 1, 2`; accessing `parks[3]` raises `IndexError`.",
-            takeaway: "Valid indices for a list of length `N` are `0` through `N - 1` (or `-1` for last)."
-        },
-        {
-            id: "p3_bh_6",
-            type: "bug-hunt",
-            difficulty: "MEDIUM",
-            concept: "ZeroDivisionError Guard",
-            question: "Tap the dangerous line that crashes when `houses` is `0`:",
-            lines: [
-                "citizens = 60",
-                "houses = 0",
-                "avg = citizens / houses",
-                "print(avg)"
-            ],
-            bugLineIndex: 2,
-            explanation: "Line 3 divides `citizens` by `houses` (`0`), triggering a `ZeroDivisionError`.",
-            takeaway: "Always check `if houses > 0:` before dividing."
-        },
-        {
-            id: "p3_bh_7",
-            type: "bug-hunt",
-            difficulty: "MEDIUM",
-            concept: "Missing Parentheses on Call",
-            question: "Spot the buggy line missing `()` on a method call:",
-            lines: [
-                "items = ['Timber', 'Steel']",
-                "items.append('Bricks')",
-                "count = len(items)",
-                "print count"
-            ],
-            bugLineIndex: 3,
-            explanation: "Line 4 writes `print count` without parentheses, which is a SyntaxError in Python 3.",
-            takeaway: "In Python 3, `print(...)` is a function and always needs parentheses."
-        }
-    ],
-    mcqOutput: [
-        {
-            id: "p3_out_1",
-            type: "output",
-            difficulty: "VERY EASY",
-            concept: "Order of Operations",
-            question: "What does this City Treasury script print?",
-            code: "coins = 100\nbonus = 20 * 2\nprint(coins + bonus)",
-            options: ["140", "240", "120", "100"],
-            correct: 0,
-            explanation: "`20 * 2` evaluates to `40`, then `100 + 40` equals `140`.",
-            takeaway: "Multiplication runs before addition unless overridden by parentheses."
-        },
-        {
-            id: "p3_out_2",
-            type: "output",
-            difficulty: "VERY EASY",
-            concept: "range() Sum",
-            question: "What output does this road-length loop produce?",
-            code: "total = 0\nfor i in range(4):\n    total += i\nprint(total)",
-            options: ["6", "10", "4", "3"],
-            correct: 0,
-            explanation: "`range(4)` yields `0, 1, 2, 3`, whose sum is `0 + 1 + 2 + 3 = 6`.",
-            takeaway: "`range(n)` stops at `n - 1`."
-        },
-        {
-            id: "p3_out_3",
-            type: "output",
-            difficulty: "EASY",
-            concept: "String Slicing",
-            question: "What district code is printed by this slice?",
-            code: "city = 'METROPOLIS'\nprint(city[:5])",
-            options: ["METRO", "METROP", "ETRO", "OPOLIS"],
-            correct: 0,
-            explanation: "`city[:5]` slices characters from index `0` up to (not including) index `5`: `'METRO'`.",
-            takeaway: "`s[:k]` takes the first `k` characters of string `s`."
-        },
-        {
-            id: "p3_out_4",
-            type: "output",
-            difficulty: "EASY",
-            concept: "Boolean Logic",
-            question: "What status does the power grid print?",
-            code: "power = 80\ndemand = 60\nprint(power >= demand and demand > 0)",
-            options: ["True", "False", "80", "Error"],
-            correct: 0,
-            explanation: "Both `80 >= 60` and `60 > 0` are True, so `and` returns `True`.",
-            takeaway: "`A and B` is `True` only when both `A` and `B` are truthy."
-        },
-        {
-            id: "p3_out_5",
-            type: "output",
-            difficulty: "EASY",
-            concept: "List Indexing & len()",
-            question: "What value is printed by this upgrade table lookup?",
-            code: "pops = [10, 30, 65]\nprint(pops[-1] - pops[0])",
-            options: ["55", "20", "35", "65"],
-            correct: 0,
-            explanation: "`pops[-1]` is the last element (`65`) and `pops[0]` is `10`; `65 - 10 = 55`.",
-            takeaway: "Negative index `-1` always refers to the last list element."
-        },
-        {
-            id: "p3_out_6",
-            type: "output",
-            difficulty: "MEDIUM",
-            concept: "List Comprehension",
-            question: "What list is printed after filtering active factories?",
-            code: "goods = [2, 6, 4, 8]\nlarge = [g for g in goods if g >= 6]\nprint(large)",
-            options: ["[6, 8]", "[2, 4]", "[6, 4, 8]", "2"],
-            correct: 0,
-            explanation: "Only `6` and `8` satisfy `g >= 6`, preserving order as `[6, 8]`.",
-            takeaway: "List comprehensions combine iteration and filtering in one readable expression."
-        },
-        {
-            id: "p3_out_7",
-            type: "output",
-            difficulty: "MEDIUM",
-            concept: "Dictionary Keys & Values",
-            question: "What total population is printed from the district map?",
-            code: "zones = {'North': 30, 'South': 65}\nprint(sum(zones.values()))",
-            options: ["95", "2", "3065", "KeyError"],
-            correct: 0,
-            explanation: "`zones.values()` yields `[30, 65]`, and `sum(...)` adds them to `95`.",
-            takeaway: "Use `dict.values()` to aggregate numeric dictionary values."
-        }
-    ]
-};
-window.PHASE3_PUZZLES = PHASE3_PUZZLES;
-
 const cityPracticeSeenIds = new Set();
-let phase3ModeCursor = 0;
 
-function pickCityPythonQuestion(preferredDifficulty, preferredMode) {
-    const modeBuckets = [
-        PHASE3_PUZZLES.fillBlank,
-        PHASE3_PUZZLES.parsons,
-        PHASE3_PUZZLES.bugHunt,
-        PHASE3_PUZZLES.mcqOutput
-    ];
+function pickCityPythonQuestion(preferredDifficulty) {
+    const pools = [];
+    if (typeof houseQuestions !== "undefined") pools.push.apply(pools, houseQuestions);
+    if (typeof rocketQuestions !== "undefined") pools.push.apply(pools, rocketQuestions);
+    if (typeof robotQuestions !== "undefined") pools.push.apply(pools, robotQuestions);
 
-    let targetPool = [];
-    if (preferredMode === "fill-blank") targetPool = PHASE3_PUZZLES.fillBlank.slice();
-    else if (preferredMode === "parsons") targetPool = PHASE3_PUZZLES.parsons.slice();
-    else if (preferredMode === "bug-hunt") targetPool = PHASE3_PUZZLES.bugHunt.slice();
-    else if (preferredMode === "output") targetPool = PHASE3_PUZZLES.mcqOutput.slice();
-    else {
-        const bucket = modeBuckets[phase3ModeCursor % modeBuckets.length];
-        phase3ModeCursor = (phase3ModeCursor + 1) % modeBuckets.length;
-        targetPool = bucket.slice();
-    }
+    const mcqCandidates = pools.filter(function (q) {
+        return q && Array.isArray(q.options) && q.options.length >= 2 && Number.isInteger(q.correct);
+    });
+    if (mcqCandidates.length === 0) return null;
 
-    let unseen = targetPool.filter(function (q) { return !cityPracticeSeenIds.has(q.id); });
-    if (unseen.length === 0) {
-        const allPhase3 = [].concat.apply([], modeBuckets);
-        unseen = allPhase3.filter(function (q) { return !cityPracticeSeenIds.has(q.id); });
-        if (unseen.length === 0) {
-            cityPracticeSeenIds.clear();
-            unseen = targetPool.slice();
-        }
+    let filtered = mcqCandidates.filter(function (q) {
+        return !cityPracticeSeenIds.has(q.id);
+    });
+    if (filtered.length === 0) {
+        cityPracticeSeenIds.clear();
+        filtered = mcqCandidates.slice();
     }
 
     if (preferredDifficulty) {
-        const diffMatch = unseen.filter(function (q) { return q.difficulty === preferredDifficulty; });
-        if (diffMatch.length > 0) unseen = diffMatch;
+        const levelMatched = filtered.filter(function (q) {
+            return q.difficulty === preferredDifficulty;
+        });
+        if (levelMatched.length > 0) filtered = levelMatched;
     }
 
-    const picked = unseen[Math.floor(Math.random() * unseen.length)];
+    const picked = filtered[Math.floor(Math.random() * filtered.length)];
     if (picked && picked.id) cityPracticeSeenIds.add(picked.id);
     return picked;
 }
 
 function pickCrisisPythonQuestion() {
-    const crisisPool = PHASE3_PUZZLES.bugHunt.concat(PHASE3_PUZZLES.mcqOutput);
-    let unseen = crisisPool.filter(function (q) { return !cityPracticeSeenIds.has(q.id); });
-    if (unseen.length === 0) unseen = crisisPool.slice();
+    const pools = [];
+    if (typeof houseQuestions !== "undefined") pools.push.apply(pools, houseQuestions);
+    if (typeof rocketQuestions !== "undefined") pools.push.apply(pools, rocketQuestions);
+    if (typeof robotQuestions !== "undefined") pools.push.apply(pools, robotQuestions);
+
+    const validMcq = pools.filter(function (q) {
+        return q && Array.isArray(q.options) && q.options.length >= 2 && Number.isInteger(q.correct);
+    });
+    if (validMcq.length === 0) return null;
+
+    const debugCandidates = validMcq.filter(function (q) {
+        return q.type === "bug" || q.type === "output";
+    });
+    const sourcePool = debugCandidates.length > 0 ? debugCandidates : validMcq;
+
+    let unseen = sourcePool.filter(function (q) {
+        return !cityPracticeSeenIds.has(q.id);
+    });
+    if (unseen.length === 0) {
+        unseen = sourcePool.slice();
+    }
     const picked = unseen[Math.floor(Math.random() * unseen.length)];
     if (picked && picked.id) cityPracticeSeenIds.add(picked.id);
     return picked;
-}
-
-function renderInteractivePuzzleStage(question) {
-    const stageEl = document.getElementById("puzzle-interactive-stage");
-    const answersGrid = document.querySelector(".answers-grid");
-    if (!stageEl) return;
-
-    stageEl.innerHTML = "";
-    const pType = question && question.type ? question.type : "output";
-
-    if (pType === "fill-blank") {
-        if (answersGrid) answersGrid.style.display = "none";
-        if (codeSnippetBox) codeSnippetBox.style.display = "none";
-        stageEl.style.display = "block";
-
-        const expectedBlanks = Array.isArray(question.blanks) ? question.blanks : [];
-        const chosen = expectedBlanks.map(function () { return null; });
-        const templateParts = String(question.codeTemplate || "").split("___");
-        const activeBlankRef = { idx: 0 };
-
-        const codePre = document.createElement("div");
-        codePre.className = "puzzle-code-template";
-
-        function rebuildCodeView() {
-            codePre.innerHTML = "";
-            for (let i = 0; i < templateParts.length; i++) {
-                const txt = document.createTextNode(templateParts[i]);
-                codePre.appendChild(txt);
-                if (i < expectedBlanks.length) {
-                    const slotBtn = document.createElement("button");
-                    slotBtn.type = "button";
-                    slotBtn.className = "puzzle-blank-slot" +
-                        (chosen[i] ? " is-filled" : "") +
-                        (activeBlankRef.idx === i ? " is-active" : "");
-                    slotBtn.textContent = chosen[i] || ("blank " + (i + 1));
-                    slotBtn.addEventListener("click", (function (slotIdx) {
-                        return function () {
-                            if (isAnswerLocked) return;
-                            if (chosen[slotIdx] !== null) {
-                                chosen[slotIdx] = null;
-                            }
-                            activeBlankRef.idx = slotIdx;
-                            rebuildCodeView();
-                            syncChipStates();
-                        };
-                    })(i));
-                    codePre.appendChild(slotBtn);
-                }
-            }
-        }
-
-        const chipsWrap = document.createElement("div");
-        chipsWrap.className = "puzzle-chips-tray";
-        const chipBtns = [];
-
-        (question.chips || []).forEach(function (chipText) {
-            const cBtn = document.createElement("button");
-            cBtn.type = "button";
-            cBtn.className = "puzzle-chip-btn";
-            cBtn.textContent = chipText;
-            cBtn.addEventListener("click", function () {
-                if (isAnswerLocked) return;
-                let targetIdx = activeBlankRef.idx;
-                if (chosen[targetIdx] !== null) {
-                    const firstEmpty = chosen.indexOf(null);
-                    targetIdx = firstEmpty >= 0 ? firstEmpty : 0;
-                }
-                chosen[targetIdx] = chipText;
-                const nextEmpty = chosen.indexOf(null);
-                activeBlankRef.idx = nextEmpty >= 0 ? nextEmpty : Math.min(expectedBlanks.length - 1, targetIdx + 1);
-                rebuildCodeView();
-                syncChipStates();
-            });
-            chipsWrap.appendChild(cBtn);
-            chipBtns.push(cBtn);
-        });
-
-        const controlsRow = document.createElement("div");
-        controlsRow.className = "puzzle-stage-controls";
-
-        const resetBtn = document.createElement("button");
-        resetBtn.type = "button";
-        resetBtn.className = "puzzle-secondary-btn";
-        resetBtn.textContent = "↺ Reset";
-        resetBtn.addEventListener("click", function () {
-            if (isAnswerLocked) return;
-            for (let i = 0; i < chosen.length; i++) chosen[i] = null;
-            activeBlankRef.idx = 0;
-            rebuildCodeView();
-            syncChipStates();
-        });
-
-        const submitBtn = document.createElement("button");
-        submitBtn.type = "button";
-        submitBtn.className = "puzzle-verify-btn";
-        submitBtn.textContent = "✓ Check Code";
-        submitBtn.disabled = true;
-        submitBtn.addEventListener("click", function () {
-            if (isAnswerLocked || chosen.indexOf(null) !== -1) return;
-            const ok = expectedBlanks.every(function (ans, idx) { return chosen[idx] === ans; });
-            codePre.classList.add(ok ? "is-correct-stage" : "is-wrong-stage");
-            resolveInteractivePuzzleOutcome(ok, submitBtn, chosen.join(" | "), expectedBlanks.join(" | "));
-        });
-
-        function syncChipStates() {
-            const allFilled = chosen.indexOf(null) === -1;
-            submitBtn.disabled = !allFilled;
-        }
-
-        controlsRow.appendChild(resetBtn);
-        controlsRow.appendChild(submitBtn);
-        stageEl.appendChild(codePre);
-        stageEl.appendChild(chipsWrap);
-        stageEl.appendChild(controlsRow);
-        rebuildCodeView();
-        syncChipStates();
-        return;
-    }
-
-    if (pType === "parsons") {
-        if (answersGrid) answersGrid.style.display = "none";
-        if (codeSnippetBox) codeSnippetBox.style.display = "none";
-        stageEl.style.display = "block";
-
-        const solutionLines = Array.isArray(question.lines) ? question.lines.slice() : [];
-        let bankLines = Array.isArray(question.shuffled) ? question.shuffled.slice() : solutionLines.slice().reverse();
-        let buildOrder = [];
-
-        const colsWrap = document.createElement("div");
-        colsWrap.className = "parsons-columns";
-
-        const bankCol = document.createElement("div");
-        bankCol.className = "parsons-col";
-        const bankHeader = document.createElement("div");
-        bankHeader.className = "parsons-col-title";
-        bankHeader.textContent = "📦 CODE BANK (Tap to add)";
-        const bankList = document.createElement("div");
-        bankList.className = "parsons-list";
-        bankCol.appendChild(bankHeader);
-        bankCol.appendChild(bankList);
-
-        const orderCol = document.createElement("div");
-        orderCol.className = "parsons-col";
-        const orderHeader = document.createElement("div");
-        orderHeader.className = "parsons-col-title";
-        orderHeader.textContent = "🧱 BUILD ORDER (Tap to remove)";
-        const orderList = document.createElement("div");
-        orderList.className = "parsons-list parsons-target-list";
-        orderCol.appendChild(orderHeader);
-        orderCol.appendChild(orderList);
-
-        colsWrap.appendChild(bankCol);
-        colsWrap.appendChild(orderCol);
-
-        const controlsRow = document.createElement("div");
-        controlsRow.className = "puzzle-stage-controls";
-
-        const resetBtn = document.createElement("button");
-        resetBtn.type = "button";
-        resetBtn.className = "puzzle-secondary-btn";
-        resetBtn.textContent = "↺ Reset Order";
-
-        const verifyBtn = document.createElement("button");
-        verifyBtn.type = "button";
-        verifyBtn.className = "puzzle-verify-btn";
-        verifyBtn.textContent = "▶ Verify Order";
-        verifyBtn.disabled = true;
-
-        function renderParsonsLists() {
-            bankList.innerHTML = "";
-            orderList.innerHTML = "";
-
-            bankLines.forEach(function (lineText, idx) {
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "parsons-line-card";
-                btn.textContent = lineText;
-                btn.addEventListener("click", function () {
-                    if (isAnswerLocked) return;
-                    bankLines.splice(idx, 1);
-                    buildOrder.push(lineText);
-                    renderParsonsLists();
-                });
-                bankList.appendChild(btn);
-            });
-
-            if (buildOrder.length === 0) {
-                const emptyNote = document.createElement("div");
-                emptyNote.className = "parsons-empty-note";
-                emptyNote.textContent = "Tap lines from the left in execution order...";
-                orderList.appendChild(emptyNote);
-            } else {
-                buildOrder.forEach(function (lineText, idx) {
-                    const btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.className = "parsons-line-card is-placed";
-                    btn.innerHTML = '<span class="parsons-step-num">' + (idx + 1) + '</span><span>' + escapeHtml(lineText) + '</span>';
-                    btn.addEventListener("click", function () {
-                        if (isAnswerLocked) return;
-                        buildOrder.splice(idx, 1);
-                        bankLines.push(lineText);
-                        renderParsonsLists();
-                    });
-                    orderList.appendChild(btn);
-                });
-            }
-            verifyBtn.disabled = (buildOrder.length !== solutionLines.length);
-        }
-
-        resetBtn.addEventListener("click", function () {
-            if (isAnswerLocked) return;
-            bankLines = Array.isArray(question.shuffled) ? question.shuffled.slice() : solutionLines.slice().reverse();
-            buildOrder = [];
-            renderParsonsLists();
-        });
-
-        verifyBtn.addEventListener("click", function () {
-            if (isAnswerLocked || buildOrder.length !== solutionLines.length) return;
-            const ok = solutionLines.every(function (line, idx) { return buildOrder[idx] === line; });
-            orderCol.classList.add(ok ? "is-correct-stage" : "is-wrong-stage");
-            resolveInteractivePuzzleOutcome(ok, verifyBtn, buildOrder.join(" / "), solutionLines.join(" / "));
-        });
-
-        controlsRow.appendChild(resetBtn);
-        controlsRow.appendChild(verifyBtn);
-        stageEl.appendChild(colsWrap);
-        stageEl.appendChild(controlsRow);
-        renderParsonsLists();
-        return;
-    }
-
-    if (pType === "bug-hunt") {
-        if (answersGrid) answersGrid.style.display = "none";
-        if (codeSnippetBox) codeSnippetBox.style.display = "none";
-        stageEl.style.display = "block";
-
-        const box = document.createElement("div");
-        box.className = "bughunt-script-box";
-        const lines = Array.isArray(question.lines) ? question.lines : [];
-        const lineBtns = [];
-
-        lines.forEach(function (lineText, idx) {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "bughunt-line-btn";
-            btn.innerHTML = '<span class="bughunt-line-num">' + (idx + 1) + '</span><code class="bughunt-line-code">' + escapeHtml(lineText) + '</code>';
-            btn.addEventListener("click", function () {
-                if (isAnswerLocked) return;
-                const ok = (idx === question.bugLineIndex);
-                lineBtns.forEach(function (b, bIdx) {
-                    b.disabled = true;
-                    if (bIdx === question.bugLineIndex) b.classList.add("is-bug-target");
-                });
-                btn.classList.add(ok ? "is-bug-correct" : "is-bug-wrong");
-                resolveInteractivePuzzleOutcome(
-                    ok,
-                    btn,
-                    "Line " + (idx + 1) + ": " + lineText,
-                    "Line " + (question.bugLineIndex + 1) + ": " + (lines[question.bugLineIndex] || "")
-                );
-            });
-            box.appendChild(btn);
-            lineBtns.push(btn);
-        });
-
-        stageEl.appendChild(box);
-        return;
-    }
-
-    // Standard output / MCQ mode
-    stageEl.style.display = "none";
-    if (answersGrid) {
-        answersGrid.style.display = "grid";
-        answersGrid.className = "answers-grid mode-mcq";
-    }
-    renderStandardOptionButtons(question, false);
 }
 
 function presentCityModalQuestion(meta, question) {
@@ -9417,8 +8492,6 @@ function presentCityModalQuestion(meta, question) {
     const bIconEl = document.getElementById("challenge-building-icon");
     const bTitleEl = document.getElementById("challenge-building-title");
     const distSubEl = document.getElementById("challenge-district-subtitle");
-    const pStageReset = document.getElementById("puzzle-interactive-stage");
-    if (pStageReset) { pStageReset.style.display = "none"; pStageReset.innerHTML = ""; }
     const oWorld = document.getElementById("orientation-world-tag");
     const oStage = document.getElementById("orientation-stage-tag");
     const oMission = document.getElementById("orientation-mission-tag");
@@ -9441,15 +8514,8 @@ function presentCityModalQuestion(meta, question) {
         );
     }
     if (challengeTypeBadge) {
-        const qType = question.type || "output";
-        const typeLabelMap = {
-            "fill-blank": "🧩 FILL IN BLANK",
-            "parsons": "🧱 REORDER LINES",
-            "bug-hunt": "🐛 BUG HUNT",
-            "output": "⚡ PREDICT OUTPUT",
-            "mcq": "🎯 MCQ"
-        };
-        challengeTypeBadge.textContent = typeLabelMap[qType] || "🐍 PYTHON PUZZLE";
+        const qType = question.type || "mcq";
+        challengeTypeBadge.textContent = qType === "output" ? "⚡ OUTPUT" : qType === "bug" ? "🐛 BUG HUNT" : "🎯 MCQ";
         challengeTypeBadge.className = "challenge-type-badge type-" + qType;
     }
     if (revengeBanner) revengeBanner.style.display = "none";
@@ -9460,7 +8526,7 @@ function presentCityModalQuestion(meta, question) {
     if (questionText) questionText.textContent = question.question;
 
     if (codeSnippetBox && codeSnippetText) {
-        if (question.code && question.type !== "fill-blank" && question.type !== "parsons" && question.type !== "bug-hunt") {
+        if (question.code) {
             codeSnippetText.textContent = question.code;
             codeSnippetBox.style.display = "block";
         } else {
@@ -9471,8 +8537,12 @@ function presentCityModalQuestion(meta, question) {
     if (outputChallengeContainer) outputChallengeContainer.style.display = "none";
     if (debugChallengeContainer) debugChallengeContainer.style.display = "none";
     if (codeBuilderContainer) codeBuilderContainer.style.display = "none";
-
-    renderInteractivePuzzleStage(question);
+    const answersGrid = document.querySelector(".answers-grid");
+    if (answersGrid) {
+        answersGrid.style.display = "grid";
+        answersGrid.className = "answers-grid mode-mcq";
+    }
+    renderStandardOptionButtons(question, false);
 
     if (hintBox) { hintBox.textContent = ""; hintBox.style.display = "none"; }
     if (hintsRemaining <= 0) hintsRemaining = 1;
@@ -9519,51 +8589,10 @@ function loadNextCityChallengeSessionQuestion() {
 
     const cityLevel = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function") ? window.CityEngine.getCityLevel() : 1;
     const prefDiff = cityLevel >= 4 ? null : (cityLevel >= 2 ? "EASY" : "VERY EASY");
-    const forcedMode = sess.mode === "house-build" ? "parsons" : null;
-    const q = pickCityPythonQuestion(prefDiff, forcedMode) || pickCityPythonQuestion(null, forcedMode);
+    const q = pickCityPythonQuestion(prefDiff) || pickCityPythonQuestion(null);
     if (!q) return;
 
-    if (sess.mode === "house-build") {
-        presentCityModalQuestion({
-            isCrisis: false,
-            icon: sess.icon || "🏠",
-            title: "BUILD " + (sess.buildingName || "HOUSE").toUpperCase(),
-            subtitle: "SOLVE 1 PARSONS LINE REORDER TO CONSTRUCT (COST: " + sess.cost + " 🪙 • +30 XP)",
-            stageTag: "HOUSE CONSTRUCTION",
-            missionTag: "Order lines accurately to place house & earn +30 XP!",
-            badgeText: "🧱 PARSONS • +30 XP"
-        }, q);
-    } else if (sess.mode === "commerce-order") {
-        presentCityModalQuestion({
-            isCrisis: false,
-            icon: "☕",
-            title: "COMMERCE ORDER: " + (sess.buildingName || "PYTHON CAFÉ").toUpperCase(),
-            subtitle: "SOLVE 1 PYTHON PUZZLE TO SHIP 1 📦 FOR +60 🪙 & +20 XP",
-            stageTag: "COMMERCE DISPATCH",
-            missionTag: "Uses 1 Goods 📦 to earn +60 CodeCoins & +20 XP!",
-            badgeText: "☕ +60 🪙 ORDER"
-        }, q);
-    } else if (sess.mode === "house-upgrade") {
-        presentCityModalQuestion({
-            isCrisis: false,
-            icon: "👷",
-            title: "UPGRADE HOUSE TO STAGE " + sess.targetStage,
-            subtitle: "COST: " + sess.cost + " 🪙 + " + sess.goodsCost + " 📦 • REWARD: +" + sess.popDelta + " POP & +" + sess.xpReward + " XP",
-            stageTag: "HOUSE UPGRADE",
-            missionTag: "Solve 1 Python puzzle to complete upgrade!",
-            badgeText: "👷 STAGE " + sess.targetStage + " UPGRADE"
-        }, q);
-    } else if (sess.mode === "factory-produce") {
-        presentCityModalQuestion({
-            isCrisis: false,
-            icon: "🏭",
-            title: "INSTANT FACTORY SHIFT: " + (sess.buildingName || "CODE FOUNDRY").toUpperCase(),
-            subtitle: "SOLVE 1 PUZZLE TO PRODUCE +6 GOODS 📦, +30 🪙 & +25 XP",
-            stageTag: "FACTORY DISPATCH",
-            missionTag: "Instant production — zero wait timers!",
-            badgeText: "📦 +6 GOODS SHIFT"
-        }, q);
-    } else if (sess.mode === "upgrade") {
+    if (sess.mode === "upgrade") {
         presentCityModalQuestion({
             isCrisis: false,
             icon: "⬆️",
@@ -9579,7 +8608,7 @@ function loadNextCityChallengeSessionQuestion() {
             isCrisis: false,
             icon: "🐍",
             title: "PRACTICE PYTHON (+COINS)",
-            subtitle: "SOLVE INTERACTIVE PUZZLES FOR +50 CODECOINS & +15 XP",
+            subtitle: "EARN +10 XP (+ACADEMY BONUS) & +50 CODECOINS PER CORRECT ANSWER",
             stageTag: "OPEN PRACTICE",
             missionTag: "Solved this session: " + sess.questionsDone,
             badgeText: "🪙 +50 CODECOINS"
@@ -9595,73 +8624,6 @@ function openPythonPracticeModal() {
     cityChallengeModal.style.display = "flex";
 }
 window.openPythonPracticeModal = openPythonPracticeModal;
-
-window.startHouseBuildChallenge = function (x, y, spec, rotation) {
-    if (!cityChallengeModal || !spec || !window.CityCanvas) return;
-    if (window.CityEngine) window.CityEngine.activeChallengeBuildingId = null;
-    window.CityChallengeSession = {
-        mode: "house-build",
-        x: x,
-        y: y,
-        variantId: spec.id,
-        icon: spec.icon || "🏠",
-        buildingName: spec.name || "House",
-        cost: spec.cost || 50,
-        rotation: ((Number(rotation) || 0) % 4 + 4) % 4,
-        completed: false,
-        cancelled: false
-    };
-    loadNextCityChallengeSessionQuestion();
-    cityChallengeModal.style.display = "flex";
-};
-
-window.startCommerceOrderChallenge = function (x, y, building) {
-    if (!cityChallengeModal || !building) return;
-    const curGoods = (window.CityEngine && typeof window.CityEngine.getGoods === "function")
-        ? window.CityEngine.getGoods()
-        : 0;
-    if (curGoods < 1) {
-        if (window.showToast) {
-            window.showToast("", "Need 1 Goods 📦!", "Produce Goods in your Data Foundry before fulfilling a Café order.", "", "📦");
-        }
-        if (window.AudioManager) AudioManager.playSound("wrong");
-        return;
-    }
-    if (window.CityEngine) window.CityEngine.activeChallengeBuildingId = null;
-    window.CityChallengeSession = {
-        mode: "commerce-order",
-        x: x,
-        y: y,
-        buildingId: building.id,
-        buildingName: building.name || "Python Café",
-        completed: false,
-        cancelled: false
-    };
-    loadNextCityChallengeSessionQuestion();
-    cityChallengeModal.style.display = "flex";
-};
-
-window.startHouseUpgradeCheck = function () {
-    if (window.showToast) {
-        window.showToast("", "Build Houses in Shop", "Expand your population by placing Small, Medium, and Large Houses from the Shop!", "", "🏘️");
-    }
-};
-
-window.startFactoryProductionChallenge = function (x, y, building) {
-    if (!cityChallengeModal || !building) return;
-    if (window.CityEngine) window.CityEngine.activeChallengeBuildingId = null;
-    window.CityChallengeSession = {
-        mode: "factory-produce",
-        x: x,
-        y: y,
-        buildingId: building.id,
-        buildingName: building.name || "Code Foundry",
-        completed: false,
-        cancelled: false
-    };
-    loadNextCityChallengeSessionQuestion();
-    cityChallengeModal.style.display = "flex";
-};
 
 window.startBuildingUpgradeCheck = function (x, y, building, cost, targetTier) {
     if (!cityChallengeModal || !building) return;
@@ -9689,7 +8651,7 @@ window.startBuildingUpgradeCheck = function (x, y, building, cost, targetTier) {
     cityChallengeModal.style.display = "flex";
 };
 
-function resolveInteractivePuzzleOutcome(isCorrect, triggerEl, userAnswerText, correctAnswerText) {
+function handleCityChallengeModalAnswer(selectedIndex) {
     const sess = window.CityChallengeSession;
     const question = currentQuestion;
     if (!sess || !question) return;
@@ -9697,19 +8659,21 @@ function resolveInteractivePuzzleOutcome(isCorrect, triggerEl, userAnswerText, c
     isAnswerLocked = true;
     answerButtons.forEach(function (btn) { btn.disabled = true; });
 
+    const isCorrect = (selectedIndex === question.correct);
     const resultLifeTag = document.getElementById("result-life-tag");
     const resultPieceTag = document.getElementById("result-piece-tag");
 
     totalQuestionsAttempted++;
-    const qType = question.type || "output";
+    const qType = question.type || "mcq";
     attemptsByType[qType] = (attemptsByType[qType] || 0) + 1;
 
     if (isCorrect) {
         totalCorrectAnswers++;
         correctByType[qType] = (correctByType[qType] || 0) + 1;
+        answerButtons[selectedIndex].classList.add("btn-correct", "btn-pop");
         streak += 1;
         if (streak > bestStreak) bestStreak = streak;
-        syncScoreAndStreakDisplays();
+        if (streakDisplay) streakDisplay.textContent = "🔥 " + streak;
 
         if (question.concept) {
             ConceptMasteryManager.recordAttempt(question.concept, true);
@@ -9731,7 +8695,7 @@ function resolveInteractivePuzzleOutcome(isCorrect, triggerEl, userAnswerText, c
                 const rescueReward = applyPythonChallengeRewards({
                     baseXp: 100,
                     baseCoins: 200,
-                    triggerEl: triggerEl
+                    triggerEl: answerButtons[selectedIndex]
                 });
                 AudioManager.playSound("levelCompleted");
 
@@ -9761,89 +8725,6 @@ function resolveInteractivePuzzleOutcome(isCorrect, triggerEl, userAnswerText, c
                 }
                 continueButton.textContent = "RESCUE STEP " + (sess.solvedCount + 1) + " OF " + totalReq + " ➔";
             }
-        } else if (sess.mode === "house-build") {
-            let builtOk = false;
-            if (window.CityCanvas && typeof window.CityCanvas.commitBuildingPlacement === "function") {
-                builtOk = window.CityCanvas.commitBuildingPlacement(sess.x, sess.y, sess.variantId, sess.rotation || 0);
-            }
-            const xpReward = applyPythonChallengeRewards({
-                baseXp: 30,
-                baseCoins: 0,
-                triggerEl: triggerEl
-            });
-            if (builtOk && window.CityCanvas && typeof window.CityCanvas.spawnFloatingPopup === "function") {
-                window.CityCanvas.spawnFloatingPopup(sess.x, sess.y, "+" + xpReward.earnedXp + " XP", "#16a34a");
-            }
-            AudioManager.playSound("levelCompleted");
-            sess.completed = true;
-
-            if (builtOk) {
-                showToast("achievement", "🏠 HOUSE CONSTRUCTED!", sess.buildingName + " Built!", "Earned +" + xpReward.earnedXp + " XP (Spent " + sess.cost + " 🪙).", "🏡");
-            }
-            resultBox.className = "result-box result-correct";
-            resultStatus.textContent = builtOk ? ("✅ " + sess.buildingName.toUpperCase() + " BUILT!") : "✅ BLUEPRINT VERIFIED!";
-            resultXpTag.textContent = "+" + xpReward.earnedXp + " XP";
-            resultXpTag.className = "result-pill xp-pill xp-earned";
-            if (resultLifeTag) resultLifeTag.style.display = "none";
-            if (resultPieceTag) {
-                resultPieceTag.textContent = "🏠 Spent " + sess.cost + " 🪙 • Citizens Joined!";
-                resultPieceTag.style.display = "inline-flex";
-            }
-            continueButton.textContent = "RETURN TO CITY ➔";
-        } else if (sess.mode === "commerce-order") {
-            let goodsSpent = true;
-            if (window.CityEngine && typeof window.CityEngine.spendGoods === "function") {
-                goodsSpent = window.CityEngine.spendGoods(1);
-            }
-            const orderReward = goodsSpent
-                ? applyPythonChallengeRewards({ baseXp: 20, baseCoins: 60, triggerEl: triggerEl })
-                : { earnedXp: 15, earnedCoins: 0 };
-            if (goodsSpent && window.CityCanvas && typeof window.CityCanvas.spawnFloatingPopup === "function") {
-                window.CityCanvas.spawnFloatingPopup(sess.x, sess.y, "+" + orderReward.earnedCoins + " 🪙 +" + orderReward.earnedXp + " XP", "#b45309");
-            }
-            AudioManager.playSound("levelCompleted");
-            sess.completed = true;
-
-            showToast("achievement", "☕ ORDER FULFILLED!", "+" + orderReward.earnedCoins + " 🪙 • +" + orderReward.earnedXp + " XP", "Delivered 1 📦 Goods to citizens!", "🪙");
-            resultBox.className = "result-box result-correct";
-            resultStatus.textContent = "✅ COMMERCE ORDER SHIPPED!";
-            resultXpTag.textContent = "+" + orderReward.earnedCoins + " 🪙 • +" + orderReward.earnedXp + " XP";
-            resultXpTag.className = "result-pill xp-pill xp-earned";
-            if (resultLifeTag) resultLifeTag.style.display = "none";
-            if (resultPieceTag) {
-                resultPieceTag.textContent = "☕ Used 1 📦 Goods • Treasury Boosted!";
-                resultPieceTag.style.display = "inline-flex";
-            }
-            continueButton.textContent = "RETURN TO CITY ➔";
-        } else if (sess.mode === "factory-produce") {
-            if (window.CityEngine && typeof window.CityEngine.addGoods === "function") {
-                window.CityEngine.addGoods(6);
-            }
-            if (window.Phase3State && window.Phase3State.stats) {
-                window.Phase3State.stats.goodsProduced = (window.Phase3State.stats.goodsProduced || 0) + 1;
-            }
-            const prodReward = applyPythonChallengeRewards({
-                baseXp: 25,
-                baseCoins: 30,
-                triggerEl: triggerEl
-            });
-            if (window.CityCanvas && typeof window.CityCanvas.spawnFloatingPopup === "function") {
-                window.CityCanvas.spawnFloatingPopup(sess.x, sess.y, "+6 📦 +30 🪙", "#16a34a");
-            }
-            AudioManager.playSound("levelCompleted");
-            sess.completed = true;
-
-            showToast("achievement", "🏭 GOODS PRODUCED!", "+6 📦 • +" + prodReward.earnedCoins + " 🪙 • +" + prodReward.earnedXp + " XP", "Factory shift completed instantly!", "📦");
-            resultBox.className = "result-box result-correct";
-            resultStatus.textContent = "✅ FACTORY SHIFT COMPLETE!";
-            resultXpTag.textContent = "+6 📦 • +" + prodReward.earnedCoins + " 🪙 • +" + prodReward.earnedXp + " XP";
-            resultXpTag.className = "result-pill xp-pill xp-earned";
-            if (resultLifeTag) resultLifeTag.style.display = "none";
-            if (resultPieceTag) {
-                resultPieceTag.textContent = "📦 Stockpile Boosted by +6 Goods!";
-                resultPieceTag.style.display = "inline-flex";
-            }
-            continueButton.textContent = "RETURN TO CITY ➔";
         } else if (sess.mode === "upgrade") {
             let upgraded = false;
             if (window.CityEngine && window.CityEngine.spendCodeCoins(sess.cost)) {
@@ -9854,7 +8735,7 @@ function resolveInteractivePuzzleOutcome(isCorrect, triggerEl, userAnswerText, c
             const xpReward = applyPythonChallengeRewards({
                 baseXp: 15,
                 baseCoins: 0,
-                triggerEl: triggerEl
+                triggerEl: answerButtons[selectedIndex]
             });
             AudioManager.playSound("levelCompleted");
             sess.completed = true;
@@ -9877,9 +8758,9 @@ function resolveInteractivePuzzleOutcome(isCorrect, triggerEl, userAnswerText, c
             // Practice Python (+Coins)
             sess.questionsDone = (sess.questionsDone || 0) + 1;
             const reward = applyPythonChallengeRewards({
-                baseXp: 15,
+                baseXp: 10,
                 baseCoins: 50,
-                triggerEl: triggerEl
+                triggerEl: answerButtons[selectedIndex]
             });
             sess.coinsEarned = (sess.coinsEarned || 0) + reward.earnedCoins;
             AudioManager.playSound("correct");
@@ -9903,80 +8784,48 @@ function resolveInteractivePuzzleOutcome(isCorrect, triggerEl, userAnswerText, c
         resultCorrectAnswer.style.display = "none";
         if (resultWrongChoiceNote) resultWrongChoiceNote.style.display = "none";
     } else {
-        // Smart Wrong-Answer Rule: NEVER destroy/downgrade, spend 0 🪙 & 0 📦, reset streak, explain & save to Mistake Review
+        // Wrong answer in Practice or Upgrade Check: 0 CodeCoins spent, no permanent penalty
         streak = 0;
-        syncScoreAndStreakDisplays();
+        if (streakDisplay) streakDisplay.textContent = "🔥 0";
         if (question.concept) {
             ConceptMasteryManager.recordAttempt(question.concept, false);
         }
-
-        const modeLabel = sess.mode === "house-build"
-            ? "House Construction"
-            : (sess.mode === "commerce-order"
-                ? "Commerce Order"
-                : (sess.mode === "factory-produce"
-                    ? "Factory Dispatch"
-                    : (sess.mode === "crisis" ? "Crisis Rescue" : "Python Practice")));
-
-        const mistakeItem = {
-            id: question.id || (qType + ":" + String(question.question || "").slice(0, 60)),
+        runMistakes.push({
             levelIndex: currentBuildIndex,
             levelNumber: (window.CityEngine ? window.CityEngine.getCityLevel() : 1),
-            levelName: modeLabel,
+            levelName: sess.mode === "upgrade" ? "Upgrade Check" : "Python Practice",
             questionText: question.question,
-            prompt: question.question,
-            code: question.code || question.codeTemplate || (question.lines ? question.lines.join("\n") : null),
+            code: question.code || null,
             type: qType,
             concept: question.concept || "Python Fundamentals",
             options: question.options ? question.options.slice() : null,
-            correctIndex: Number.isInteger(question.correct) ? question.correct : null,
-            userAnswer: String(userAnswerText || "Incorrect attempt"),
-            correctAnswer: String(correctAnswerText || ""),
-            explanation: question.explanation || "",
+            correctIndex: question.correct,
+            userAnswer: question.options[selectedIndex],
+            correctAnswer: question.options[question.correct],
+            explanation: question.explanation,
             takeaway: question.takeaway || "",
             learnMore: question.learnMore || ""
-        };
-        runMistakes.push(mistakeItem);
-        recordPhase3Mistake(mistakeItem);
-
-        if (sess.mode === "house-build" || sess.mode === "commerce-order" || sess.mode === "house-upgrade" || sess.mode === "factory-produce" || sess.mode === "upgrade") {
-            sess.cancelled = true;
-        }
+        });
         if (window.CityEngine) window.CityEngine.updateHUD();
+
         AudioManager.playSound("wrong");
+        answerButtons[selectedIndex].classList.add("btn-wrong", "is-wrong-shake");
+        answerButtons[question.correct].classList.add("btn-correct");
 
         resultBox.className = "result-box result-wrong";
-        if (sess.mode === "crisis") {
-            resultStatus.textContent = "❌ DIAGNOSTIC FAILED — TRY NEXT CHECK";
-        } else if (sess.mode === "house-build") {
-            resultStatus.textContent = "❌ BUILD CANCELLED (0 🪙 SPENT)";
-        } else if (sess.mode === "commerce-order") {
-            resultStatus.textContent = "❌ ORDER CANCELLED (0 📦 SPENT)";
-        } else if (sess.mode === "house-upgrade") {
-            resultStatus.textContent = "❌ UPGRADE CANCELLED (0 🪙, 0 📦 SPENT)";
-        } else if (sess.mode === "factory-produce") {
-            resultStatus.textContent = "❌ SHIFT CANCELLED (CITY SAFE • TRY AGAIN)";
-        } else if (sess.mode === "upgrade") {
-            resultStatus.textContent = "❌ UPGRADE PAUSED (0 🪙 SPENT)";
-        } else {
-            resultStatus.textContent = "❌ NOT QUITE — NO PENALTY TO CITY";
-        }
-
-        resultXpTag.textContent = "0 🪙 • 0 📦 SPENT";
+        resultStatus.textContent = sess.mode === "crisis" ? "❌ PATCH FAILED — TRY NEXT DIAGNOSTIC" : (sess.mode === "upgrade" ? "❌ UPGRADE PAUSED (0 🪙 SPENT)" : "❌ INCORRECT");
+        resultXpTag.textContent = "+0 XP";
         resultXpTag.className = "result-pill xp-pill xp-zero";
         if (resultLifeTag) resultLifeTag.style.display = "none";
         if (resultPieceTag) resultPieceTag.style.display = "none";
         if (resultStreakTag) {
-            resultStreakTag.textContent = "📘 Saved to Mistake Review";
+            resultStreakTag.textContent = "💡 Review & Try Next Question";
             resultStreakTag.style.display = "inline-flex";
         }
-        resultCorrectAnswer.innerHTML = '<span class="correct-label">Correct solution:</span> <span class="correct-val">' + escapeHtml(String(correctAnswerText || "")) + '</span>';
+        resultCorrectAnswer.innerHTML = '<span class="correct-label">Correct answer:</span> <span class="correct-val">' + escapeHtml(question.options[question.correct]) + '</span>';
         resultCorrectAnswer.style.display = "block";
         if (resultWrongChoiceNote) resultWrongChoiceNote.style.display = "none";
-
-        continueButton.textContent = (sess.mode === "house-build" || sess.mode === "commerce-order" || sess.mode === "house-upgrade" || sess.mode === "factory-produce" || sess.mode === "upgrade")
-            ? "RETURN TO CITY ➔"
-            : (sess.mode === "crisis" ? "NEXT DIAGNOSTIC CHECK ➔" : "TRY ANOTHER QUESTION ➔");
+        continueButton.textContent = sess.mode === "crisis" ? "NEXT DIAGNOSTIC CHECK ➔" : (sess.mode === "upgrade" ? "TRY ANOTHER CHECK ➔" : "TRY ANOTHER QUESTION ➔");
     }
 
     if (resultConceptBar && question.concept) {
@@ -10002,26 +8851,6 @@ function resolveInteractivePuzzleOutcome(isCorrect, triggerEl, userAnswerText, c
     }
 
     resultBox.style.display = "block";
-}
-
-function handleCityChallengeModalAnswer(selectedIndex) {
-    const sess = window.CityChallengeSession;
-    const question = currentQuestion;
-    if (!sess || !question || !Array.isArray(question.options)) return;
-
-    const isCorrect = (selectedIndex === question.correct);
-    if (answerButtons[selectedIndex]) {
-        answerButtons[selectedIndex].classList.add(isCorrect ? "btn-correct" : "btn-wrong", isCorrect ? "btn-pop" : "is-wrong-shake");
-    }
-    if (!isCorrect && answerButtons[question.correct]) {
-        answerButtons[question.correct].classList.add("btn-correct");
-    }
-    resolveInteractivePuzzleOutcome(
-        isCorrect,
-        answerButtons[selectedIndex] || null,
-        question.options[selectedIndex],
-        question.options[question.correct]
-    );
 }
 
 function startMistakeReviewRetry(mistake) {
@@ -10138,6 +8967,13 @@ if (hudNewGameBtn) {
         openNewGameModal();
     });
 }
+
+// Allow native mouse-wheel scrolling inside any modal or inspector without triggering viewport map zoom
+document.querySelectorAll(".coc-shop-overlay, .modal-overlay, .city-contextual-inspector, .building-inspect-panel").forEach(function (el) {
+    el.addEventListener("wheel", function (e) {
+        e.stopPropagation();
+    }, { passive: true });
+});
 
 if (challengeModalClose) {
     challengeModalClose.addEventListener("click", function () {
@@ -10268,16 +9104,12 @@ if (recordsToAchBtn) {
 // PHASE 2B: ACTIVE CITY QUESTS & LIVE CITY CRISIS RESCUE EVENTS
 // ============================================================================
 
-// ============================================================================
-// PHASE 3: MAYOR'S ASSIGNMENTS (QUESTS), CRISIS COOLDOWN, TAX VAULT & BACKUP
-// ============================================================================
-
 const CITY_QUEST_CHAIN = [
     {
         id: "road_planner",
         icon: "🛣️",
         title: "Road Planner",
-        desc: "Have 3 road-connected houses",
+        desc: "Connect 3 houses to roads",
         target: 3,
         rewardCoins: 100,
         rewardXp: 40,
@@ -10288,16 +9120,16 @@ const CITY_QUEST_CHAIN = [
         }
     },
     {
-        id: "grow_30_citizens",
-        icon: "👥",
-        title: "Grow to 30 Citizens",
-        desc: "Place houses to reach 30 Citizens & unlock Commerce",
-        target: 30,
+        id: "growing_neighborhood",
+        icon: "🏡",
+        title: "Growing Neighborhood",
+        desc: "Build a Bungalow",
+        target: 1,
         rewardCoins: 150,
-        rewardXp: 60,
+        rewardXp: 50,
         getProgress: function () {
-            return (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function")
-                ? (window.CityCanvas.getCityStats().population || 0)
+            return (window.CityCanvas && typeof window.CityCanvas.countBuildingsByTool === "function")
+                ? window.CityCanvas.countBuildingsByTool("residential", "house_medium")
                 : 0;
         }
     },
@@ -10305,20 +9137,19 @@ const CITY_QUEST_CHAIN = [
         id: "python_apprentice",
         icon: "🐍",
         title: "Python Apprentice",
-        desc: "Solve 3 Python puzzles",
+        desc: "Answer 3 Python questions correctly",
         target: 3,
         rewardCoins: 150,
         rewardXp: 60,
         getProgress: function (state) {
-            const p3Solved = (window.Phase3State && window.Phase3State.stats) ? (window.Phase3State.stats.questionsSolved || 0) : 0;
-            return Math.max(p3Solved, state ? (state.pythonCorrectCount || 0) : 0);
+            return state ? (state.pythonCorrectCount || 0) : 0;
         }
     },
     {
         id: "open_for_business",
         icon: "🏪",
         title: "Open for Business",
-        desc: "Reach Level 2 + 30 Citizens & place Python Café",
+        desc: "Reach Level 2 & place a Café or Mart",
         target: 2,
         rewardCoins: 250,
         rewardXp: 80,
@@ -10326,20 +9157,17 @@ const CITY_QUEST_CHAIN = [
             const lvl = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function")
                 ? window.CityEngine.getCityLevel()
                 : 1;
-            const pop = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function")
-                ? (window.CityCanvas.getCityStats().population || 0)
-                : 0;
             const com = (window.CityCanvas && typeof window.CityCanvas.countBuildingsByTool === "function")
                 ? window.CityCanvas.countBuildingsByTool("commerce")
                 : 0;
-            return ((lvl >= 2 && pop >= 30) ? 1 : 0) + (com >= 1 ? 1 : 0);
+            return (lvl >= 2 ? 1 : 0) + (com >= 1 ? 1 : 0);
         }
     },
     {
         id: "powering_up",
         icon: "⚡",
         title: "Powering Up",
-        desc: "Reach Level 3 & place 1 Services building",
+        desc: "Reach Level 3 & place a Civic Service",
         target: 2,
         rewardCoins: 300,
         rewardXp: 100,
@@ -10352,22 +9180,6 @@ const CITY_QUEST_CHAIN = [
                 : 0;
             return (lvl >= 3 ? 1 : 0) + (svc >= 1 ? 1 : 0);
         }
-    },
-    {
-        id: "factory_floor",
-        icon: "📦",
-        title: "Factory Floor",
-        desc: "Reach Level 4 & produce Goods from Industry",
-        target: 2,
-        rewardCoins: 350,
-        rewardXp: 120,
-        getProgress: function () {
-            const lvl = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function")
-                ? window.CityEngine.getCityLevel()
-                : 1;
-            const produced = (window.Phase3State && window.Phase3State.stats) ? (window.Phase3State.stats.goodsProduced || 0) : 0;
-            return (lvl >= 4 ? 1 : 0) + (produced >= 1 ? 1 : 0);
-        }
     }
 ];
 
@@ -10376,7 +9188,7 @@ const CityQuestManager = {
         currentIndex: 0,
         pythonCorrectCount: 0,
         claimedIds: [],
-        collapsed: false
+        collapsed: true
     },
 
     init: function () {
@@ -10416,7 +9228,7 @@ const CityQuestManager = {
             currentIndex: 0,
             pythonCorrectCount: 0,
             claimedIds: [],
-            collapsed: false
+            collapsed: true
         };
         this.refresh();
     },
@@ -10453,12 +9265,10 @@ const CityQuestManager = {
         for (let i = 0; i < CITY_QUEST_CHAIN.length; i++) {
             if (this.state.claimedIds.indexOf(CITY_QUEST_CHAIN[i].id) === -1) {
                 this.state.currentIndex = i;
-                if (window.Phase3State) window.Phase3State.activeQuestIndex = i;
                 return CITY_QUEST_CHAIN[i];
             }
         }
         this.state.currentIndex = CITY_QUEST_CHAIN.length;
-        if (window.Phase3State) window.Phase3State.activeQuestIndex = CITY_QUEST_CHAIN.length;
         return null;
     },
 
@@ -10477,9 +9287,6 @@ const CityQuestManager = {
 
         if (this.state.claimedIds.indexOf(quest.id) === -1) {
             this.state.claimedIds.push(quest.id);
-        }
-        if (window.Phase3State) {
-            window.Phase3State.questsCompleted = this.state.claimedIds.slice();
         }
         this.getActiveQuest();
 
@@ -10524,15 +9331,12 @@ const CityQuestManager = {
 
         const isCollapsed = Boolean(this.state.collapsed);
         if (card) {
-            card.style.display = "block";
+            card.style.display = isCollapsed ? "none" : "block";
             card.classList.toggle("collapsed", isCollapsed);
         }
-        if (bodyEl) bodyEl.style.display = isCollapsed ? "none" : "block";
-        if (toggleBtn) toggleBtn.textContent = isCollapsed ? "+" : "−";
-        if (pillBtn) {
-            pillBtn.style.display = "none";
-            pillBtn.setAttribute("aria-expanded", String(!isCollapsed));
-        }
+        if (bodyEl) bodyEl.style.display = "block";
+        if (toggleBtn) toggleBtn.textContent = "✕";
+        if (pillBtn) pillBtn.setAttribute("aria-expanded", String(!isCollapsed));
 
         const quest = this.getActiveQuest();
         if (!quest) {
@@ -10569,13 +9373,11 @@ const CityQuestManager = {
         if (descEl) descEl.textContent = quest.desc;
         if (barEl) barEl.style.width = pct + "%";
         if (progressEl) progressEl.textContent = prog + " / " + quest.target;
-        if (rewardEl) rewardEl.textContent = "+" + quest.rewardCoins + " Coins, +" + quest.rewardXp + " XP";
+        if (rewardEl) rewardEl.textContent = "+" + quest.rewardCoins + " 🪙 • +" + quest.rewardXp + " XP";
         if (claimBtn) claimBtn.style.display = isReady ? "inline-flex" : "none";
     }
 };
 window.CityQuestManager = CityQuestManager;
-
-const CRISIS_COOLDOWN_MS = 180000; // 3-minute cooldown between solved crises
 
 const CITY_CRISIS_CATALOG = [
     {
@@ -10583,24 +9385,24 @@ const CITY_CRISIS_CATALOG = [
         icon: "⚡",
         badge: "⚠️ GRID OVERLOAD",
         title: "POWER GRID OVERLOAD",
-        subtitle: "CITY EMERGENCY • SOLVE 2 BUG HUNTS TO STABILIZE (+200 🪙, +100 XP)",
-        desc: "Power fluctuation detected across city feeders! Spot 2 broken Python lines to stabilize the grid."
+        subtitle: "CITY EMERGENCY • SOLVE 2 PYTHON FIXES TO STABILIZE (+200 🪙, +100 XP)",
+        desc: "Power fluctuation detected across city feeders! Fix 2 Python bugs to stabilize the grid."
     },
     {
         id: "syntax_outbreak",
         icon: "🐛",
         badge: "⚠️ SYNTAX OUTBREAK",
         title: "SYNTAX BUG OUTBREAK",
-        subtitle: "CITY EMERGENCY • SOLVE 2 BUG HUNTS TO PATCH CITY (+200 🪙, +100 XP)",
-        desc: "A wild SyntaxError swarm hit district servers! Patch 2 broken Python lines."
+        subtitle: "CITY EMERGENCY • SOLVE 2 PYTHON FIXES TO PATCH CITY (+200 🪙, +100 XP)",
+        desc: "A wild SyntaxError swarm hit district servers! Solve 2 Python fixes to patch all nodes."
     },
     {
         id: "traffic_jam",
         icon: "🚦",
         badge: "⚠️ TRAFFIC BOTTLENECK",
         title: "TRAFFIC BOTTLENECK",
-        subtitle: "TRANSIT CRISIS • SOLVE 2 BUG HUNTS TO CLEAR ROADS (+200 🪙, +100 XP)",
-        desc: "Intersection signals jammed downtown! Find 2 Python bugs to restore traffic flow."
+        subtitle: "TRANSIT CRISIS • SOLVE 2 PYTHON FIXES TO CLEAR ROADS (+200 🪙, +100 XP)",
+        desc: "Intersection signals jammed downtown! Solve 2 Python checks to restore traffic flow."
     }
 ];
 
@@ -10610,7 +9412,6 @@ const CityCrisisManager = {
         resolvedCount: 0,
         ticksSinceLastCrisis: 0,
         lastTriggeredAt: 0,
-        lastResolvedAt: 0,
         triggeredMilestones: []
     },
 
@@ -10632,24 +9433,17 @@ const CityCrisisManager = {
             resolvedCount: 0,
             ticksSinceLastCrisis: 0,
             lastTriggeredAt: 0,
-            lastResolvedAt: 0,
             triggeredMilestones: []
         };
-        if (window.Phase3State) window.Phase3State.lastCrisisResolvedAt = 0;
         this.updateHUDAlert();
     },
 
     getData: function () {
-        const lastRes = Math.max(
-            this.state.lastResolvedAt || 0,
-            (window.Phase3State && window.Phase3State.lastCrisisResolvedAt) || 0
-        );
         return {
             activeCrisisId: this.state.activeCrisisId || null,
             resolvedCount: this.state.resolvedCount || 0,
             ticksSinceLastCrisis: this.state.ticksSinceLastCrisis || 0,
             lastTriggeredAt: this.state.lastTriggeredAt || 0,
-            lastResolvedAt: lastRes,
             triggeredMilestones: Array.isArray(this.state.triggeredMilestones) ? this.state.triggeredMilestones.slice() : []
         };
     },
@@ -10659,27 +9453,14 @@ const CityCrisisManager = {
             this.reset();
             return;
         }
-        const resTs = (typeof saved.lastResolvedAt === "number") ? saved.lastResolvedAt
-            : ((window.Phase3State && window.Phase3State.lastCrisisResolvedAt) || 0);
         this.state = {
             activeCrisisId: typeof saved.activeCrisisId === "string" ? saved.activeCrisisId : null,
             resolvedCount: (typeof saved.resolvedCount === "number" && saved.resolvedCount >= 0) ? Math.floor(saved.resolvedCount) : 0,
             ticksSinceLastCrisis: (typeof saved.ticksSinceLastCrisis === "number" && saved.ticksSinceLastCrisis >= 0) ? Math.floor(saved.ticksSinceLastCrisis) : 0,
             lastTriggeredAt: (typeof saved.lastTriggeredAt === "number") ? saved.lastTriggeredAt : 0,
-            lastResolvedAt: resTs,
             triggeredMilestones: Array.isArray(saved.triggeredMilestones) ? saved.triggeredMilestones.slice() : []
         };
-        if (window.Phase3State) window.Phase3State.lastCrisisResolvedAt = resTs;
         this.updateHUDAlert();
-    },
-
-    canTriggerCrisis: function (opts) {
-        if (opts && opts.force) return true;
-        const lastResolved = Math.max(
-            this.state.lastResolvedAt || 0,
-            (window.Phase3State && window.Phase3State.lastCrisisResolvedAt) || 0
-        );
-        return (Date.now() - lastResolved) >= CRISIS_COOLDOWN_MS;
     },
 
     getActiveCrisis: function () {
@@ -10694,7 +9475,7 @@ const CityCrisisManager = {
         if (active) {
             alertEl.style.display = "inline-flex";
             alertEl.textContent = "⚠️ CITY CRISIS";
-            alertEl.title = active.title + " — Click to solve 2 Python bug hunts (+200 🪙, +100 XP)";
+            alertEl.title = active.title + " — Click to solve 2 Python fixes (+200 🪙, +100 XP)";
         } else {
             alertEl.style.display = "none";
         }
@@ -10703,9 +9484,6 @@ const CityCrisisManager = {
     triggerCrisis: function (typeId, opts) {
         if (this.state.activeCrisisId && !(opts && opts.force)) {
             return this.getActiveCrisis();
-        }
-        if (!this.canTriggerCrisis(opts)) {
-            return null;
         }
         let chosen = typeId ? CITY_CRISIS_CATALOG.find(function (c) { return c.id === typeId; }) : null;
         if (!chosen) {
@@ -10717,7 +9495,7 @@ const CityCrisisManager = {
         this.updateHUDAlert();
 
         if (typeof showToast === "function") {
-            showToast("warning", "⚠️ CITY CRISIS!", chosen.title, "Click ⚠️ CITY CRISIS in the Top HUD to solve 2 Bug Hunts (+200 🪙, +100 XP)!", chosen.icon || "🚨");
+            showToast("warning", "⚠️ CITY CRISIS!", chosen.title, "Click ⚠️ CITY CRISIS in the Top HUD to solve 2 Python fixes (+200 🪙, +100 XP)!", chosen.icon || "🚨");
         }
         if (window.AudioManager && !(opts && opts.silent)) {
             AudioManager.playSound("wrong");
@@ -10728,8 +9506,6 @@ const CityCrisisManager = {
 
     checkMilestones: function () {
         if (this.state.activeCrisisId) return null;
-        if (!this.canTriggerCrisis()) return null;
-
         const triggered = this.state.triggeredMilestones || [];
         const cityLvl = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function") ? window.CityEngine.getCityLevel() : 1;
         const stats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function") ? window.CityCanvas.getCityStats() : { buildingCount: 0 };
@@ -10755,8 +9531,6 @@ const CityCrisisManager = {
 
     onEconomyTick: function () {
         if (this.state.activeCrisisId) return null;
-        if (!this.canTriggerCrisis()) return null;
-
         this.state.ticksSinceLastCrisis = (this.state.ticksSinceLastCrisis || 0) + 1;
         const milestoneTriggered = this.checkMilestones();
         if (milestoneTriggered) return milestoneTriggered;
@@ -10787,17 +9561,9 @@ const CityCrisisManager = {
 
     resolveActiveCrisis: function () {
         const resolved = this.getActiveCrisis();
-        const now = Date.now();
         this.state.activeCrisisId = null;
         this.state.resolvedCount = (this.state.resolvedCount || 0) + 1;
         this.state.ticksSinceLastCrisis = 0;
-        this.state.lastResolvedAt = now;
-        if (window.Phase3State) {
-            window.Phase3State.lastCrisisResolvedAt = now;
-            if (window.Phase3State.stats) {
-                window.Phase3State.stats.crisesSolved = (window.Phase3State.stats.crisesSolved || 0) + 1;
-            }
-        }
         this.updateHUDAlert();
         saveGameProgress();
         return resolved;
@@ -10808,297 +9574,11 @@ window.triggerCityCrisis = function (typeId) {
     return CityCrisisManager.triggerCrisis(typeId, { force: true });
 };
 
-// ============================================================================
-// LEVEL-UP CELEBRATION MODAL CONTROLLER
-// ============================================================================
-let pendingLevelUpBonus = null;
-
-window.openLevelUpCelebrationModal = function (levelInfo) {
-    const modal = document.getElementById("level-up-modal");
-    if (!modal || !levelInfo) return;
-    pendingLevelUpBonus = { coins: 150, goods: 5, level: levelInfo.level };
-
-    const titleEl = document.getElementById("level-up-title");
-    const headEl = document.getElementById("level-up-heading");
-    const distEl = document.getElementById("level-up-district-text");
-    const topicEl = document.getElementById("level-up-topic-text");
-
-    if (titleEl) titleEl.textContent = "🎉 LEVEL " + levelInfo.level + " — " + levelInfo.title + "!";
-    if (headEl) headEl.textContent = "Your city reached " + levelInfo.title + " status!";
-    if (distEl) distEl.textContent = levelInfo.unlockDesc || "New Construction Tiers Unlocked";
-    if (topicEl) topicEl.textContent = levelInfo.pythonTopic || "Python Mastery";
-
-    modal.style.display = "flex";
-};
-
-function bindLevelUpModalEvents() {
-    const modal = document.getElementById("level-up-modal");
-    const closeBtn = document.getElementById("level-up-modal-close");
-    const claimBtn = document.getElementById("level-up-claim-btn");
-
-    const closeLevelModal = function () {
-        if (modal) modal.style.display = "none";
-        pendingLevelUpBonus = null;
-    };
-
-    if (closeBtn && !closeBtn.dataset.boundLv) {
-        closeBtn.dataset.boundLv = "1";
-        closeBtn.addEventListener("click", closeLevelModal);
-    }
-    if (claimBtn && !claimBtn.dataset.boundLv) {
-        claimBtn.dataset.boundLv = "1";
-        claimBtn.addEventListener("click", function () {
-            const coins = pendingLevelUpBonus ? pendingLevelUpBonus.coins : 150;
-            const goods = pendingLevelUpBonus ? pendingLevelUpBonus.goods : 5;
-            if (window.CityEngine) {
-                window.CityEngine.addCodeCoins(coins);
-                window.CityEngine.addGoods(goods);
-                window.CityEngine.updateHUD();
-            }
-            if (window.AudioManager) AudioManager.playSound("levelCompleted");
-            if (typeof showToast === "function") {
-                showToast("achievement", "🎉 LEVEL-UP BONUS CLAIMED!", "+" + coins + " CodeCoins & +" + goods + " Goods added!", "", "🏛️");
-            }
-            closeLevelModal();
-            saveGameProgress();
-        });
-    }
-}
-
-// ============================================================================
-// CITY HALL DAILY TAX VAULT
-// ============================================================================
-const TaxVaultManager = {
-    init: function () {
-        const btn = document.getElementById("hud-tax-vault-btn");
-        if (btn && !btn.dataset.boundVault) {
-            btn.dataset.boundVault = "1";
-            btn.addEventListener("click", function () {
-                TaxVaultManager.collectTaxes();
-            });
-        }
-        this.updateUI();
-    },
-
-    accrueOfflineTaxes: function (lastSavedTs) {
-        if (!window.Phase3State) return 0;
-        const ts = (typeof lastSavedTs === "number" && lastSavedTs > 0) ? lastSavedTs : (window.Phase3State.lastSavedAt || Date.now());
-        const elapsedMinutes = Math.floor((Date.now() - ts) / 60000);
-
-        const cStats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function" &&
-            Array.isArray(window.CityCanvas.grid) && window.CityCanvas.grid.length > 0)
-            ? window.CityCanvas.getCityStats()
-            : { population: 0, happinessPct: window.Phase3State.happiness || 85 };
-
-        const population = Math.max(0, cStats.population || 0);
-        const happiness = Math.max(0, Math.min(100, Math.round(window.Phase3State.happiness || cStats.happinessPct || 85)));
-
-        let accrued = 0;
-        if (elapsedMinutes >= 2 && population > 0) {
-            accrued = Math.min(1500, Math.floor(elapsedMinutes * (population * 0.15) * (happiness / 100)));
-            if (accrued > 0) {
-                window.Phase3State.pendingTaxCoins = Math.min(3000, (window.Phase3State.pendingTaxCoins || 0) + accrued);
-            }
-        }
-        window.Phase3State.lastSavedAt = Date.now();
-        this.updateUI();
-        return accrued;
-    },
-
-    collectTaxes: function () {
-        if (!window.Phase3State) return 0;
-        const amount = Math.max(0, Math.floor(window.Phase3State.pendingTaxCoins || 0));
-        if (amount <= 0) {
-            this.updateUI();
-            return 0;
-        }
-        window.Phase3State.pendingTaxCoins = 0;
-        if (window.CityEngine && typeof window.CityEngine.addCodeCoins === "function") {
-            window.CityEngine.addCodeCoins(amount);
-        }
-        if (window.AudioManager) AudioManager.playSound("levelCompleted");
-        if (typeof showToast === "function") {
-            showToast("reward", "🏛️ CITY HALL TAXES COLLECTED!", "+" + amount + " 🪙 CodeCoins deposited into City Treasury!", "", "🏛️");
-        }
-        this.updateUI();
-        saveGameProgress();
-        return amount;
-    },
-
-    updateUI: function () {
-        const btn = document.getElementById("hud-tax-vault-btn");
-        if (!btn) return;
-        const pending = window.Phase3State ? Math.max(0, Math.floor(window.Phase3State.pendingTaxCoins || 0)) : 0;
-        if (pending > 0) {
-            btn.style.display = "inline-flex";
-            btn.textContent = "🏛️ Collect Taxes (+" + pending.toLocaleString() + " 🪙)";
-        } else {
-            btn.style.display = "none";
-        }
-    }
-};
-window.TaxVaultManager = TaxVaultManager;
-
-// ============================================================================
-// JSON SAVE EXPORT / IMPORT BACKUP
-// ============================================================================
-const SaveBackupManager = {
-    init: function () {
-        const exportBtn = document.getElementById("export-save-json-btn");
-        const importBtn = document.getElementById("import-save-json-btn");
-        const fileInput = document.getElementById("import-save-file-input");
-
-        if (exportBtn && !exportBtn.dataset.boundBackup) {
-            exportBtn.dataset.boundBackup = "1";
-            exportBtn.addEventListener("click", function () {
-                SaveBackupManager.exportSave();
-            });
-        }
-        if (importBtn && fileInput && !importBtn.dataset.boundBackup) {
-            importBtn.dataset.boundBackup = "1";
-            importBtn.addEventListener("click", function () {
-                fileInput.value = "";
-                fileInput.click();
-            });
-            fileInput.addEventListener("change", function (e) {
-                const file = e.target.files && e.target.files[0];
-                if (file) SaveBackupManager.importSaveFile(file);
-            });
-        }
-    },
-
-    exportSave: function () {
-        saveGameProgress();
-        const raw = SafeStorage.getItem(SAVE_STORAGE_KEY);
-        if (!raw) return false;
-        try {
-            const blob = new Blob([raw], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "build-it-city-save.json";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-            if (typeof showToast === "function") {
-                showToast("achievement", "⬇️ SAVE EXPORTED", "Downloaded build-it-city-save.json!", "", "💾");
-            }
-            return true;
-        } catch (err) {
-            console.warn("Save export error:", err);
-            return false;
-        }
-    },
-
-    importSaveJsonString: function (jsonText) {
-        try {
-            const parsed = JSON.parse(jsonText);
-            const valid = validateSaveData(parsed);
-            if (!valid) {
-                if (typeof showToast === "function") {
-                    showToast("warning", "Invalid Save File", "Selected JSON file does not match BUILD IT! save format.", "", "⚠️");
-                }
-                return false;
-            }
-            SafeStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(parsed));
-            loadGameProgress();
-            if (window.CityCanvas && typeof window.CityCanvas.render === "function") {
-                window.CityCanvas.render();
-            }
-            if (window.CityQuestManager && typeof window.CityQuestManager.refresh === "function") {
-                window.CityQuestManager.refresh();
-            }
-            if (window.CityCrisisManager && typeof window.CityCrisisManager.updateHUDAlert === "function") {
-                window.CityCrisisManager.updateHUDAlert();
-            }
-            if (window.TaxVaultManager) window.TaxVaultManager.updateUI();
-            closeNewGameModal();
-            if (typeof showToast === "function") {
-                showToast("achievement", "⬆️ SAVE RESTORED!", "Your metropolis backup has been loaded cleanly.", "", "🏙️");
-            }
-            return true;
-        } catch (err) {
-            if (typeof showToast === "function") {
-                showToast("warning", "Import Failed", "Could not read save JSON: " + err.message, "", "⚠️");
-            }
-            return false;
-        }
-    },
-
-    importSaveFile: function (file) {
-        if (!file || typeof FileReader === "undefined") return;
-        const reader = new FileReader();
-        reader.onload = function (evt) {
-            SaveBackupManager.importSaveJsonString(String((evt && evt.target && evt.target.result) || ""));
-        };
-        reader.readAsText(file);
-    }
-};
-window.SaveBackupManager = SaveBackupManager;
-
-window.SandboxPreviewMode = false;
-
-const SandboxPreviewManager = {
-    init: function () {
-        const toggle = document.getElementById("sandbox-preview-toggle");
-        if (toggle && !toggle.dataset.boundSandbox) {
-            toggle.dataset.boundSandbox = "1";
-            toggle.checked = Boolean(window.SandboxPreviewMode);
-            toggle.addEventListener("change", function () {
-                SandboxPreviewManager.setEnabled(toggle.checked, true);
-            });
-        }
-        this.syncUI();
-    },
-
-    isEnabled: function () {
-        return Boolean(window.SandboxPreviewMode);
-    },
-
-    setEnabled: function (enabled, announce) {
-        window.SandboxPreviewMode = Boolean(enabled);
-        this.syncUI();
-        if (window.CityCanvas) {
-            if (typeof window.CityCanvas.refreshBuildDock === "function") window.CityCanvas.refreshBuildDock();
-            if (window.CityCanvas.shopOpen && typeof window.CityCanvas.renderShopModal === "function") {
-                window.CityCanvas.renderShopModal();
-            }
-            if (typeof window.CityCanvas.updateDockSubbar === "function") window.CityCanvas.updateDockSubbar();
-            if (typeof window.CityCanvas.render === "function") window.CityCanvas.render();
-        }
-        if (window.CityEngine && typeof window.CityEngine.updateHUD === "function") {
-            window.CityEngine.updateHUD();
-        }
-        if (announce && typeof showToast === "function") {
-            if (window.SandboxPreviewMode) {
-                showToast("achievement", "🧪 Sandbox ON", "All buildings & houses unlocked for preview!", "Level, Citizen, Quota & Quiz checks bypassed.", "🧪");
-            } else {
-                showToast("reward", "🏙️ Normal Mode Restored", "Township progression rules are active again.", "", "🛡️");
-            }
-        }
-    },
-
-    syncUI: function () {
-        const enabled = Boolean(window.SandboxPreviewMode);
-        const toggle = document.getElementById("sandbox-preview-toggle");
-        if (toggle) toggle.checked = enabled;
-        const badge = document.getElementById("hud-sandbox-badge");
-        if (badge) badge.style.display = enabled ? "inline-flex" : "none";
-    }
-};
-window.SandboxPreviewManager = SandboxPreviewManager;
-
-// Initialize City Engine, Quests, Crises, Tax Vault, Level-Up, Sandbox & Backup Controllers
+// Initialize City Engine, Quests & Crisis Manager at startup
 CityQuestManager.init();
 CityCrisisManager.init();
-TaxVaultManager.init();
-SaveBackupManager.init();
-SandboxPreviewManager.init();
-bindLevelUpModalEvents();
 if (window.CityEngine && typeof window.CityEngine.init === "function") {
     window.CityEngine.init();
     window.CityEngine.updateHUD();
 }
-syncScoreAndStreakDisplays();
 
