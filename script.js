@@ -8968,6 +8968,13 @@ if (hudNewGameBtn) {
     });
 }
 
+// Allow native mouse-wheel scrolling inside any modal or inspector without triggering viewport map zoom
+document.querySelectorAll(".coc-shop-overlay, .modal-overlay, .city-contextual-inspector, .building-inspect-panel").forEach(function (el) {
+    el.addEventListener("wheel", function (e) {
+        e.stopPropagation();
+    }, { passive: true });
+});
+
 if (challengeModalClose) {
     challengeModalClose.addEventListener("click", function () {
         AudioManager.playSound("click");

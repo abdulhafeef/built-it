@@ -7460,10 +7460,11 @@ html, body {
     position: absolute;
     top: 112px;
     right: 16px;
-    width: 288px;
-    max-width: calc(100vw - 32px);
+    width: min(304px, calc(100vw - 32px));
+    max-width: min(320px, calc(100vw - 32px));
     max-height: calc(100vh - 210px);
     overflow-y: auto;
+    overscroll-behavior: contain;
     box-sizing: border-box;
     z-index: 50;
 }
@@ -7746,7 +7747,7 @@ html, body {
 .coc-shop-drawer.ts-shop-drawer {
     width: 100%;
     max-width: 860px;
-    max-height: calc(100vh - 48px);
+    max-height: 85vh;
     background: #fdf3e1;
     border: 2.5px solid #d8b480;
     border-radius: 24px;
@@ -7867,7 +7868,11 @@ html, body {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
     align-content: start;
 }
 
@@ -8346,9 +8351,11 @@ html, body {
 .building-inspect-panel {
     position: absolute;
     bottom: 84px;
-    left: 16px;
-    width: 310px;
-    max-width: calc(100vw - 32px);
+    right: 16px;
+    left: auto;
+    width: min(310px, calc(100vw - 32px));
+    max-width: min(320px, calc(100vw - 32px));
+    box-sizing: border-box;
     background: #fdf3e1;
     border: 2px solid #d8b480;
     border-radius: 16px;

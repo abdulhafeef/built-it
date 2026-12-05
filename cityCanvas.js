@@ -125,6 +125,7 @@
         sprites_infra: "assets/sprites_red_water_new_services-2.webp",
         sprites_farm: "assets/sprites_red_water_new_farm.webp",
         sprites_mansions: "assets/mansion_alternates.webp",
+        feed_mill_tower: "assets/feed_mill_tower.png",
         water: "assets/water.webp",
         house_small: "assets/buildings/house_small.webp",
         trees: "assets/buildings/trees.webp"
@@ -174,8 +175,9 @@
         house_tower:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 0, scale: 1.04, rowShift: 0.0176, cropBottom: -0.0840, bottomAnchor: 1.000 },
 
         // --- FACTORIES ---
-        factory_bakery:       { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 1, scale: 1.00, rowShift: 0.0693, cropBottom: 0.1006, bottomAnchor: 1.000 },
-        factory_feed_mill:    { sheet: "sprites_farm",  cols: 5, rows: 6, col: 4, row: 2, scale: 1.02, rowShift: 0.0889, cropBottom: -0.0254, bottomAnchor: 1.000 },
+        factory_bakery:       { sheet: "sprites_shops",   cols: 5, rows: 6, col: 3, row: 1, scale: 1.00, rowShift: 0.0693, cropBottom: 0.1006, bottomAnchor: 1.000 },
+        factory_feed_mill:    { sheet: "sprites_farm",    cols: 5, rows: 6, col: 4, row: 2, scale: 1.02, rowShift: 0.0889, cropBottom: -0.0254, bottomAnchor: 1.000 },
+        feed_mill_tower:      { sheet: "feed_mill_tower", cols: 1, rows: 1, col: 0, row: 0, scale: 1.02, rowShift: 0,      cropBottom: 0,       bottomAnchor: 1.000 },
         factory_sugar:        { sheet: "sprites_farm",  cols: 5, rows: 6, col: 0, row: 4, scale: 1.02, rowShift: 0.1016, cropBottom: 0.1182, bottomAnchor: 1.000 },
         factory_textile:      { sheet: "sprites_dense", cols: 5, rows: 6, col: 4, row: 0, scale: 1.02, rowShift: 0.0146, cropBottom: -0.0664, bottomAnchor: 1.000 },
         industry_foundry:     { sheet: "sprites_main",  cols: 5, rows: 6, col: 3, row: 4, scale: 1.02, rowShift: 0.1074, cropBottom: 0.1270, bottomAnchor: 1.000 },
@@ -215,11 +217,45 @@
         park_tech:            { sheet: "sprites_main",  cols: 5, rows: 6, col: 1, row: 1, scale: 1.02, rowShift: 0.2686, cropBottom: 0.2295, bottomAnchor: 1.000 }
     };
 
-    function drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, gridX, gridY, allowFlip = true, rotation = 0) {
-        if (!spriteSpec) return false;
+    // Calibrated chimney/cooling-tower tip coordinates (fx, fy) in normalized sprite bounds (ONLY 6 smokestack buildings)
+    const CHIMNEY_SMOKE_OFFSETS = {
+        service_solar: [
+            { fx: 0.355, fy: 0.210, scale: 1.05, warm: false },
+            { fx: 0.515, fy: 0.040, scale: 1.15, warm: false }
+        ],
+        factory_bakery: [
+            { fx: 0.720, fy: 0.255, scale: 0.75, warm: true }
+        ],
+        factory_sugar: [
+            { fx: 0.450, fy: 0.215, scale: 0.65, warm: false },
+            { fx: 0.625, fy: 0.090, scale: 0.72, warm: false }
+        ],
+        factory_textile: [
+            { fx: 0.165, fy: 0.220, scale: 0.78, warm: false },
+            { fx: 0.525, fy: 0.030, scale: 0.85, warm: false }
+        ],
+        industry_foundry: [
+            { fx: 0.560, fy: 0.140, scale: 0.80, warm: false },
+            { fx: 0.680, fy: 0.200, scale: 0.78, warm: false },
+            { fx: 0.740, fy: 0.250, scale: 0.72, warm: false }
+        ],
+        industry_t2: [
+            { fx: 0.300, fy: 0.170, scale: 0.75, warm: false },
+            { fx: 0.610, fy: 0.060, scale: 0.85, warm: false },
+            { fx: 0.770, fy: 0.130, scale: 0.80, warm: false },
+            { fx: 0.870, fy: 0.190, scale: 0.75, warm: false }
+        ],
+        factory_furniture: [
+            { fx: 0.445, fy: 0.055, scale: 0.78, warm: false },
+            { fx: 0.505, fy: 0.105, scale: 0.76, warm: false }
+        ]
+    };
+
+    function getIsoSpriteLayout(spriteSpec, screenX, screenY) {
+        if (!spriteSpec) return null;
         const img = images[spriteSpec.sheet];
         if (!img || !img.complete || !(img.naturalWidth > 0 || img.width > 0)) {
-            return false;
+            return null;
         }
 
         const sheetW = img.naturalWidth || img.width;
@@ -245,22 +281,36 @@
         const tileAnchorY = spriteSpec.anchorTileY !== undefined ? spriteSpec.anchorTileY : 1.0;
         const drawY = screenY + TILE_HEIGHT * tileAnchorY - destHeight * anchorFrac + (spriteSpec.vOffset || 0) * TILE_HEIGHT;
 
+        return {
+            img,
+            sx, sy, sw, sh,
+            drawX: Math.round(drawX),
+            drawY: Math.round(drawY),
+            destWidth: Math.round(destWidth),
+            destHeight: Math.round(destHeight)
+        };
+    }
+
+    function drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, gridX, gridY, allowFlip = true, rotation = 0) {
+        const layout = getIsoSpriteLayout(spriteSpec, screenX, screenY);
+        if (!layout) return false;
+
         const rot = ((Number(rotation) || 0) % 4 + 4) % 4;
         const isFlipped = allowFlip && (rot === 1 || rot === 3);
 
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         if (isFlipped) {
-            const centerX = Math.round(drawX + destWidth / 2);
+            const centerX = Math.round(layout.drawX + layout.destWidth / 2);
             ctx.translate(centerX, 0);
             ctx.scale(-1, 1);
             ctx.translate(-centerX, 0);
         }
         ctx.drawImage(
-            img,
-            sx, sy, sw, sh,
-            Math.round(drawX), Math.round(drawY),
-            Math.round(destWidth), Math.round(destHeight)
+            layout.img,
+            layout.sx, layout.sy, layout.sw, layout.sh,
+            layout.drawX, layout.drawY,
+            layout.destWidth, layout.destHeight
         );
         ctx.restore();
         return true;
@@ -1084,10 +1134,15 @@
         initialZoom: DEFAULT_ZOOM,
         lastTouchCenter: null,
 
-        // Preview & Overlay State
+        // Preview, Smoke & Windmill Animation State
         previewRotation: 0,
         floatingPopups: [],
         popupAnimFrameId: null,
+        smokeParticles: [],
+        windmillAngle: 0,
+        ambientAnimFrameId: null,
+        lastAmbientTime: 0,
+        lastSmokeSpawnTime: 0,
 
         // --------------------------------------------------------------------
         // Initialization
@@ -1128,6 +1183,7 @@
             loadAssets(() => {
                 this.render();
                 if (this.shopOpen) this.renderShopModal();
+                this.startAmbientLoop();
             });
 
             // Setup dimensions & camera
@@ -1141,8 +1197,9 @@
             this.setupBuildToolbar();
             this.refreshBuildDock();
 
-            // Initial render
+            // Initial render & ambient animations
             this.render();
+            this.startAmbientLoop();
 
             // Test hook for automated verification
             try {
@@ -1653,6 +1710,9 @@
                 shopModal.addEventListener("click", (e) => {
                     if (e.target === shopModal) this.closeShop();
                 });
+                shopModal.addEventListener("wheel", (e) => {
+                    e.stopPropagation();
+                }, { passive: true });
             }
 
             const inspectBtn = document.getElementById("hud-inspect-btn");
@@ -1952,6 +2012,11 @@
         // Mouse Wheel Zoom (from IsoCity handleWheel)
         // --------------------------------------------------------------------
         handleWheel(e) {
+            if (this.shopOpen) return;
+            if (e.target && typeof e.target.closest === "function" &&
+                e.target.closest(".modal-overlay, .coc-shop-overlay, .coc-shop-drawer, .coc-shop-grid, .city-contextual-inspector, .building-inspect-panel")) {
+                return;
+            }
             e.preventDefault();
 
             const rect = this.canvas.getBoundingClientRect();
@@ -2191,6 +2256,7 @@
             this.selectedBuilding = tile.building;
             this.showInspector(tile.building, x, y);
             this.render();
+            this.startAmbientLoop();
             this.notifyCityChanged();
         },
 
@@ -2285,6 +2351,7 @@
             this.updateDockSubbar();
             this.showInspector(building, targetX, targetY);
             this.render();
+            this.startAmbientLoop();
             this.notifyCityChanged();
         },
 
@@ -3059,6 +3126,9 @@
             // 5. Hover, placement & move previews
             this.drawHighlightsAndPreview(ctx);
 
+            // 5.5 Rising smoke puffs on smokestack & chimney buildings
+            this.drawSmokeParticles(ctx);
+
             // 6. Floating economy popups (+Coins / +Goods)
             this.drawFloatingPopups(ctx);
 
@@ -3193,6 +3263,238 @@
                 ctx.fillText(p.text, cx, yPos);
             });
 
+            ctx.restore();
+        },
+
+        // --------------------------------------------------------------------
+        // Ambient Animations: Chimney Smoke (6 Smokestack Buildings) & Feed Mill Blades
+        // --------------------------------------------------------------------
+        getChimneyTipsForTile(tile, x, y) {
+            const b = tile && tile.building;
+            if (!b) return [];
+            let vid = b.variantId || b.type;
+            if (vid === "industry_foundry" && (b.tier || b.level || 1) >= 2) {
+                vid = "industry_t2";
+            }
+            const offsets = CHIMNEY_SMOKE_OFFSETS[vid];
+            if (!offsets || offsets.length === 0) return [];
+
+            const spec = ISOCITY_MAIN_SPRITES[vid];
+            const { screenX, screenY } = gridToScreen(x, y);
+            const layout = getIsoSpriteLayout(spec, screenX, screenY);
+            if (!layout) return [];
+
+            const rot = ((Number(b.rotation) || 0) % 4 + 4) % 4;
+            const isFlipped = rot === 1 || rot === 3;
+            return offsets.map(o => {
+                const nx = isFlipped ? (1 - o.fx) : o.fx;
+                return {
+                    emitX: layout.drawX + layout.destWidth * nx,
+                    emitY: layout.drawY + layout.destHeight * o.fy,
+                    scale: o.scale || 0.8,
+                    warm: Boolean(o.warm)
+                };
+            });
+        },
+
+        hasAmbientAnimatedBuildings() {
+            if (!Array.isArray(this.grid) || this.grid.length === 0) return false;
+            for (let y = 0; y < this.gridSize; y++) {
+                if (!this.grid[y]) continue;
+                for (let x = 0; x < this.gridSize; x++) {
+                    const b = this.grid[y][x] && this.grid[y][x].building;
+                    if (!b) continue;
+                    const vid = b.variantId || b.type;
+                    if (vid === "factory_feed_mill" || CHIMNEY_SMOKE_OFFSETS[vid]) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        },
+
+        startAmbientLoop() {
+            if (this.ambientAnimFrameId !== null) return;
+            if (!this.hasAmbientAnimatedBuildings() && this.smokeParticles.length === 0) return;
+            this.lastAmbientTime = Date.now();
+            const tick = () => {
+                const hasTargets = this.hasAmbientAnimatedBuildings();
+                if (!hasTargets && this.smokeParticles.length === 0) {
+                    this.ambientAnimFrameId = null;
+                    return;
+                }
+                if (typeof document === "undefined" || !document.hidden) {
+                    const now = Date.now();
+                    const dt = Math.max(0.008, Math.min(0.05, (now - (this.lastAmbientTime || now)) / 1000));
+                    this.lastAmbientTime = now;
+                    this.updateAmbientAnimations(dt, now);
+                    this.render();
+                } else {
+                    this.lastAmbientTime = Date.now();
+                }
+                this.ambientAnimFrameId = requestAnimationFrame(tick);
+            };
+            this.ambientAnimFrameId = requestAnimationFrame(tick);
+        },
+
+        updateAmbientAnimations(dt, now = Date.now()) {
+            // Relaxed continuous rotation for Feed Mill sails
+            this.windmillAngle = ((this.windmillAngle || 0) + dt * 0.78) % (Math.PI * 2);
+
+            // Advance & fade existing smoke puffs
+            for (let i = this.smokeParticles.length - 1; i >= 0; i--) {
+                const p = this.smokeParticles[i];
+                p.age += dt;
+                if (p.age >= p.life) {
+                    this.smokeParticles.splice(i, 1);
+                    continue;
+                }
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.r += p.grow * dt;
+            }
+
+            // Spawn fresh rising puffs strictly at calibrated smokestack/chimney tips
+            if (Array.isArray(this.grid) && (!this.lastSmokeSpawnTime || (now - this.lastSmokeSpawnTime) >= 420)) {
+                this.lastSmokeSpawnTime = now;
+                for (let y = 0; y < this.gridSize; y++) {
+                    if (!this.grid[y]) continue;
+                    for (let x = 0; x < this.gridSize; x++) {
+                        const tile = this.grid[y][x];
+                        if (!tile || !tile.building) continue;
+                        const tips = this.getChimneyTipsForTile(tile, x, y);
+                        for (let t = 0; t < tips.length; t++) {
+                            if (this.smokeParticles.length >= 130) break;
+                            const tip = tips[t];
+                            const jitterX = (Math.random() - 0.5) * 1.4;
+                            this.smokeParticles.push({
+                                x: tip.emitX + jitterX,
+                                y: tip.emitY,
+                                vx: 4.2 + Math.random() * 2.8,
+                                vy: -(9.5 + Math.random() * 4.5),
+                                r: 1.5 * tip.scale,
+                                grow: 2.3 * tip.scale,
+                                age: 0,
+                                life: 2.0 + Math.random() * 0.55,
+                                alpha: 0.36,
+                                warm: tip.warm
+                            });
+                        }
+                    }
+                }
+            }
+        },
+
+        drawSmokeParticles(ctx) {
+            if (!this.smokeParticles || this.smokeParticles.length === 0) return;
+            ctx.save();
+            for (let i = 0; i < this.smokeParticles.length; i++) {
+                const p = this.smokeParticles[i];
+                const t = Math.max(0, Math.min(1, p.age / p.life));
+                const fade = (t < 0.15 ? (t / 0.15) : (1 - (t - 0.15) / 0.85));
+                const a = Math.max(0, p.alpha * fade * (1 - 0.25 * t));
+                if (a <= 0.01) continue;
+                ctx.fillStyle = p.warm
+                    ? `rgba(255, 245, 238, ${a.toFixed(3)})`
+                    : `rgba(236, 242, 248, ${a.toFixed(3)})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        },
+
+        drawFeedMillBlades(ctx, screenX, screenY, tx, ty, rot = 0, isPreview = false) {
+            const towerSpec = ISOCITY_MAIN_SPRITES.feed_mill_tower;
+            const layout = getIsoSpriteLayout(towerSpec, screenX, screenY);
+            if (!layout) return;
+
+            const isFlipped = (rot === 1 || rot === 3);
+            const hubFx = isFlipped ? (1 - 0.391) : 0.391;
+            const hubFy = 0.297;
+            const hubX = layout.drawX + layout.destWidth * hubFx;
+            const hubY = layout.drawY + layout.destHeight * hubFy;
+
+            // Basis vectors matching isometric sail plane angle from sprites_farm (c4, r2)
+            const s = layout.destWidth / 409;
+            const flipSign = isFlipped ? -1 : 1;
+            const e1x = flipSign * 67 * s;
+            const e1y = -59 * s;
+            const e2x = flipSign * 63 * s;
+            const e2y = 107 * s;
+
+            const phaseOffset = ((tx * 1.1 + ty * 0.7) % (Math.PI * 2));
+            const baseTheta = isPreview ? 0.35 : ((this.windmillAngle || 0) + phaseOffset);
+
+            ctx.save();
+            for (let i = 0; i < 4; i++) {
+                const ang = baseTheta + i * (Math.PI / 2);
+                const cA = Math.cos(ang);
+                const sA = Math.sin(ang);
+                const tipX = cA * e1x + sA * e2x;
+                const tipY = cA * e1y + sA * e2y;
+
+                // Perpendicular lattice width vector inside blade plane
+                const cP = Math.cos(ang + Math.PI / 2);
+                const sP = Math.sin(ang + Math.PI / 2);
+                const wX = (cP * e1x + sP * e2x) * 0.145;
+                const wY = (cP * e1y + sP * e2y) * 0.145;
+
+                const s0 = 0.24;
+                const s1 = 0.96;
+                const pA = { x: hubX + tipX * s0, y: hubY + tipY * s0 };
+                const pB = { x: hubX + tipX * s1, y: hubY + tipY * s1 };
+                const pC = { x: pB.x + wX, y: pB.y + wY };
+                const pD = { x: pA.x + wX, y: pA.y + wY };
+
+                // Warm linen canvas lattice sail panel
+                ctx.fillStyle = "rgba(248, 240, 222, 0.88)";
+                ctx.beginPath();
+                ctx.moveTo(pA.x, pA.y);
+                ctx.lineTo(pB.x, pB.y);
+                ctx.lineTo(pC.x, pC.y);
+                ctx.lineTo(pD.x, pD.y);
+                ctx.closePath();
+                ctx.fill();
+
+                // Lattice wood cross-ribs
+                ctx.strokeStyle = "#7c4a26";
+                ctx.lineWidth = Math.max(0.7, 3.2 * s);
+                ctx.stroke();
+
+                ctx.beginPath();
+                for (let step = 1; step <= 4; step++) {
+                    const u = s0 + (s1 - s0) * (step / 5);
+                    const rx0 = hubX + tipX * u;
+                    const ry0 = hubY + tipY * u;
+                    ctx.moveTo(rx0, ry0);
+                    ctx.lineTo(rx0 + wX, ry0 + wY);
+                }
+                // Center lengthwise lattice bar
+                ctx.moveTo(pA.x + wX * 0.5, pA.y + wY * 0.5);
+                ctx.lineTo(pB.x + wX * 0.5, pB.y + wY * 0.5);
+                ctx.lineWidth = Math.max(0.55, 2.2 * s);
+                ctx.stroke();
+
+                // Main heavy wooden sail spar from hub center to tip
+                ctx.strokeStyle = "#4e2d16";
+                ctx.lineWidth = Math.max(1.1, 5.2 * s);
+                ctx.beginPath();
+                ctx.moveTo(hubX, hubY);
+                ctx.lineTo(hubX + tipX, hubY + tipY);
+                ctx.stroke();
+            }
+
+            // Wooden & iron windmill axle hub cap
+            const hubR = Math.max(1.8, 8.5 * s);
+            ctx.fillStyle = "#4e2d16";
+            ctx.beginPath();
+            ctx.arc(hubX, hubY, hubR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#b45309";
+            ctx.beginPath();
+            ctx.arc(hubX, hubY, hubR * 0.52, 0, Math.PI * 2);
+            ctx.fill();
             ctx.restore();
         },
 
@@ -3763,6 +4065,14 @@
                 this.drawTreeSprite(ctx, screenX, screenY, tx, ty);
                 return;
             }
+            if (variantId === "factory_feed_mill") {
+                const towerImg = images.feed_mill_tower;
+                if (towerImg && towerImg.complete && (towerImg.naturalWidth > 0 || towerImg.width > 0)) {
+                    drawIsoSheetSprite(ctx, ISOCITY_MAIN_SPRITES.feed_mill_tower, screenX, screenY, tx, ty, true, rot);
+                    this.drawFeedMillBlades(ctx, screenX, screenY, tx, ty, rot, isPreview);
+                    return;
+                }
+            }
             if (variantId === "commerce_cafe") spriteKey = tier === 3 ? "commerce_t3" : (tier === 2 ? "commerce_t2" : "commerce_cafe");
             if (variantId === "industry_foundry" && tier >= 2) spriteKey = "industry_t2";
             if (variantId === "education_academy" && tier === 3) spriteKey = "education_t3";
@@ -3955,6 +4265,7 @@
             }
             this.refreshBuildDock();
             this.render();
+            this.startAmbientLoop();
         }
     };
 
