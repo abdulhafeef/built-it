@@ -15,11 +15,11 @@
     const TILE_WIDTH = 64;
     const HEIGHT_RATIO = 0.60;
     const TILE_HEIGHT = TILE_WIDTH * HEIGHT_RATIO; // 38.4
-    const GRID_SIZE = 14;
+    const GRID_SIZE = 24;
 
-    const MIN_ZOOM = 0.4;
+    const MIN_ZOOM = 0.30;
     const MAX_ZOOM = 2.8;
-    const DEFAULT_ZOOM = 1.25;
+    const DEFAULT_ZOOM = 1.0;
 
     // Smooth Township-style road & bright lush meadow palette
     const ROAD_COLORS = {
@@ -29,12 +29,13 @@
         SIDEWALK: "#d4d8dc",
         LANE_MARKING: "rgba(255, 255, 255, 0.90)",
         CENTER_LINE: "rgba(241, 245, 249, 0.80)",
-        ROUNDABOUT_GRASS: "#60b44e",
-        ROUNDABOUT_RIM: "#4f9a40"
+        ROUNDABOUT_GRASS: "#5cb34a",
+        ROUNDABOUT_RIM: "#4d983e"
     };
 
-    // Bright lush uniform meadow green (zero harsh checkerboard contrast)
-    const GRASS_FILL = "#60b44e";
+    // Multi-tone daytime meadow grass palette (deterministic, zero flicker or checkerboard)
+    const GRASS_FILL = "#5cb34a";
+    const GRASS_PALETTE = ["#5cb34a", "#62b850", "#57ab46", "#5fb24c"];
     const GRASS_GRID_STROKE = "rgba(255, 255, 255, 0.30)";
 
     const GREY_TILE_COLORS = {
@@ -45,8 +46,10 @@
     };
 
     const BEACH_COLORS = {
-        fill: "#d4a574",
-        curb: "#b8956a"
+        fill: "#ead4a3",
+        wet: "#d7bc80",
+        highlight: "#f3e3bd",
+        curb: "#cfb073"
     };
 
     const ISOCITY_CAR_COLORS = ["#d97777", "#d4a01f", "#2ba67a", "#4d84c8", "#9a6ac9"];
@@ -56,6 +59,16 @@
         let h = (x * 374761393 + y * 668265263) ^ 0x5bf03635;
         h = Math.imul(h ^ (h >>> 13), 1274126177);
         return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+    }
+
+    function getGrassToneForTile(x, y) {
+        const hFine = tileHash(x, y);
+        const hPatch = tileHash(Math.floor(x / 2) + 19, Math.floor(y / 2) + 37);
+        const mix = hFine * 0.62 + hPatch * 0.38;
+        if (mix < 0.24) return GRASS_PALETTE[2];
+        if (mix < 0.52) return GRASS_PALETTE[0];
+        if (mix < 0.78) return GRASS_PALETTE[3];
+        return GRASS_PALETTE[1];
     }
 
     // ========================================================================
@@ -174,7 +187,15 @@
         house_apartment:      { sheet: "sprites_dense", cols: 5, rows: 6, col: 3, row: 3, scale: 1.02, rowShift: 0.1523, cropBottom: 0.1152, bottomAnchor: 1.000 },
         house_tower:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 0, scale: 1.04, rowShift: 0.0176, cropBottom: -0.0840, bottomAnchor: 1.000 },
 
-        // --- FACTORIES ---
+        // --- INDUSTRIAL FACTORIES (6 TRUE TIERS) ---
+        factory_small:        { sheet: "sprites_main",     cols: 5, rows: 6, col: 1, row: 4, scale: 1.02, rowShift: 0.0000, cropBottom: 0.0117, bottomAnchor: 1.000 },
+        factory_basic:        { sheet: "sprites_main",     cols: 5, rows: 6, col: 2, row: 4, scale: 1.02, rowShift: 0.1367, cropBottom: 0.1650, bottomAnchor: 1.000 },
+        factory_mass:         { sheet: "sprites_main",     cols: 5, rows: 6, col: 3, row: 4, scale: 1.02, rowShift: 0.1074, cropBottom: 0.1270, bottomAnchor: 1.000 },
+        factory_hightech:     { sheet: "sprites_main",     cols: 5, rows: 6, col: 4, row: 4, scale: 1.02, rowShift: 0.0986, cropBottom: 0.1152, bottomAnchor: 1.000 },
+        factory_nanotech:     { sheet: "sprites_infra",    cols: 5, rows: 6, col: 4, row: 2, scale: 1.04, rowShift: 0.0000, cropBottom: 0.0412, bottomAnchor: 1.000, hOffset: 0.04 },
+        factory_powered:      { sheet: "sprites_services", cols: 5, rows: 6, col: 2, row: 5, scale: 1.02, rowShift: 0.0647, cropBottom: 0.1647, bottomAnchor: 1.000 },
+
+        // Legacy factory sprites preserved for backward-compatible rendering
         factory_bakery:       { sheet: "sprites_shops",   cols: 5, rows: 6, col: 3, row: 1, scale: 1.00, rowShift: 0.0693, cropBottom: 0.1006, bottomAnchor: 1.000 },
         factory_feed_mill:    { sheet: "sprites_farm",    cols: 5, rows: 6, col: 4, row: 2, scale: 1.02, rowShift: 0.0889, cropBottom: -0.0254, bottomAnchor: 1.000 },
         feed_mill_tower:      { sheet: "feed_mill_tower", cols: 1, rows: 1, col: 0, row: 0, scale: 1.02, rowShift: 0,      cropBottom: 0,       bottomAnchor: 1.000 },
@@ -184,11 +205,25 @@
         industry_t2:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 4, row: 4, scale: 1.02, rowShift: 0.0986, cropBottom: 0.1152, bottomAnchor: 1.000 },
         factory_furniture:    { sheet: "sprites_main",  cols: 5, rows: 6, col: 2, row: 4, scale: 1.02, rowShift: 0.1367, cropBottom: 0.1650, bottomAnchor: 1.000 },
 
-        // --- COMMUNITY ---
+        // --- COMMERCIAL STORES (15 STORES) & COMMUNITY ---
+        shop_supplies:        { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 5, scale: 1.02, rowShift: 0.0645, cropBottom: 0.1290, bottomAnchor: 1.000 },
+        shop_hardware:        { sheet: "sprites_shops", cols: 5, rows: 6, col: 1, row: 0, scale: 1.02, rowShift: 0.0352, cropBottom: 0.0352, bottomAnchor: 1.000 },
+        community_market:     { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 0, scale: 1.02, rowShift: 0.1406, cropBottom: 0.1152, bottomAnchor: 1.000 },
+        shop_furniture:       { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 4, scale: 1.02, rowShift: 0.0323, cropBottom: 0.0470, bottomAnchor: 1.000 },
+        shop_garden:          { sheet: "sprites_shops", cols: 5, rows: 6, col: 1, row: 1, scale: 1.02, rowShift: 0.0000, cropBottom: 0.0264, bottomAnchor: 1.000 },
+        shop_donut:           { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 1, scale: 1.00, rowShift: 0.0000, cropBottom: 0.0293, bottomAnchor: 1.000 },
+        shop_fashion:         { sheet: "sprites_shops", cols: 5, rows: 6, col: 0, row: 4, scale: 1.02, rowShift: 0.0381, cropBottom: 0.0557, bottomAnchor: 1.000 },
+        shop_fastfood:        { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 2, scale: 1.02, rowShift: 0.1173, cropBottom: 0.2023, bottomAnchor: 1.000 },
+        shop_appliances:      { sheet: "sprites_shops", cols: 5, rows: 6, col: 2, row: 1, scale: 1.02, rowShift: 0.0000, cropBottom: 0.0323, bottomAnchor: 1.000 },
+        shop_sports:          { sheet: "sprites_shops", cols: 5, rows: 6, col: 1, row: 2, scale: 1.02, rowShift: 0.0704, cropBottom: 0.1232, bottomAnchor: 1.000 },
+        shop_toy:             { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 4, scale: 1.02, rowShift: 0.1689, cropBottom: 0.1943, bottomAnchor: 1.000 },
+        shop_restoration:     { sheet: "sprites_main",  cols: 5, rows: 6, col: 3, row: 5, scale: 1.02, rowShift: 0.0733, cropBottom: 0.0821, bottomAnchor: 1.000 },
+        shop_country:         { sheet: "sprites_shops", cols: 5, rows: 6, col: 4, row: 2, scale: 1.02, rowShift: 0.0205, cropBottom: 0.0440, bottomAnchor: 1.000 },
+        shop_dessert:         { sheet: "sprites_shops", cols: 5, rows: 6, col: 2, row: 2, scale: 1.02, rowShift: 0.1114, cropBottom: 0.1818, bottomAnchor: 1.000 },
+        shop_vu:              { sheet: "sprites_shops", cols: 5, rows: 6, col: 0, row: 5, scale: 1.02, rowShift: 0.0968, cropBottom: 0.1672, bottomAnchor: 1.000 },
         commerce_cafe:        { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 4, scale: 1.02, rowShift: 0.1689, cropBottom: 0.1943, bottomAnchor: 1.000 },
         commerce_t2:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 4, row: 3, scale: 1.02, rowShift: 0.1550, cropBottom: 0.1450, bottomAnchor: 1.000 },
         commerce_t3:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 1, row: 0, scale: 1.02, rowShift: 0.0352, cropBottom: -0.0459, bottomAnchor: 1.000 },
-        community_market:     { sheet: "sprites_shops", cols: 5, rows: 6, col: 3, row: 0, scale: 1.02, rowShift: 0.1406, cropBottom: 0.1152, bottomAnchor: 1.000 },
         community_garage:     { sheet: "sprites_shops", cols: 5, rows: 6, col: 2, row: 4, scale: 1.02, rowShift: 0.0313, cropBottom: 0.0537, bottomAnchor: 1.000 },
         community_music:      { sheet: "sprites_shops", cols: 5, rows: 6, col: 2, row: 5, scale: 1.02, rowShift: 0.0391, cropBottom: 0.0684, bottomAnchor: 1.000 },
         community_theater:    { sheet: "sprites_shops", cols: 5, rows: 6, col: 0, row: 2, scale: 1.02, rowShift: 0.0889, cropBottom: 0.1504, bottomAnchor: 1.000 },
@@ -233,6 +268,21 @@
         factory_textile: [
             { fx: 0.165, fy: 0.220, scale: 0.78, warm: false },
             { fx: 0.525, fy: 0.030, scale: 0.85, warm: false }
+        ],
+        factory_basic: [
+            { fx: 0.445, fy: 0.055, scale: 0.78, warm: false },
+            { fx: 0.505, fy: 0.105, scale: 0.76, warm: false }
+        ],
+        factory_mass: [
+            { fx: 0.560, fy: 0.140, scale: 0.80, warm: false },
+            { fx: 0.680, fy: 0.200, scale: 0.78, warm: false },
+            { fx: 0.740, fy: 0.250, scale: 0.72, warm: false }
+        ],
+        factory_hightech: [
+            { fx: 0.300, fy: 0.170, scale: 0.75, warm: false },
+            { fx: 0.610, fy: 0.060, scale: 0.85, warm: false },
+            { fx: 0.770, fy: 0.130, scale: 0.80, warm: false },
+            { fx: 0.870, fy: 0.190, scale: 0.75, warm: false }
         ],
         industry_foundry: [
             { fx: 0.560, fy: 0.140, scale: 0.80, warm: false },
@@ -324,8 +374,8 @@
     const CITY_CATEGORIES = {
         residential: { id: "residential", label: "Housing",     unlockLevel: 1, defaultVariant: "house_small",      variants: ["house_small", "house_medium", "house_townhouse", "house_large", "house_duplex", "house_apartment", "house_tower"] },
         roads:       { id: "roads",       label: "Roads",       unlockLevel: 1, defaultVariant: "road_segment",     variants: ["road_segment"] },
-        industry:    { id: "industry",    label: "Factories",   unlockLevel: 2, defaultVariant: "factory_bakery",   variants: ["factory_bakery", "factory_feed_mill", "factory_sugar", "factory_textile", "industry_foundry", "factory_furniture"] },
-        commerce:    { id: "commerce",    label: "Community",   unlockLevel: 2, defaultVariant: "commerce_cafe",    variants: ["commerce_cafe", "community_market", "community_garage", "community_music", "community_theater", "community_hotel", "community_office"] },
+        industry:    { id: "industry",    label: "Factories",   unlockLevel: 1, defaultVariant: "factory_small",    variants: ["factory_small", "factory_basic", "factory_mass", "factory_hightech", "factory_nanotech", "factory_powered"] },
+        commerce:    { id: "commerce",    label: "Commercial",  unlockLevel: 1, defaultVariant: "shop_supplies",    variants: ["shop_supplies", "shop_hardware", "community_market", "shop_furniture", "shop_garden", "shop_donut", "shop_fashion", "shop_fastfood", "shop_appliances", "shop_sports", "shop_toy", "shop_restoration", "shop_country", "shop_dessert", "shop_vu"] },
         services:    { id: "services",    label: "Civic",       unlockLevel: 3, defaultVariant: "service_solar",    variants: ["service_solar", "service_water", "community_police", "community_fire", "community_hospital", "community_stadium"] },
         education:   { id: "education",   label: "Education",   unlockLevel: 4, defaultVariant: "community_library",variants: ["community_library", "education_academy", "community_university", "community_tv"] },
         parks:       { id: "parks",       label: "Decorations", unlockLevel: 1, defaultVariant: "nature_tree",      variants: ["nature_tree", "decor_fir", "decor_wildflowers", "decor_garden_beds", "garden_plaza", "decor_playground", "park_tech"] }
@@ -463,15 +513,132 @@
         },
 
         // ====================================================================
-        // 2. FACTORIES (Production & Goods Supply)
+        // 2. INDUSTRIAL FACTORIES (6 Progressive Tiers -> Raw Materials)
         // ====================================================================
+        factory_small: {
+            id: "factory_small",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Small Factory",
+            factoryTierLabel: "Small Factory",
+            subtitle: "2 Slots • Metal & Wood",
+            icon: "🏭",
+            unlockLevel: 1,
+            cost: 90,
+            quota: [2, 4],
+            powerDemand: [8],
+            waterDemand: [6],
+            goodsByTier: [1, 2, 3],
+            coinsByTier: [8, 12, 18],
+            shortEffect: "2 Slots • Metal & Wood • +1 📦",
+            zoning: "Small Factory"
+        },
+        factory_basic: {
+            id: "factory_basic",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Basic Factory",
+            factoryTierLabel: "Basic Factory",
+            subtitle: "3 Slots • Metal, Wood, Seeds & Minerals",
+            icon: "🏗️",
+            unlockLevel: 2,
+            cost: 150,
+            quota: [2, 4],
+            powerDemand: [14],
+            waterDemand: [12],
+            goodsByTier: [2, 3, 4],
+            coinsByTier: [12, 16, 22],
+            shortEffect: "3 Slots • Metal, Wood, Seeds, Minerals",
+            zoning: "Basic Factory"
+        },
+        factory_mass: {
+            id: "factory_mass",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Mass Production Factory",
+            factoryTierLabel: "Mass Production Factory",
+            subtitle: "4 Slots • Metal, Wood, Plastic, Seeds & Minerals",
+            icon: "🏢",
+            unlockLevel: 3,
+            cost: 220,
+            quota: [2, 4],
+            powerDemand: [20],
+            waterDemand: [18],
+            goodsByTier: [3, 4, 6],
+            coinsByTier: [16, 22, 30],
+            shortEffect: "4 Slots • Core & Mid-Tier Raw Mats",
+            zoning: "Mass Production Factory"
+        },
+        factory_hightech: {
+            id: "factory_hightech",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "High-Tech Factory",
+            factoryTierLabel: "High-Tech Factory",
+            subtitle: "5 Slots • All 6 Raw Materials",
+            icon: "⚙️",
+            unlockLevel: 4,
+            cost: 310,
+            quota: [2, 4],
+            powerDemand: [26],
+            waterDemand: [22],
+            goodsByTier: [4, 5, 7],
+            coinsByTier: [20, 28, 36],
+            shortEffect: "5 Slots • All 6 Raw Materials • 10% Faster",
+            zoning: "High-Tech Factory"
+        },
+        factory_nanotech: {
+            id: "factory_nanotech",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Nano-Tech Factory",
+            factoryTierLabel: "Nano-Tech Factory",
+            subtitle: "5 Slots • 25% Faster • All 6 Materials",
+            icon: "🔬",
+            unlockLevel: 5,
+            cost: 420,
+            quota: [2, 4],
+            powerDemand: [32],
+            waterDemand: [24],
+            goodsByTier: [5, 7, 9],
+            coinsByTier: [26, 34, 44],
+            shortEffect: "5 Slots • 25% Speed Bonus • +25% XP",
+            zoning: "Nano-Tech Factory"
+        },
+        factory_powered: {
+            id: "factory_powered",
+            toolId: "industry",
+            shopTab: "factories",
+            category: "Factories",
+            name: "Powered Factory",
+            factoryTierLabel: "Powered Factory",
+            subtitle: "5 Slots • 30% Faster • Powered Efficiency Bonus",
+            icon: "⚡",
+            unlockLevel: 5,
+            cost: 480,
+            quota: [2, 4],
+            powerDemand: [38],
+            waterDemand: [28],
+            goodsByTier: [6, 8, 10],
+            coinsByTier: [30, 40, 52],
+            shortEffect: "5 Slots • 30% Faster • +40% XP & Bonus 🪙",
+            zoning: "Powered Factory"
+        },
+
+        // Legacy industrial IDs preserved quietly for backward-compatible BUILD_IT_SAVE rendering
         factory_bakery: {
             id: "factory_bakery",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Bakery",
-            subtitle: "Artisan Brick Oven",
+            name: "Artisan Mill (Legacy Small Factory)",
+            factoryTierLabel: "Small Factory",
             icon: "🥐",
             unlockLevel: 2,
             cost: 110,
@@ -480,16 +647,17 @@
             waterDemand: [10],
             goodsByTier: [1, 2, 3],
             coinsByTier: [12, 18, 26],
-            shortEffect: "+1 📦 & +12 🪙/10s",
-            zoning: "Artisan Production"
+            shortEffect: "Legacy Small Factory • Metal & Wood",
+            zoning: "Small Factory"
         },
         factory_feed_mill: {
             id: "factory_feed_mill",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Feed Mill",
-            subtitle: "Timber Grain Windmill",
+            name: "Grain Windmill (Legacy Basic Factory)",
+            factoryTierLabel: "Basic Factory",
             icon: "🌾",
             unlockLevel: 2,
             cost: 140,
@@ -497,16 +665,17 @@
             powerDemand: [10],
             waterDemand: [12],
             goodsByTier: [2, 3, 4],
-            shortEffect: "Produces +2 Goods 📦/10s",
-            zoning: "Agricultural Mill"
+            shortEffect: "Legacy Basic Factory • Ore, Wood, Seeds, Minerals",
+            zoning: "Basic Factory"
         },
         factory_sugar: {
             id: "factory_sugar",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Sugar Factory",
-            subtitle: "Syrup & Sweet Refinery",
+            name: "Refinery Plant (Legacy Mass Production)",
+            factoryTierLabel: "Mass Production Factory",
             icon: "🍬",
             unlockLevel: 3,
             cost: 170,
@@ -515,16 +684,17 @@
             waterDemand: [16],
             goodsByTier: [2, 3, 5],
             coinsByTier: [10, 15, 22],
-            shortEffect: "+2 📦 & +10 🪙/10s",
-            zoning: "Food Processing"
+            shortEffect: "Legacy Mass Production Factory",
+            zoning: "Mass Production Factory"
         },
         factory_textile: {
             id: "factory_textile",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Textile Factory",
-            subtitle: "Historic Brick Weaving Mill",
+            name: "Textile Plant (Legacy High-Tech)",
+            factoryTierLabel: "High-Tech Factory",
             icon: "🧵",
             unlockLevel: 3,
             cost: 210,
@@ -532,15 +702,17 @@
             powerDemand: [22],
             waterDemand: [18],
             goodsByTier: [3, 5, 7],
-            shortEffect: "Produces +3 Goods 📦/10s",
-            zoning: "Textile Manufacturing"
+            shortEffect: "Legacy High-Tech Factory",
+            zoning: "High-Tech Factory"
         },
         industry_foundry: {
             id: "industry_foundry",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Data Foundry",
+            name: "Data Foundry (Legacy Nano-Tech)",
+            factoryTierLabel: "Nano-Tech Factory",
             tierNames: ["Data Foundry", "Automated Refinery", "Quantum Fab"],
             icon: "🏭",
             unlockLevel: 4,
@@ -551,16 +723,17 @@
             waterDemand: [20, 26, 32],
             goodsByTier: [3, 5, 7],
             coinsByTier: [8, 14, 22],
-            shortEffect: "Produces +3 Goods 📦/10s",
-            zoning: "Industrial Production"
+            shortEffect: "Legacy Nano-Tech Factory",
+            zoning: "Nano-Tech Factory"
         },
         factory_furniture: {
             id: "factory_furniture",
             toolId: "industry",
             shopTab: "factories",
+            legacyOnly: true,
             category: "Factories",
-            name: "Furniture Factory",
-            subtitle: "Craft & Lumber Workshop",
+            name: "Craft Foundry (Legacy Powered)",
+            factoryTierLabel: "Powered Factory",
             icon: "🪑",
             unlockLevel: 4,
             cost: 280,
@@ -569,72 +742,117 @@
             waterDemand: [18],
             goodsByTier: [4, 6, 8],
             coinsByTier: [14, 20, 28],
-            shortEffect: "+4 📦 & +14 🪙/10s",
-            zoning: "Craft Manufacturing"
+            shortEffect: "Legacy Powered Factory",
+            zoning: "Powered Factory"
         },
 
         // ====================================================================
-        // 3. COMMUNITY BUILDINGS (Civic, Utilities & Population Cap Boosts)
+        // 3. COMMERCIAL STORES (15 CRAFTING STORES) & COMMUNITY CIVIC BUILDINGS
         // ====================================================================
-        commerce_cafe: {
-            id: "commerce_cafe",
-            toolId: "commerce",
-            shopTab: "community",
-            category: "Community",
-            name: "Python Café",
-            tierNames: ["Python Café", "Code Roastery", "Skyline Hub"],
-            icon: "☕",
-            unlockLevel: 2,
-            cost: 120,
-            quota: [2, 4],
-            upgradeCosts: [140, 220],
-            powerDemand: [15, 20, 25],
-            waterDemand: [10, 14, 18],
-            goodsConsumed: [1, 1, 2],
-            coinsPerGoods: [25, 40, 65],
-            baseCoinsByTier: [6, 10, 15],
-            popCapBonus: 25,
-            shortEffect: "1 📦 ➔ +25 🪙 • +25 Max Pop",
-            zoning: "Community Bistro"
+        shop_supplies: {
+            id: "shop_supplies", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Building Supplies Store", subtitle: "Nails, Planks, Bricks & Cement",
+            icon: "🧱", unlockLevel: 1, cost: 110, quota: [2, 4], powerDemand: [8], waterDemand: [6],
+            coinsByTier: [14], popCapBonus: 25, shortEffect: "Crafts Nails, Planks, Bricks & Cement", zoning: "Commercial Store"
+        },
+        shop_hardware: {
+            id: "shop_hardware", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Hardware Store", subtitle: "Hammer, Measuring Tape & Shovel",
+            icon: "🛠️", unlockLevel: 2, cost: 130, quota: [2, 4], powerDemand: [10], waterDemand: [6],
+            coinsByTier: [18], popCapBonus: 35, shortEffect: "Crafts Hammer, Measuring Tape & Shovel", zoning: "Commercial Store"
         },
         community_market: {
-            id: "community_market",
-            toolId: "commerce",
-            shopTab: "community",
-            category: "Community",
-            name: "Farmers Mart",
-            subtitle: "Organic Town Market",
-            icon: "🧺",
-            unlockLevel: 2,
-            cost: 150,
-            quota: [2, 4],
-            powerDemand: [10],
-            waterDemand: [8],
-            goodsConsumed: [1],
-            coinsPerGoods: [28],
-            baseCoinsByTier: [10],
-            popCapBonus: 35,
-            happinessByTier: [4],
-            shortEffect: "+35 Max Pop • +4% Happy • +28 🪙",
-            zoning: "Fresh Market"
+            id: "community_market", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Farmer's Market", subtitle: "Vegetables, Flour Bag & Fruit & Berries",
+            icon: "🥬", unlockLevel: 3, cost: 155, quota: [2, 4], powerDemand: [10], waterDemand: [8],
+            coinsByTier: [22], popCapBonus: 45, happinessByTier: [4], shortEffect: "Crafts Vegetables, Flour Bag & Berries", zoning: "Commercial Store"
+        },
+        shop_furniture: {
+            id: "shop_furniture", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Furniture Store", subtitle: "Chair, Table & Cupboard",
+            icon: "🪑", unlockLevel: 4, cost: 185, quota: [2, 4], powerDemand: [12], waterDemand: [8],
+            coinsByTier: [26], popCapBonus: 55, happinessByTier: [3], shortEffect: "Crafts Chair, Table & Cupboard", zoning: "Commercial Store"
+        },
+        shop_garden: {
+            id: "shop_garden", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Gardening Supplies", subtitle: "Grass, Tree Saplings & Garden Furniture",
+            icon: "🌿", unlockLevel: 5, cost: 210, quota: [2, 4], powerDemand: [10], waterDemand: [14],
+            coinsByTier: [28], popCapBonus: 65, happinessByTier: [5], shortEffect: "Crafts Grass, Saplings & Garden Furniture", zoning: "Commercial Store"
+        },
+        shop_donut: {
+            id: "shop_donut", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Donut Shop", subtitle: "Donuts, Green Smoothie & Bread Roll",
+            icon: "🍩", unlockLevel: 6, cost: 240, quota: [2, 4], powerDemand: [14], waterDemand: [10],
+            coinsByTier: [32], popCapBonus: 75, happinessByTier: [5], shortEffect: "Crafts Donuts, Smoothie & Bread Roll", zoning: "Commercial Store"
+        },
+        shop_fashion: {
+            id: "shop_fashion", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Fashion Store", subtitle: "Cap, Shoes & Watch",
+            icon: "👗", unlockLevel: 7, cost: 270, quota: [2, 4], powerDemand: [16], waterDemand: [10],
+            coinsByTier: [36], popCapBonus: 90, happinessByTier: [5], shortEffect: "Crafts Cap, Shoes & Watch", zoning: "Commercial Store"
+        },
+        shop_fastfood: {
+            id: "shop_fastfood", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Fast Food Restaurant", subtitle: "Ice Cream Sandwich, Pizza & Burgers",
+            icon: "🍔", unlockLevel: 8, cost: 300, quota: [2, 4], powerDemand: [18], waterDemand: [14],
+            coinsByTier: [40], popCapBonus: 105, happinessByTier: [6], shortEffect: "Crafts Ice Cream, Pizza & Burgers", zoning: "Commercial Store"
+        },
+        shop_appliances: {
+            id: "shop_appliances", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Home Appliances", subtitle: "BBQ Grill, Refrigerator & Lighting System",
+            icon: "🔌", unlockLevel: 9, cost: 340, quota: [2, 4], powerDemand: [22], waterDemand: [12],
+            coinsByTier: [46], popCapBonus: 120, shortEffect: "Crafts BBQ Grill, Fridge & Lighting", zoning: "Commercial Store"
+        },
+        shop_sports: {
+            id: "shop_sports", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Sports Shop", subtitle: "Tennis Racket, Sports Drink & Football Shoes",
+            icon: "🎾", unlockLevel: 10, cost: 375, quota: [2, 4], powerDemand: [18], waterDemand: [12],
+            coinsByTier: [50], popCapBonus: 135, happinessByTier: [6], shortEffect: "Crafts Racket, Sports Drink & Cleats", zoning: "Commercial Store"
+        },
+        shop_toy: {
+            id: "shop_toy", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Toy Shop", subtitle: "Letter Blocks, Kite & Game Console",
+            icon: "🧸", unlockLevel: 11, cost: 410, quota: [2, 4], powerDemand: [20], waterDemand: [12],
+            coinsByTier: [54], popCapBonus: 150, happinessByTier: [7], shortEffect: "Crafts Blocks, Kite & Game Console", zoning: "Commercial Store"
+        },
+        shop_restoration: {
+            id: "shop_restoration", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Bureau of Restoration", subtitle: "Wrought Iron, Carved Wood & Chiseled Stone",
+            icon: "🏺", unlockLevel: 12, cost: 450, quota: [2, 4], powerDemand: [22], waterDemand: [16],
+            coinsByTier: [58], popCapBonus: 170, happinessByTier: [6], shortEffect: "Crafts Wrought Iron, Wood & Stone", zoning: "Heritage Craft"
+        },
+        shop_country: {
+            id: "shop_country", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Country Store", subtitle: "Wool Shirt, Picnic Basket & Apple Jam",
+            icon: "🧺", unlockLevel: 13, cost: 490, quota: [2, 4], powerDemand: [20], waterDemand: [16],
+            coinsByTier: [62], popCapBonus: 185, happinessByTier: [7], shortEffect: "Crafts Wool Shirt, Picnic & Apple Jam", zoning: "Commercial Store"
+        },
+        shop_dessert: {
+            id: "shop_dessert", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Dessert Shop", subtitle: "Tiramisu, Churros & Berry Cake",
+            icon: "🍰", unlockLevel: 14, cost: 530, quota: [2, 4], powerDemand: [22], waterDemand: [16],
+            coinsByTier: [68], popCapBonus: 205, happinessByTier: [8], shortEffect: "Crafts Tiramisu, Churros & Berry Cake", zoning: "Commercial Store"
+        },
+        shop_vu: {
+            id: "shop_vu", toolId: "commerce", shopTab: "community", category: "Commercial",
+            name: "Vu's Random Generator", subtitle: "High-Value Wildcard Synthesis & Bonus Yield",
+            icon: "🧪", unlockLevel: 15, cost: 600, quota: [1, 3], powerDemand: [28], waterDemand: [20],
+            coinsByTier: [85], popCapBonus: 240, happinessByTier: [8], shortEffect: "Wildcard Mixed Craft • High Coins & Bonus XP", zoning: "Experimental Store"
+        },
+
+        // Legacy commercial IDs preserved silently for saved cities
+        commerce_cafe: {
+            id: "commerce_cafe", toolId: "commerce", shopTab: "community", legacyOnly: true, category: "Community",
+            name: "Python Café", tierNames: ["Python Café", "Code Roastery", "Skyline Hub"],
+            icon: "☕", unlockLevel: 2, cost: 120, quota: [2, 4], upgradeCosts: [140, 220],
+            powerDemand: [15, 20, 25], waterDemand: [10, 14, 18], goodsConsumed: [1, 1, 2], coinsPerGoods: [25, 40, 65],
+            baseCoinsByTier: [6, 10, 15], popCapBonus: 25, shortEffect: "1 📦 ➔ +25 🪙 • +25 Max Pop", zoning: "Community Bistro"
         },
         community_garage: {
-            id: "community_garage",
-            toolId: "commerce",
-            shopTab: "community",
-            category: "Community",
-            name: "Gas & Auto Station",
-            subtitle: "Roadside Service Bay",
-            icon: "⛽",
-            unlockLevel: 2,
-            cost: 135,
-            quota: [2, 3],
-            powerDemand: [12],
-            waterDemand: [8],
-            coinsByTier: [18],
-            popCapBonus: 30,
-            shortEffect: "+30 Max Pop • +18 🪙/10s",
-            zoning: "Transit Service"
+            id: "community_garage", toolId: "commerce", shopTab: "community", legacyOnly: true, category: "Community",
+            name: "Gas & Auto Station", subtitle: "Roadside Service Bay", icon: "⛽",
+            unlockLevel: 2, cost: 135, quota: [2, 3], powerDemand: [12], waterDemand: [8],
+            coinsByTier: [18], popCapBonus: 30, shortEffect: "+30 Max Pop • +18 🪙/10s", zoning: "Transit Service"
         },
         service_solar: {
             id: "service_solar",
@@ -712,6 +930,7 @@
             id: "community_music",
             toolId: "commerce",
             shopTab: "community",
+            legacyOnly: true,
             category: "Community",
             name: "Music Store",
             subtitle: "Vinyl & Instruments",
@@ -731,6 +950,7 @@
             id: "community_theater",
             toolId: "commerce",
             shopTab: "community",
+            legacyOnly: true,
             category: "Community",
             name: "Cinema Theater",
             subtitle: "Historic Star Cinema",
@@ -826,6 +1046,7 @@
             id: "community_hotel",
             toolId: "commerce",
             shopTab: "community",
+            legacyOnly: true,
             category: "Community",
             name: "City Hotel",
             subtitle: "Boutique Skyline Suites",
@@ -845,6 +1066,7 @@
             id: "community_office",
             toolId: "commerce",
             shopTab: "community",
+            legacyOnly: true,
             category: "Community",
             name: "Office Building",
             subtitle: "Tech Commerce Tower",
@@ -1023,9 +1245,9 @@
 
     const CATEGORY_TO_VARIANT = {
         residential: "house_small",
-        commerce: "commerce_cafe",
+        commerce: "shop_supplies",
         services: "service_solar",
-        industry: "industry_foundry",
+        industry: "factory_small",
         education: "education_academy",
         parks: "nature_tree"
     };
@@ -1034,6 +1256,24 @@
         if (!building) return BUILDING_CATALOG.house_small;
         const vid = building.variantId || CATEGORY_TO_VARIANT[building.type] || building.type || "house_small";
         return BUILDING_CATALOG[vid] || BUILDING_CATALOG.house_small;
+    }
+
+    function createBuildingRecord(spec, x, y, overrides = {}) {
+        const s = spec || BUILDING_CATALOG.house_small;
+        return Object.assign({
+            id: `${s.id}_${x}_${y}_${Math.floor(tileHash(x + 1, y + 1) * 9000 + 1000)}`,
+            type: s.id,
+            variantId: s.id,
+            toolId: s.toolId,
+            name: s.name,
+            category: s.category,
+            tier: 1,
+            level: 1,
+            rotation: 0,
+            status: "Active",
+            x,
+            y
+        }, overrides);
     }
 
     function drawIsoBox(ctx, cx, baseY, wHalf, dHalf, height, leftColor, rightColor, roofColor, strokeColor) {
@@ -1098,15 +1338,16 @@
         },
 
         // Interaction state
-        selectedTool: "select", // "select" | "road" | "residential" | "commerce" | "services" | "industry" | "education" | "parks" | "move"
+        selectedTool: "select", // "select" | "road" | "water" | "residential" | "commerce" | "services" | "industry" | "education" | "parks" | "move"
         roadSubMode: "build",   // "build" | "remove"
+        waterSubMode: "build",  // "build" | "remove"
         selectedResidentialVariant: "house_small",
         selectedServiceVariant: "service_solar",
         selectedParkVariant: "nature_tree",
         selectedVariantByTool: {
             residential: "house_small",
-            industry: "factory_bakery",
-            commerce: "commerce_cafe",
+            industry: "factory_small",
+            commerce: "shop_supplies",
             services: "service_solar",
             education: "education_academy",
             parks: "nature_tree"
@@ -1125,8 +1366,9 @@
         panStartPointer: { x: 0, y: 0 },
         panStartCamera: { x: 0, y: 0 },
 
-        // Road placement drag state
+        // Road & Water placement drag state
         isRoadDragging: false,
+        isWaterDragging: false,
         placedRoadTilesInDrag: new Set(),
 
         // Touch state
@@ -1140,6 +1382,7 @@
         popupAnimFrameId: null,
         smokeParticles: [],
         windmillAngle: 0,
+        waterWavePhase: 0,
         ambientAnimFrameId: null,
         lastAmbientTime: 0,
         lastSmokeSpawnTime: 0,
@@ -1206,26 +1449,27 @@
                 const urlParams = new URLSearchParams(window.location.search);
                 const testAction = urlParams.get("testAction");
                 if (testAction === "inspect_house") {
-                    this.handleTileClick(5, 6);
+                    this.handleTileClick(11, 12);
                 } else if (testAction === "place_roads") {
                     this.setTool("road");
-                    this.placeRoadAt(5, 7);
-                    this.placeRoadAt(5, 8);
-                    this.placeRoadAt(4, 7);
-                    this.placeRoadAt(3, 7);
+                    this.placeRoadAt(11, 13);
+                    this.placeRoadAt(11, 14);
+                    this.placeRoadAt(10, 13);
+                    this.placeRoadAt(9, 13);
                 } else if (testAction === "place_house") {
                     this.setTool("residential");
-                    this.placeResidentialAt(7, 6);
+                    this.placeResidentialAt(13, 12);
                     this.setTool("select");
-                    this.handleTileClick(7, 6);
+                    this.handleTileClick(13, 12);
                 }
             } catch (e) {}
         },
 
         // --------------------------------------------------------------------
-        // Grid Initialization (Compact 14x14 Starter City)
+        // Grid Initialization (Spacious 24x24 Starter Island + Waterfront)
         // --------------------------------------------------------------------
         initGrid() {
+            this.gridSize = Math.max(GRID_SIZE, this.gridSize || GRID_SIZE);
             this.grid = [];
             for (let y = 0; y < this.gridSize; y++) {
                 const row = [];
@@ -1241,54 +1485,78 @@
                 this.grid.push(row);
             }
 
-            // Natural details: small tranquil pond
-            const pondTiles = [
-                { x: 1, y: 10 }, { x: 1, y: 11 }, { x: 2, y: 11 }, { x: 2, y: 10 }
+            // Outer left-edge ocean waterfront (x = 0 deep-to-shallow ocean, x = 1 smooth sandy beach)
+            for (let y = 0; y < this.gridSize; y++) {
+                if (this.isValidTile(0, y)) this.grid[y][0].type = "water";
+                if (this.isValidTile(1, y)) this.grid[y][1].type = "beach";
+            }
+
+            // Clustered coastal & perimeter greenery stored identically to player decorations (movable & removable)
+            const greeneryClusters = [
+                // Coastal dune wildflowers & evergreen clusters right behind sandy beach (x = 2..3)
+                { x: 2, y: 2, variantId: "decor_wildflowers" },
+                { x: 2, y: 3, variantId: "nature_tree" },
+                { x: 3, y: 3, variantId: "decor_wildflowers" },
+                { x: 2, y: 9, variantId: "decor_fir" },
+                { x: 2, y: 10, variantId: "nature_tree" },
+                { x: 3, y: 10, variantId: "decor_wildflowers" },
+                { x: 2, y: 15, variantId: "decor_wildflowers" },
+                { x: 2, y: 16, variantId: "nature_tree" },
+                { x: 3, y: 16, variantId: "decor_fir" },
+                { x: 2, y: 21, variantId: "nature_tree" },
+                { x: 3, y: 21, variantId: "decor_wildflowers" },
+                { x: 2, y: 22, variantId: "decor_fir" },
+                // North upper-left & north-east perimeter woodland
+                { x: 6, y: 1, variantId: "decor_fir" },
+                { x: 7, y: 1, variantId: "nature_tree" },
+                { x: 8, y: 1, variantId: "decor_wildflowers" },
+                { x: 7, y: 2, variantId: "decor_fir" },
+                { x: 15, y: 1, variantId: "nature_tree" },
+                { x: 16, y: 1, variantId: "decor_fir" },
+                { x: 17, y: 1, variantId: "decor_wildflowers" },
+                // East edge pine & oak groves
+                { x: 21, y: 3, variantId: "decor_fir" },
+                { x: 22, y: 3, variantId: "nature_tree" },
+                { x: 21, y: 4, variantId: "nature_tree" },
+                { x: 22, y: 4, variantId: "decor_wildflowers" },
+                { x: 22, y: 11, variantId: "decor_fir" },
+                { x: 22, y: 12, variantId: "nature_tree" },
+                { x: 21, y: 12, variantId: "decor_wildflowers" },
+                // South-east & southern border clusters
+                { x: 21, y: 20, variantId: "decor_fir" },
+                { x: 22, y: 20, variantId: "nature_tree" },
+                { x: 20, y: 21, variantId: "nature_tree" },
+                { x: 21, y: 21, variantId: "nature_tree" },
+                { x: 22, y: 21, variantId: "decor_wildflowers" },
+                { x: 12, y: 22, variantId: "nature_tree" },
+                { x: 13, y: 22, variantId: "decor_wildflowers" },
+                { x: 14, y: 22, variantId: "decor_fir" }
             ];
-            pondTiles.forEach(p => {
-                if (this.isValidTile(p.x, p.y)) {
-                    this.grid[p.y][p.x].type = "water";
+            greeneryClusters.forEach(item => {
+                if (!this.isValidTile(item.x, item.y)) return;
+                const tile = this.grid[item.y][item.x];
+                const spec = BUILDING_CATALOG[item.variantId];
+                if (tile.type === "grass" && !tile.building && spec) {
+                    tile.type = spec.toolId;
+                    tile.building = createBuildingRecord(spec, item.x, item.y);
                 }
             });
 
-            // Natural details: small groves of trees
-            const treeTiles = [
-                { x: 2, y: 2 }, { x: 3, y: 2 }, { x: 2, y: 3 },
-                { x: 11, y: 2 }, { x: 10, y: 3 },
-                { x: 11, y: 10 }, { x: 11, y: 11 }, { x: 10, y: 11 },
-                { x: 3, y: 11 }
-            ];
-            treeTiles.forEach(t => {
-                if (this.isValidTile(t.x, t.y)) {
-                    this.grid[t.y][t.x].type = "tree";
-                }
+            // Central starter road corridor leaving vast open building space around city center
+            // Horizontal street: (10,11) to (14,11)
+            for (let x = 10; x <= 14; x++) {
+                this.grid[11][x].type = "road";
+            }
+            // Vertical avenue connecting: (12,10) to (12,14)
+            for (let y = 10; y <= 14; y++) {
+                this.grid[y][12].type = "road";
+            }
+
+            // One starter residential house (house_small.webp) placed cleanly along starter road
+            this.grid[12][11].type = "residential";
+            this.grid[12][11].building = createBuildingRecord(BUILDING_CATALOG.house_small, 11, 12, {
+                id: "house_starter_1"
             });
-
-            // Starter road corridor
-            // Horizontal street: (5,5) to (8,5)
-            for (let x = 5; x <= 8; x++) {
-                this.grid[5][x].type = "road";
-            }
-            // Vertical avenue connecting: (6,5) to (6,8)
-            for (let y = 5; y <= 8; y++) {
-                this.grid[y][6].type = "road";
-            }
-
-            // One starter residential house (house_small.webp) placed by the road
-            this.grid[6][5].type = "residential";
-            this.grid[6][5].building = {
-                id: "house_starter_1",
-                type: "house_small",
-                variantId: "house_small",
-                toolId: "residential",
-                name: "Cottage",
-                category: "Residential",
-                tier: 1,
-                level: 1,
-                status: "Active",
-                x: 5,
-                y: 6
-            };
         },
 
         isValidTile(x, y) {
@@ -1301,6 +1569,16 @@
 
         hasWater(x, y) {
             return this.isValidTile(x, y) && this.grid[y][x].type === "water";
+        },
+
+        hasBeach(x, y) {
+            return this.isValidTile(x, y) && this.grid[y][x].type === "beach";
+        },
+
+        hasSandBase(x, y) {
+            if (!this.isValidTile(x, y)) return false;
+            const t = this.grid[y][x];
+            return t.type === "beach" || t.baseTerrain === "beach";
         },
 
         isBuildingRoadConnected(x, y) {
@@ -1592,6 +1870,58 @@
             };
         },
 
+        getBuildingQueueKey(building, x, y) {
+            if (building && building.id) return String(building.id);
+            const specId = (building && (building.variantId || building.type)) || "building";
+            return `${specId}_${x}_${y}`;
+        },
+
+        getOverviewBreakdown() {
+            const counts = {
+                residential: 0,
+                industry: 0,
+                commerce: 0,
+                services: 0,
+                education: 0,
+                parks: 0,
+                roads: 0,
+                water: 0
+            };
+            const residentialBreakdown = {};
+            const placedList = [];
+
+            for (let y = 0; y < this.gridSize; y++) {
+                for (let x = 0; x < this.gridSize; x++) {
+                    const tile = this.grid[y][x];
+                    if (tile.type === "road") counts.roads++;
+                    else if (tile.type === "water" && x > 0) counts.water++;
+                    const b = tile.building;
+                    if (!b) continue;
+                    const spec = resolveBuildingSpec(b);
+                    if (counts[spec.toolId] !== undefined) counts[spec.toolId]++;
+                    if (spec.toolId === "residential") {
+                        residentialBreakdown[spec.name] = (residentialBreakdown[spec.name] || 0) + 1;
+                    }
+                    placedList.push({
+                        x,
+                        y,
+                        id: this.getBuildingQueueKey(b, x, y),
+                        variantId: spec.id,
+                        toolId: spec.toolId,
+                        name: b.name || spec.name,
+                        tier: Math.max(1, Math.min(3, b.tier || b.level || 1))
+                    });
+                }
+            }
+
+            return {
+                counts,
+                residentialBreakdown,
+                placedList,
+                stats: this.getCityStats()
+            };
+        },
+
         // --------------------------------------------------------------------
         // Canvas Sizing & High-DPI Support
         // --------------------------------------------------------------------
@@ -1608,23 +1938,65 @@
             this.canvas.style.width = `${width}px`;
             this.canvas.style.height = `${height}px`;
 
+            this.clampCamera();
             this.render();
         },
 
-        // Recenter camera on the center of the 14x14 starter map
-        recenter() {
+        clampCamera() {
+            if (!this.container) return;
+            const rect = this.container.getBoundingClientRect();
+            const width = rect.width || window.innerWidth || 1280;
+            const height = rect.height || window.innerHeight || 720;
+            const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.camera.zoom || DEFAULT_ZOOM));
+            this.camera.zoom = z;
+
+            const n = Math.max(GRID_SIZE, this.gridSize || GRID_SIZE);
+            const worldMinX = -(n - 1) * (TILE_WIDTH / 2);
+            const worldMaxX = (n - 1) * (TILE_WIDTH / 2) + TILE_WIDTH;
+            const worldMinY = 0;
+            const worldMaxY = n * TILE_HEIGHT + 24;
+
+            const pad = 80;
+            const minCamX = width / 2 - worldMaxX * z - pad;
+            const maxCamX = width / 2 - worldMinX * z + pad;
+            const minCamY = height / 2 - worldMaxY * z - pad;
+            const maxCamY = height / 2 - worldMinY * z + pad;
+
+            this.camera.x = Math.max(minCamX, Math.min(maxCamX, this.camera.x));
+            this.camera.y = Math.max(minCamY, Math.min(maxCamY, this.camera.y));
+        },
+
+        // Recenter camera smoothly on the geometric center of the island
+        recenter(customZoom = null) {
             if (!this.container) return;
             const rect = this.container.getBoundingClientRect();
             const width = rect.width || window.innerWidth;
             const height = rect.height || window.innerHeight;
 
-            const mapCenter = gridToScreen(this.gridSize / 2, this.gridSize / 2);
-            this.camera.zoom = DEFAULT_ZOOM;
-            this.camera.x = width / 2 - mapCenter.screenX * this.camera.zoom;
-            this.camera.y = height / 2 - (mapCenter.screenY + 20) * this.camera.zoom;
+            const centerIdx = (this.gridSize - 1) / 2;
+            const mapCenter = gridToScreen(centerIdx, centerIdx);
+            const zoom = customZoom !== null
+                ? Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, customZoom))
+                : DEFAULT_ZOOM;
+            this.camera.zoom = zoom;
+            this.camera.x = width / 2 - (mapCenter.screenX + TILE_WIDTH / 2) * zoom;
+            this.camera.y = height / 2 - (mapCenter.screenY + TILE_HEIGHT / 2 + 12) * zoom;
 
+            this.clampCamera();
             this.updateZoomBadge();
             this.render();
+        },
+
+        // Zoom out comfortably to frame the entire 24x24 island
+        overview() {
+            if (!this.container) return;
+            const rect = this.container.getBoundingClientRect();
+            const width = Math.max(320, rect.width || window.innerWidth || 1280);
+            const height = Math.max(320, rect.height || window.innerHeight || 720);
+            const islandPixelW = this.gridSize * TILE_WIDTH;
+            const islandPixelH = this.gridSize * TILE_HEIGHT + 40;
+            const fitZoom = Math.min((width - 120) / islandPixelW, (height - 140) / islandPixelH);
+            this.recenter(Math.max(MIN_ZOOM, Math.min(0.68, fitZoom)));
         },
 
         updateZoomBadge() {
@@ -1685,10 +2057,7 @@
 
             const overviewBtn = document.getElementById("cam-overview");
             if (overviewBtn) {
-                overviewBtn.addEventListener("click", () => {
-                    this.camera.zoom = 0.65;
-                    this.recenter();
-                });
+                overviewBtn.addEventListener("click", () => this.overview());
             }
 
             // Floating CoC Corner Controls (Shop, Inspect/Move, Minimap Toggle)
@@ -1734,6 +2103,20 @@
                     } else {
                         this.roadSubMode = "build";
                         this.setTool("road");
+                    }
+                });
+            }
+
+            const waterHudBtn = document.getElementById("hud-water-btn");
+            if (waterHudBtn && !waterHudBtn.dataset.boundWaterHud) {
+                waterHudBtn.dataset.boundWaterHud = "1";
+                waterHudBtn.addEventListener("click", () => {
+                    this.closeShop();
+                    if (this.selectedTool === "water") {
+                        this.setTool("select");
+                    } else {
+                        this.waterSubMode = "build";
+                        this.setTool("water");
                     }
                 });
             }
@@ -1819,6 +2202,7 @@
                 const h = cRect.height || window.innerHeight;
                 this.camera.x = w / 2 - (pos.screenX + TILE_WIDTH / 2) * this.camera.zoom;
                 this.camera.y = h / 2 - (pos.screenY + TILE_HEIGHT / 2) * this.camera.zoom;
+                this.clampCamera();
                 this.render();
             };
 
@@ -1855,7 +2239,7 @@
 
             const { gridX, gridY } = screenToGrid(worldX, worldY);
 
-            // If Road tool active and primary button, start road drag placement or removal
+            // If Road or Water tool active and primary button, start drag placement or removal
             if (this.selectedTool === "road" && e.button === 0 && this.isValidTile(gridX, gridY)) {
                 this.isRoadDragging = true;
                 this.placedRoadTilesInDrag.clear();
@@ -1863,6 +2247,14 @@
                     this.removeRoadAt(gridX, gridY);
                 } else {
                     this.placeRoadAt(gridX, gridY);
+                }
+            } else if (this.selectedTool === "water" && e.button === 0 && this.isValidTile(gridX, gridY)) {
+                this.isWaterDragging = true;
+                this.placedRoadTilesInDrag.clear();
+                if (this.waterSubMode === "remove") {
+                    this.removeWaterAt(gridX, gridY, true);
+                } else {
+                    this.placeWaterAt(gridX, gridY, true);
                 }
             }
         },
@@ -1882,22 +2274,29 @@
                 this.requestRender();
             }
 
-            // Drag to pan / road edit check
+            // Drag to pan / road or water edit check
             if (this.isPointerDown) {
                 const dx = canvasX - this.panStartPointer.x;
                 const dy = canvasY - this.panStartPointer.y;
 
-                if (!this.isRoadDragging && (Math.abs(dx) > 4 || Math.abs(dy) > 4 || this.isPanning)) {
+                if (!this.isRoadDragging && !this.isWaterDragging && (Math.abs(dx) > 4 || Math.abs(dy) > 4 || this.isPanning)) {
                     this.isPanning = true;
                     this.hasPanned = true;
                     this.camera.x = this.panStartCamera.x + dx;
                     this.camera.y = this.panStartCamera.y + dy;
+                    this.clampCamera();
                     this.requestRender();
                 } else if (this.isRoadDragging && this.selectedTool === "road" && this.isValidTile(gridX, gridY)) {
                     if (this.roadSubMode === "remove") {
                         this.removeRoadAt(gridX, gridY);
                     } else {
                         this.placeRoadAt(gridX, gridY);
+                    }
+                } else if (this.isWaterDragging && this.selectedTool === "water" && this.isValidTile(gridX, gridY)) {
+                    if (this.waterSubMode === "remove") {
+                        this.removeWaterAt(gridX, gridY, false);
+                    } else {
+                        this.placeWaterAt(gridX, gridY, false);
                     }
                 }
             }
@@ -1913,6 +2312,7 @@
             this.isPointerDown = false;
             this.isPanning = false;
             this.isRoadDragging = false;
+            this.isWaterDragging = false;
             this.placedRoadTilesInDrag.clear();
 
             // Clean primary click without pan
@@ -1935,6 +2335,13 @@
                 if (tile.building) {
                     this.selectedBuilding = tile.building;
                     this.showInspector(tile.building, x, y);
+                } else if (tile.type === "tree") {
+                    const spec = BUILDING_CATALOG[tile.decorVariant || "nature_tree"] || BUILDING_CATALOG.nature_tree;
+                    tile.type = spec.toolId;
+                    tile.building = createBuildingRecord(spec, x, y);
+                    delete tile.decorVariant;
+                    this.selectedBuilding = tile.building;
+                    this.showInspector(tile.building, x, y);
                 } else if (tile.type === "residential") {
                     this.selectedBuilding = {
                         id: `res_${x}_${y}`,
@@ -1949,6 +2356,9 @@
                         y
                     };
                     this.showInspector(this.selectedBuilding, x, y);
+                } else if (tile.type === "water") {
+                    this.selectedBuilding = null;
+                    this.showWaterInspector(x, y);
                 } else {
                     this.selectedBuilding = null;
                     this.dismissInspector();
@@ -1959,6 +2369,12 @@
                     this.removeRoadAt(x, y);
                 } else {
                     this.placeRoadAt(x, y);
+                }
+            } else if (this.selectedTool === "water") {
+                if (this.waterSubMode === "remove") {
+                    this.removeWaterAt(x, y, true);
+                } else {
+                    this.placeWaterAt(x, y, true);
                 }
             } else if (CITY_CATEGORIES[this.selectedTool]) {
                 const variantId = this.getActiveVariantForTool(this.selectedTool);
@@ -2034,10 +2450,11 @@
 
             if (newZoom === this.camera.zoom) return;
 
-            // Keep the world position under cursor stationary
+            // Keep the world position under cursor stationary within pan bounds
             this.camera.x = mouseX - worldX * newZoom;
             this.camera.y = mouseY - worldY * newZoom;
             this.camera.zoom = newZoom;
+            this.clampCamera();
 
             this.updateZoomBadge();
             this.render();
@@ -2056,6 +2473,7 @@
             this.camera.x = centerX - worldX * newZoom;
             this.camera.y = centerY - worldY * newZoom;
             this.camera.zoom = newZoom;
+            this.clampCamera();
 
             this.updateZoomBadge();
             this.render();
@@ -2106,6 +2524,7 @@
                     this.hasPanned = true;
                     this.camera.x = this.panStartCamera.x + dx;
                     this.camera.y = this.panStartCamera.y + dy;
+                    this.clampCamera();
                     this.requestRender();
                 }
             } else if (e.touches.length === 2 && this.initialPinchDistance) {
@@ -2124,6 +2543,7 @@
                 this.camera.x = touchCenterX - worldX * newZoom;
                 this.camera.y = touchCenterY - worldY * newZoom;
                 this.camera.zoom = newZoom;
+                this.clampCamera();
 
                 this.updateZoomBadge();
                 this.requestRender();
@@ -2175,7 +2595,13 @@
             }
 
             this.spendCoins(ROAD_BUILD_COST);
+            if (tile.type === "beach") {
+                tile.baseTerrain = "beach";
+            } else if (tile.baseTerrain) {
+                delete tile.baseTerrain;
+            }
             tile.type = "road";
+            if (tile.decorVariant) delete tile.decorVariant;
             if (window.AudioManager) window.AudioManager.playSound("click");
             this.render();
             this.notifyCityChanged();
@@ -2191,10 +2617,73 @@
             const tile = this.grid[y][x];
             if (tile.type !== "road" || tile.building) return;
 
-            tile.type = "grass";
+            tile.type = tile.baseTerrain === "beach" ? "beach" : "grass";
+            if (tile.baseTerrain) delete tile.baseTerrain;
             if (window.AudioManager) window.AudioManager.playSound("click");
             this.render();
             this.notifyCityChanged();
+        },
+
+        placeWaterAt(x, y, notifyBlocked = true) {
+            if (this.selectedTool !== "water" || this.waterSubMode !== "build") return;
+            if (!this.isValidTile(x, y)) return;
+            const key = `${x},${y}`;
+            if (this.placedRoadTilesInDrag.has(key)) return;
+            this.placedRoadTilesInDrag.add(key);
+
+            const tile = this.grid[y][x];
+            if (tile.building || tile.type === "road") {
+                if (notifyBlocked) {
+                    this.notifyUser("Tile Occupied", "Remove the building or road first before painting water.", "⚠️");
+                }
+                return;
+            }
+            if (tile.type === "water") return;
+            if (tile.type !== "grass" && tile.type !== "beach") return;
+
+            if (tile.type === "beach") {
+                tile.baseTerrain = "beach";
+            } else if (tile.baseTerrain) {
+                delete tile.baseTerrain;
+            }
+            tile.type = "water";
+            if (tile.decorVariant) delete tile.decorVariant;
+            if (window.AudioManager) window.AudioManager.playSound("click");
+            this.render();
+            this.startAmbientLoop();
+            this.notifyCityChanged();
+        },
+
+        clearCustomWaterTileAt(x, y) {
+            if (!this.isValidTile(x, y)) return false;
+            const tile = this.grid[y][x];
+            if (!tile || tile.type !== "water" || tile.building || x === 0) return false;
+            tile.type = tile.baseTerrain === "beach" ? "beach" : "grass";
+            if (tile.baseTerrain) delete tile.baseTerrain;
+            return true;
+        },
+
+        removeWaterAt(x, y, notifyProtected = true) {
+            if (this.selectedTool !== "water" || this.waterSubMode !== "remove") return;
+            if (!this.isValidTile(x, y)) return;
+            const key = `${x},${y}`;
+            if (this.placedRoadTilesInDrag.has(key)) return;
+            this.placedRoadTilesInDrag.add(key);
+
+            const tile = this.grid[y][x];
+            if (tile.type !== "water" || tile.building) return;
+            if (x === 0) {
+                if (notifyProtected) {
+                    this.notifyUser("Outer Ocean Border", "The outer ocean coastline frames your island!", "🌊");
+                }
+                return;
+            }
+
+            if (this.clearCustomWaterTileAt(x, y)) {
+                if (window.AudioManager) window.AudioManager.playSound("click");
+                this.render();
+                this.notifyCityChanged();
+            }
         },
 
         placeResidentialAt(x, y) {
@@ -2216,7 +2705,9 @@
             }
 
             if (tile.type !== "grass" || tile.building) {
-                if (tile.type !== "grass") {
+                if (tile.type === "water" || tile.type === "beach") {
+                    this.notifyUser("Protected Waterfront", "Ocean & sandy beach tiles are non-buildable. Choose open grass!", "🏖️");
+                } else if (tile.type !== "grass") {
                     this.notifyUser("Invalid Tile", "Buildings can only be placed on open grass tiles.", "🌿");
                 }
                 return;
@@ -2234,22 +2725,11 @@
 
             this.spendCoins(spec.cost);
             const rot = ((Number(this.previewRotation) || 0) % 4 + 4) % 4;
-            const buildingId = `${spec.id}_${x}_${y}_${Date.now()}`;
             tile.type = spec.toolId;
-            tile.building = {
-                id: buildingId,
-                type: spec.id,
-                variantId: spec.id,
-                toolId: spec.toolId,
-                name: spec.name,
-                category: spec.category,
-                tier: 1,
-                level: 1,
-                rotation: rot,
-                status: "Active",
-                x,
-                y
-            };
+            tile.building = createBuildingRecord(spec, x, y, {
+                id: `${spec.id}_${x}_${y}_${Date.now()}`,
+                rotation: rot
+            });
 
             if (window.AudioManager) window.AudioManager.playSound("build");
             this.selectedTile = { x, y };
@@ -2375,6 +2855,31 @@
             this.render();
         },
 
+        removeBuildingAt(x, y) {
+            if (!this.isValidTile(x, y)) return false;
+            const tile = this.grid[y][x];
+            if (!tile || !tile.building) return false;
+
+            const spec = resolveBuildingSpec(tile.building);
+            tile.building = null;
+            tile.type = "grass";
+            if (tile.decorVariant) delete tile.decorVariant;
+
+            if (this.movingBuilding && this.movingBuilding.fromX === x && this.movingBuilding.fromY === y) {
+                this.movingBuilding = null;
+                this.selectedTool = "select";
+                this.updateToolbarActiveState();
+                this.updateDockSubbar();
+            }
+
+            if (window.AudioManager) window.AudioManager.playSound("click");
+            this.dismissInspector();
+            this.startAmbientLoop();
+            this.notifyCityChanged();
+            this.notifyUser("Removed", `${spec.name} cleared — open grass ready for building.`, "🌿");
+            return true;
+        },
+
         // --------------------------------------------------------------------
         // Floating Build Toolbar Setup & Dynamic Level Unlocks
         // --------------------------------------------------------------------
@@ -2468,7 +2973,7 @@
             const shopTabs = [
                 { id: "houses", label: "🏠 Housing" },
                 { id: "factories", label: "🏭 Factories" },
-                { id: "community", label: "🏛️ Community" },
+                { id: "community", label: "🏪 Stores & Civic" },
                 { id: "decorations", label: "🌳 Decorations" }
             ];
 
@@ -2500,29 +3005,39 @@
                     "house_tower"
                 ],
                 factories: [
-                    "factory_bakery",
-                    "factory_feed_mill",
-                    "factory_sugar",
-                    "factory_textile",
-                    "industry_foundry",
-                    "factory_furniture"
+                    "factory_small",
+                    "factory_basic",
+                    "factory_mass",
+                    "factory_hightech",
+                    "factory_nanotech",
+                    "factory_powered"
                 ],
                 community: [
-                    "commerce_cafe",
+                    { header: "🏪 Commercial Stores (15 Crafting Shops)" },
+                    "shop_supplies",
+                    "shop_hardware",
                     "community_market",
-                    "community_garage",
+                    "shop_furniture",
+                    "shop_garden",
+                    "shop_donut",
+                    "shop_fashion",
+                    "shop_fastfood",
+                    "shop_appliances",
+                    "shop_sports",
+                    "shop_toy",
+                    "shop_restoration",
+                    "shop_country",
+                    "shop_dessert",
+                    "shop_vu",
+                    { header: "🏛️ Civic, Utilities & Education" },
                     "service_solar",
                     "service_water",
                     "community_police",
                     "community_fire",
-                    "community_music",
-                    "community_theater",
                     "community_hospital",
                     "community_library",
                     "education_academy",
                     "community_university",
-                    "community_hotel",
-                    "community_office",
                     "community_tv",
                     "community_stadium"
                 ],
@@ -2537,10 +3052,37 @@
                 ]
             };
 
+            const waterToolCardHtml = this.activeShopTab === "decorations" ? `
+                    <button type="button" class="coc-shop-card ts-shop-card ${this.selectedTool === "water" ? "selected" : ""}" data-shop-tool="water">
+                        <div class="ts-shop-thumb-box" style="background: linear-gradient(135deg, #0284c7, #38bdf8); color: #ffffff; font-size: 1.7rem; display: flex; align-items: center; justify-content: center;">
+                            <span>🌊</span>
+                        </div>
+                        <div class="coc-shop-card-body">
+                            <div class="ts-shop-title-row">
+                                <h3 class="coc-shop-card-title">River &amp; Pond Water</h3>
+                                <span class="coc-shop-level-pill unlocked">LVL 1</span>
+                            </div>
+                            <div class="ts-shop-meta-badges">
+                                <span class="coc-shop-quota-chip">Drag Tool</span>
+                                <span class="coc-shop-bonus-chip">Seamless Water</span>
+                            </div>
+                            <p class="coc-shop-card-effect">Click or drag on grass to paint rivers, streams &amp; lakes</p>
+                        </div>
+                        <div class="ts-shop-cta-col">
+                            <span class="ts-shop-buy-btn">
+                                ${this.selectedTool === "water" ? "Painting ✓" : "Paint Free"}
+                            </span>
+                        </div>
+                    </button>
+                ` : "";
+
             const rawItems = itemsByTab[this.activeShopTab] || [];
-            gridEl.innerHTML = rawItems.map(entry => {
+            gridEl.innerHTML = waterToolCardHtml + rawItems.map(entry => {
+                if (entry && typeof entry === "object" && entry.header) {
+                    return `<div class="shop-section-divider">${entry.header}</div>`;
+                }
                 const spec = BUILDING_CATALOG[entry];
-                if (!spec) return "";
+                if (!spec || spec.legacyOnly) return "";
                 const unlocked = cityLevel >= spec.unlockLevel;
                 const canAfford = coins >= spec.cost;
                 const isActive = this.selectedTool === spec.toolId && this.getActiveVariantForTool(spec.toolId) === spec.id;
@@ -2556,7 +3098,9 @@
                     : (spec.popCapBonus ? `<span class="coc-shop-bonus-chip">+${spec.popCapBonus} Max Pop</span>` : "");
                 const bonusChip = isParkAdjacency
                     ? `<span class="coc-shop-bonus-chip">+15% Home Bonus</span>`
-                    : (spec.happinessByTier ? `<span class="coc-shop-bonus-chip">+${spec.happinessByTier[0]}% Happy</span>` : "");
+                    : (spec.factoryTierLabel
+                        ? `<span class="coc-shop-bonus-chip">${spec.factoryTierLabel}</span>`
+                        : (spec.happinessByTier ? `<span class="coc-shop-bonus-chip">+${spec.happinessByTier[0]}% Happy</span>` : ""));
 
                 return `
                     <button type="button" class="coc-shop-card ts-shop-card ${isActive ? "selected" : ""} ${unlocked ? "" : "locked"}" data-shop-variant="${spec.id}" data-unlock-level="${spec.unlockLevel}">
@@ -2613,6 +3157,14 @@
                     this.setTool(spec.toolId);
                 });
             });
+
+            gridEl.querySelectorAll("[data-shop-tool=\"water\"]").forEach(card => {
+                card.addEventListener("click", () => {
+                    this.waterSubMode = "build";
+                    this.closeShop();
+                    this.setTool("water");
+                });
+            });
         },
 
         setupBuildToolbar() {
@@ -2620,8 +3172,8 @@
                 { id: "select", section: "tools", label: "Inspect", unlockLevel: 1, costText: "", svg: '<path d="M5 3l14 9-6.5 1.8L9 20z"/><path d="M13 13l5 5"/>' },
                 { id: "roads", section: "tools", label: "Road", unlockLevel: 1, costText: "$10", svg: '<path d="M6 20L9 4"/><path d="M18 20L15 4"/><path d="M12 5v2"/><path d="M12 11v2"/><path d="M12 17v2"/>' },
                 { id: "residential", section: "zones", label: "Residential", unlockLevel: 1, costText: "50+", svg: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/>' },
-                { id: "commerce", section: "zones", label: "Commercial", unlockLevel: 2, costText: "120", svg: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M9.5 20v-4.5h5V20"/>' },
-                { id: "industry", section: "zones", label: "Industrial", unlockLevel: 4, costText: "180", svg: '<path d="M3 21h18"/><path d="M4 21V10l6 4v-4l6 4V5h4v16"/><path d="M8 17h1"/><path d="M13 17h1"/>' },
+                { id: "commerce", section: "zones", label: "Commercial", unlockLevel: 1, costText: "110+", svg: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11.5V20h14v-8.5"/><path d="M9.5 20v-4.5h5V20"/>' },
+                { id: "industry", section: "zones", label: "Industrial", unlockLevel: 1, costText: "90+", svg: '<path d="M3 21h18"/><path d="M4 21V10l6 4v-4l6 4V5h4v16"/><path d="M8 17h1"/><path d="M13 17h1"/>' },
                 { id: "services", section: "buildings", label: "Services", unlockLevel: 3, costText: "150", svg: '<path d="M13 2L4 14h7l-1 8 10-12h-7z"/>' },
                 { id: "education", section: "buildings", label: "Education", unlockLevel: 5, costText: "220", svg: '<path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 10v6"/>' },
                 { id: "parks", section: "buildings", label: "Parks & Nature", unlockLevel: 1, costText: "25+", svg: '<path d="M12 21v-5"/><path d="M7 16h10l-3-5h2l-4-6-4 6h2z"/>' }
@@ -2744,6 +3296,8 @@
                 this.movingBuilding = null;
             }
             this.selectedTool = tool;
+            this.isRoadDragging = false;
+            this.isWaterDragging = false;
             this.placedRoadTilesInDrag.clear();
             this.updateToolbarActiveState();
             this.updateDockSubbar();
@@ -2783,9 +3337,16 @@
                 roadHudBtn.setAttribute("aria-pressed", String(isRoad));
             }
 
+            const waterHudBtn = document.getElementById("hud-water-btn");
+            if (waterHudBtn) {
+                const isWater = this.selectedTool === "water";
+                waterHudBtn.classList.toggle("active", isWater);
+                waterHudBtn.setAttribute("aria-pressed", String(isWater));
+            }
+
             const shopBtn = document.getElementById("hud-shop-btn");
             if (shopBtn) {
-                const isBuildingMode = this.selectedTool !== "select" && this.selectedTool !== "move" && this.selectedTool !== "road";
+                const isBuildingMode = this.selectedTool !== "select" && this.selectedTool !== "move" && this.selectedTool !== "road" && this.selectedTool !== "water";
                 shopBtn.classList.toggle("placing-active", isBuildingMode);
             }
         },
@@ -2836,6 +3397,32 @@
                 const cancelBtn = document.getElementById("subbar-cancel-place");
                 if (buildBtn) buildBtn.addEventListener("click", () => this.setRoadSubMode("build"));
                 if (removeBtn) removeBtn.addEventListener("click", () => this.setRoadSubMode("remove"));
+                if (cancelBtn) cancelBtn.addEventListener("click", () => this.setTool("select"));
+            } else if (this.selectedTool === "water") {
+                const buildActive = this.waterSubMode === "build";
+                const removeActive = this.waterSubMode === "remove";
+                const labelText = buildActive ? "Paint River / Pond (Free)" : "Remove Water (Free)";
+                subbar.innerHTML = `
+                    <div class="dock-subbar-pill coc-placing-pill" role="group" aria-label="Water Tool Mode">
+                        <span class="coc-placing-text">🌊 Placing: <strong>${labelText}</strong></span>
+                        <button type="button" id="subbar-water-build" class="dock-subbar-btn ${buildActive ? "active" : ""}" aria-pressed="${buildActive}">
+                            <span>Paint Water</span>
+                        </button>
+                        <button type="button" id="subbar-water-remove" class="dock-subbar-btn danger ${removeActive ? "active" : ""}" aria-pressed="${removeActive}">
+                            <span>Remove</span>
+                        </button>
+                        <button type="button" id="subbar-cancel-place" class="dock-subbar-btn cancel-move">
+                            <span>✕ Cancel</span>
+                        </button>
+                    </div>
+                `;
+                subbar.style.display = "flex";
+
+                const buildBtn = document.getElementById("subbar-water-build");
+                const removeBtn = document.getElementById("subbar-water-remove");
+                const cancelBtn = document.getElementById("subbar-cancel-place");
+                if (buildBtn) buildBtn.addEventListener("click", () => this.setWaterSubMode("build"));
+                if (removeBtn) removeBtn.addEventListener("click", () => this.setWaterSubMode("remove"));
                 if (cancelBtn) cancelBtn.addEventListener("click", () => this.setTool("select"));
             } else if (this.selectedTool === "move" && this.movingBuilding) {
                 const name = this.movingBuilding.building.name || "Building";
@@ -2900,6 +3487,18 @@
             }
         },
 
+        setWaterSubMode(mode) {
+            if (mode !== "build" && mode !== "remove") return;
+            this.waterSubMode = mode;
+            this.placedRoadTilesInDrag.clear();
+            if (this.selectedTool !== "water") {
+                this.setTool("water");
+            } else {
+                this.updateDockSubbar();
+                this.render();
+            }
+        },
+
         // --------------------------------------------------------------------
         // Contextual Building Inspector
         // --------------------------------------------------------------------
@@ -2948,13 +3547,21 @@
             if (stats.waterDemand > 0) utilParts.push(`-${stats.waterDemand} kL`);
             const utilSummary = utilParts.join(" • ") || "Self-Sustaining";
 
+            const isProductionBuilding = spec.toolId === "industry" || spec.toolId === "commerce";
+            const queueKey = this.getBuildingQueueKey(building, x, y);
+            const prodSummary = (isProductionBuilding && window.CityEngine && typeof window.CityEngine.getQueueSummaryForBuilding === "function")
+                ? window.CityEngine.getQueueSummaryForBuilding(queueKey, spec.id, building.tier || building.level || 1, spec.toolId)
+                : null;
+            const showCoords = !(window.CityPrefs && window.CityPrefs.showTileCoords === false);
+            const headerTitle = showCoords ? `Tile (${x}, ${y})` : spec.category;
+
             this.inspectorEl.innerHTML = `
                 <div class="inspector-card isocity-tile-card">
                     <div class="inspector-header">
                         <div class="inspector-title-row">
                             <span class="inspector-icon">${spec.icon}</span>
                             <div>
-                                <h4 class="inspector-title">Tile (${x}, ${y})</h4>
+                                <h4 class="inspector-title">${headerTitle}</h4>
                                 <span class="inspector-subtitle">${stats.displayName}</span>
                             </div>
                         </div>
@@ -2963,7 +3570,7 @@
                     <div class="inspector-body">
                         <div class="inspector-stat">
                             <span class="inspector-stat-label">Category</span>
-                            <span class="inspector-stat-val inspector-zone-badge zone-${spec.toolId}">${spec.category}</span>
+                            <span class="inspector-stat-val inspector-zone-badge zone-${spec.toolId}">${spec.factoryTierLabel || spec.category}</span>
                         </div>
                         <div class="inspector-stat">
                             <span class="inspector-stat-label">Road Access</span>
@@ -2977,6 +3584,11 @@
                             <span class="inspector-stat-label">Utilities</span>
                             <span class="inspector-stat-val">${utilSummary}</span>
                         </div>
+                        ${prodSummary ? `
+                        <div class="inspector-stat">
+                            <span class="inspector-stat-label">${spec.toolId === "industry" ? "Factory Slots" : "Craft Queue"}</span>
+                            <span class="inspector-stat-val ${prodSummary.readyCount > 0 ? "text-emerald" : ""}">${prodSummary.readyCount > 0 ? `${prodSummary.readyCount} Ready ✓` : (prodSummary.activeCount > 0 ? `${prodSummary.activeCount}/${prodSummary.maxSlots} Working` : `Idle (0/${prodSummary.maxSlots})`)}</span>
+                        </div>` : ""}
                         ${stats.adjacencyBonusPct > 0 ? `
                         <div class="inspector-stat inspector-synergy-stat">
                             <span class="inspector-stat-label">Adjacency Bonus</span>
@@ -2987,18 +3599,35 @@
                             <span class="inspector-stat-val inspector-muted-tip">${spec.toolId === "residential" ? "+15% 🪙 next to Park" : "+15% 🪙 next to Industry"}</span>
                         </div>` : "")}
                     </div>
-                    <div class="inspector-actions">
+                    <div class="inspector-actions" style="flex-wrap: wrap;">
+                        ${isProductionBuilding ? `
+                        <button type="button" id="inspector-production-btn" class="inspector-action-btn produce">
+                            <span>${spec.toolId === "industry" ? "🏭 Open Factory Production" : "🛍️ Open Crafting Counter"}</span>
+                        </button>` : ""}
                         <button type="button" id="inspector-rotate-btn" class="inspector-action-btn rotate" title="Rotate Building (R)">
                             <span>🔄 Rotate</span>
                         </button>
                         <button type="button" id="inspector-move-btn" class="inspector-action-btn move">
                             <span>📍 Move Building</span>
                         </button>
+                        <button type="button" id="inspector-remove-btn" class="inspector-action-btn remove"
+                            style="flex: 1 1 100%; height: 34px; padding: 0 10px; border: 1.5px solid #fecaca; border-radius: 11px; background: linear-gradient(180deg, #f87171 0%, #ef4444 52%, #dc2626 100%); color: #ffffff; font-family: inherit; font-size: 0.78rem; font-weight: 900; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22); cursor: pointer; box-shadow: 0 3px 0 #991b1b; white-space: nowrap;">
+                            <span>🗑️ Remove</span>
+                        </button>
                     </div>
                 </div>
             `;
 
             this.inspectorEl.style.display = "block";
+
+            const prodBtn = document.getElementById("inspector-production-btn");
+            if (prodBtn) {
+                prodBtn.addEventListener("click", () => {
+                    if (window.CityEngine && typeof window.CityEngine.openProductionPanel === "function") {
+                        window.CityEngine.openProductionPanel(building, x, y);
+                    }
+                });
+            }
 
             const closeBtn = document.getElementById("inspector-close-btn");
             if (closeBtn) {
@@ -3018,6 +3647,13 @@
                     this.startMoveBuilding(building, x, y);
                 });
             }
+
+            const removeBtn = document.getElementById("inspector-remove-btn");
+            if (removeBtn) {
+                removeBtn.addEventListener("click", () => {
+                    this.removeBuildingAt(x, y);
+                });
+            }
         },
 
         dismissInspector() {
@@ -3027,6 +3663,68 @@
             this.selectedBuilding = null;
             this.selectedTile = null;
             this.render();
+        },
+
+        showWaterInspector(x, y) {
+            if (!this.inspectorEl || !this.isValidTile(x, y)) return;
+            const isOuterOcean = x === 0;
+            this.inspectorEl.innerHTML = `
+                <div class="inspector-card isocity-tile-card">
+                    <div class="inspector-header">
+                        <div class="inspector-title-row">
+                            <span class="inspector-icon">🌊</span>
+                            <div>
+                                <h4 class="inspector-title">Tile (${x}, ${y})</h4>
+                                <span class="inspector-subtitle">${isOuterOcean ? "Outer Ocean Coastline" : "River / Pond Water"}</span>
+                            </div>
+                        </div>
+                        <button type="button" class="inspector-close-btn" id="inspector-close-btn" aria-label="Close">✕</button>
+                    </div>
+                    <div class="inspector-body">
+                        <div class="inspector-stat">
+                            <span class="inspector-stat-label">Terrain</span>
+                            <span class="inspector-stat-val inspector-zone-badge zone-commerce">Waterfront</span>
+                        </div>
+                        <div class="inspector-stat">
+                            <span class="inspector-stat-label">Status</span>
+                            <span class="inspector-stat-val">${isOuterOcean ? "Protected Ocean Border" : "Custom River / Pond"}</span>
+                        </div>
+                    </div>
+                    <div class="inspector-actions" style="flex-wrap: wrap;">
+                        <button type="button" id="inspector-paint-water-btn" class="inspector-action-btn move" style="background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%); border-color: #bae6fd; box-shadow: 0 3px 0 #075985;">
+                            <span>🌊 Paint Water</span>
+                        </button>
+                        ${!isOuterOcean ? `
+                        <button type="button" id="inspector-remove-water-btn" class="inspector-action-btn remove"
+                            style="flex: 1; height: 36px; padding: 0 10px; border: 1.5px solid #fecaca; border-radius: 11px; background: linear-gradient(180deg, #f87171 0%, #ef4444 52%, #dc2626 100%); color: #ffffff; font-family: inherit; font-size: 0.78rem; font-weight: 900; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22); cursor: pointer; box-shadow: 0 3px 0 #991b1b; white-space: nowrap;">
+                            <span>🗑️ Remove</span>
+                        </button>` : ""}
+                    </div>
+                </div>
+            `;
+            this.inspectorEl.style.display = "block";
+
+            const closeBtn = document.getElementById("inspector-close-btn");
+            if (closeBtn) closeBtn.addEventListener("click", () => this.dismissInspector());
+
+            const paintBtn = document.getElementById("inspector-paint-water-btn");
+            if (paintBtn) {
+                paintBtn.addEventListener("click", () => {
+                    this.waterSubMode = "build";
+                    this.setTool("water");
+                });
+            }
+
+            const removeBtn = document.getElementById("inspector-remove-water-btn");
+            if (removeBtn) {
+                removeBtn.addEventListener("click", () => {
+                    if (this.clearCustomWaterTileAt(x, y)) {
+                        if (window.AudioManager) window.AudioManager.playSound("click");
+                        this.dismissInspector();
+                        this.notifyCityChanged();
+                    }
+                });
+            }
         },
 
         // --------------------------------------------------------------------
@@ -3154,9 +3852,10 @@
                 for (let x = 0; x < this.gridSize; x++) {
                     const tile = this.grid[y][x];
                     let color = "#4d8142";
-                    if (tile.type === "water") color = "#38bdf8";
+                    if (tile.type === "water") color = "#0ea5e9";
+                    else if (tile.type === "beach") color = "#ead4a3";
                     else if (tile.type === "road") color = "#64748b";
-                    else if (tile.type === "tree") color = "#15803d";
+                    else if (tile.type === "tree") color = tile.decorVariant === "decor_wildflowers" ? "#eab308" : "#15803d";
                     else if (tile.building) {
                         const tid = tile.building.toolId || resolveBuildingSpec(tile.building).toolId;
                         if (tid === "residential") color = "#22c55e";
@@ -3201,6 +3900,7 @@
         // Floating Economy Popups (1.2s upward drift + fade)
         // --------------------------------------------------------------------
         spawnFloatingPopup(x, y, text, color = "#4ade80") {
+            if (window.CityPrefs && window.CityPrefs.floatingPopups === false) return;
             if (!this.isValidTile(x, y) || !text) return;
             const now = Date.now();
             if (this.floatingPopups.length >= 24) {
@@ -3313,12 +4013,25 @@
             return false;
         },
 
+        hasAnimatedWater() {
+            if (!Array.isArray(this.grid) || this.grid.length === 0) return false;
+            for (let y = 0; y < this.gridSize; y++) {
+                if (!this.grid[y]) continue;
+                for (let x = 0; x < this.gridSize; x++) {
+                    if (this.grid[y][x] && this.grid[y][x].type === "water") {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        },
+
         startAmbientLoop() {
             if (this.ambientAnimFrameId !== null) return;
-            if (!this.hasAmbientAnimatedBuildings() && this.smokeParticles.length === 0) return;
+            if (!this.hasAmbientAnimatedBuildings() && !this.hasAnimatedWater() && this.smokeParticles.length === 0) return;
             this.lastAmbientTime = Date.now();
             const tick = () => {
-                const hasTargets = this.hasAmbientAnimatedBuildings();
+                const hasTargets = this.hasAmbientAnimatedBuildings() || this.hasAnimatedWater();
                 if (!hasTargets && this.smokeParticles.length === 0) {
                     this.ambientAnimFrameId = null;
                     return;
@@ -3338,8 +4051,9 @@
         },
 
         updateAmbientAnimations(dt, now = Date.now()) {
-            // Relaxed continuous rotation for Feed Mill sails
+            // Relaxed continuous rotation for Feed Mill sails & gentle ocean shoreline surf
             this.windmillAngle = ((this.windmillAngle || 0) + dt * 0.78) % (Math.PI * 2);
+            this.waterWavePhase = ((this.waterWavePhase || 0) + dt * 1.45) % (Math.PI * 2);
 
             // Advance & fade existing smoke puffs
             for (let i = this.smokeParticles.length - 1; i >= 0; i--) {
@@ -3554,17 +4268,28 @@
 
             for (let x = 0; x < this.gridSize; x++) {
                 const y = this.gridSize - 1;
+                const edgeTile = this.grid[y] && this.grid[y][x];
                 const { screenX, screenY } = gridToScreen(x, y);
                 const pLeft = { x: screenX, y: screenY + TILE_HEIGHT / 2 };
                 const pBottom = { x: screenX + TILE_WIDTH / 2, y: screenY + TILE_HEIGHT };
 
-                ctx.fillStyle = "#5cb24b";
+                let lipColor = "#5cb24b";
+                let cliffColor = tileHash(x, y) > 0.5 ? "#7a604e" : "#876b58";
+                if (edgeTile && edgeTile.type === "water") {
+                    lipColor = "#147eb3";
+                    cliffColor = "#0a4c78";
+                } else if (edgeTile && edgeTile.type === "beach") {
+                    lipColor = "#dfc286";
+                    cliffColor = "#ab8d5d";
+                }
+
+                ctx.fillStyle = lipColor;
                 ctx.beginPath();
                 ctx.moveTo(pLeft.x, pLeft.y); ctx.lineTo(pBottom.x, pBottom.y);
                 ctx.lineTo(pBottom.x, pBottom.y + grassLip); ctx.lineTo(pLeft.x, pLeft.y + grassLip);
                 ctx.closePath(); ctx.fill();
 
-                ctx.fillStyle = tileHash(x, y) > 0.5 ? "#7a604e" : "#876b58";
+                ctx.fillStyle = cliffColor;
                 ctx.beginPath();
                 ctx.moveTo(pLeft.x, pLeft.y + grassLip); ctx.lineTo(pBottom.x, pBottom.y + grassLip);
                 ctx.lineTo(pBottom.x, pBottom.y + earthDepth); ctx.lineTo(pLeft.x, pLeft.y + earthDepth);
@@ -3573,10 +4298,95 @@
         },
 
         // --------------------------------------------------------------------
-        // Bright Lush Smooth Meadow Grass, Residential Sidewalks & Pond
+        // Multi-Tone Meadow Grass, Coastal Sand Blend & Layered Oceanfront
         // --------------------------------------------------------------------
+        drawGrassDetails(ctx, x, y, screenX, screenY) {
+            const h = tileHash(x * 7 + 13, y * 11 + 29);
+            const h2 = tileHash(x * 17 + 5, y * 23 + 41);
+
+            if (h < 0.36) {
+                const pt = tileUV(screenX, screenY, 0.30 + h2 * 0.40, 0.30 + (1 - h2) * 0.40);
+                ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(152, 228, 118, 0.14)" : "rgba(44, 114, 34, 0.09)";
+                ctx.beginPath();
+                ctx.ellipse(pt.x, pt.y, 7 + h2 * 3.5, 3.6 + h2 * 1.8, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (h > 0.68 && !this.hasWater(x - 1, y) && !this.hasWater(x, y - 1)) {
+                const u = 0.24 + h2 * 0.52;
+                const v = 0.24 + ((h * 13) % 1) * 0.52;
+                const bPt = tileUV(screenX, screenY, u, v);
+                ctx.save();
+                ctx.strokeStyle = "rgba(42, 108, 36, 0.22)";
+                ctx.lineWidth = 0.9;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(bPt.x - 1.4, bPt.y);
+                ctx.lineTo(bPt.x - 2.6, bPt.y - 2.6);
+                ctx.moveTo(bPt.x, bPt.y);
+                ctx.lineTo(bPt.x + 0.1, bPt.y - 3.5);
+                ctx.moveTo(bPt.x + 1.5, bPt.y);
+                ctx.lineTo(bPt.x + 2.7, bPt.y - 2.4);
+                ctx.stroke();
+                ctx.restore();
+            }
+        },
+
+        drawBeachTile(ctx, x, y, screenX, screenY, grassTone) {
+            const pSand0 = tileUV(screenX, screenY, 0, 0.5);
+            const pSand1 = tileUV(screenX, screenY, 1, 0.5);
+            const sandGrad = ctx.createLinearGradient(pSand0.x, pSand0.y, pSand1.x, pSand1.y);
+            sandGrad.addColorStop(0, BEACH_COLORS.wet);
+            sandGrad.addColorStop(0.28, BEACH_COLORS.fill);
+            sandGrad.addColorStop(0.72, BEACH_COLORS.highlight);
+            sandGrad.addColorStop(1, BEACH_COLORS.fill);
+
+            // Fill and seal subpixel seam with the exact same gradient so adjacent beach tiles show ZERO grid outlines
+            traceTileDiamond(ctx, screenX, screenY);
+            ctx.fillStyle = sandGrad;
+            ctx.fill();
+            ctx.strokeStyle = sandGrad;
+            ctx.lineWidth = 1.05;
+            ctx.stroke();
+
+            ctx.save();
+            traceTileDiamond(ctx, screenX, screenY);
+            ctx.clip();
+
+            // Smooth feathered grass-to-sand blend along landward neighbors (no jagged stair-step seams)
+            const isLand = (nx, ny) => this.isValidTile(nx, ny) && !this.hasWater(nx, ny) && !this.hasSandBase(nx, ny);
+            const blendEdge = (nx, ny, u0, v0, u1, v1, gStartU, gStartV, gEndU, gEndV) => {
+                const a = tileUV(screenX, screenY, gStartU, gStartV);
+                const b = tileUV(screenX, screenY, gEndU, gEndV);
+                const edgeGrass = this.isValidTile(nx, ny) ? getGrassToneForTile(nx, ny) : grassTone;
+                const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+                grad.addColorStop(0, edgeGrass);
+                grad.addColorStop(0.45, "rgba(92, 179, 74, 0.58)");
+                grad.addColorStop(1, "rgba(92, 179, 74, 0)");
+                fillTileRect(ctx, screenX, screenY, u0, v0, u1, v1, grad);
+            };
+
+            if (isLand(x - 1, y)) blendEdge(x - 1, y, 0, 0, 0.46, 1, 0, 0.5, 0.46, 0.5);
+            if (isLand(x, y - 1)) blendEdge(x, y - 1, 0, 0, 1, 0.46, 0.5, 0, 0.5, 0.46);
+            if (isLand(x + 1, y)) blendEdge(x + 1, y, 0.52, 0, 1, 1, 1, 0.5, 0.52, 0.5);
+            if (isLand(x, y + 1)) blendEdge(x, y + 1, 0, 0.52, 1, 1, 0.5, 1, 0.5, 0.52);
+
+            // Subtle warm sand grain texture speckles
+            for (let i = 0; i < 4; i++) {
+                const sh = tileHash(x * 19 + i * 7, y * 29 + i * 11);
+                const sh2 = tileHash(x * 31 + i * 3, y * 13 + i * 17);
+                const pt = tileUV(screenX, screenY, 0.22 + sh * 0.46, 0.20 + sh2 * 0.60);
+                ctx.fillStyle = i % 2 === 0 ? "rgba(176, 138, 82, 0.18)" : "rgba(255, 250, 232, 0.24)";
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 1.05, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        },
+
         drawTerrainTiles(ctx) {
-            const isPlacementMode = this.selectedTool === "road" || this.selectedTool === "move" || Boolean(CITY_CATEGORIES[this.selectedTool]);
+            const isPlacementMode = this.selectedTool === "road" || this.selectedTool === "water" || this.selectedTool === "move" || Boolean(CITY_CATEGORIES[this.selectedTool]);
             const waterTiles = [];
 
             for (let y = 0; y < this.gridSize; y++) {
@@ -3589,9 +4399,20 @@
                         continue;
                     }
 
+                    const grassTone = getGrassToneForTile(x, y);
+                    if (tile.type === "beach" || (tile.type === "road" && tile.baseTerrain === "beach")) {
+                        this.drawBeachTile(ctx, x, y, screenX, screenY, grassTone);
+                        if (isPlacementMode && tile.type === "beach" && !tile.building && (this.selectedTool === "road" || this.selectedTool === "water")) {
+                            traceTileDiamond(ctx, screenX, screenY);
+                            ctx.strokeStyle = GRASS_GRID_STROKE;
+                            ctx.lineWidth = 0.85;
+                            ctx.stroke();
+                        }
+                        continue;
+                    }
+
                     traceTileDiamond(ctx, screenX, screenY);
-                    // Bright, lush, smooth uniform grass directly beneath all buildings and open land (zero grey/white base slabs)
-                    ctx.fillStyle = GRASS_FILL;
+                    ctx.fillStyle = grassTone;
                     ctx.fill();
 
                     // Hide grid overlay during normal view; reveal soft placement grid ONLY in build/move/road mode
@@ -3600,10 +4421,14 @@
                         ctx.lineWidth = 0.85;
                         ctx.stroke();
                     } else {
-                        // Seal subpixel tile seam cleanly with matching grass tone
-                        ctx.strokeStyle = GRASS_FILL;
-                        ctx.lineWidth = 0.65;
+                        // Seal subpixel tile seam cleanly with matching per-tile grass tone
+                        ctx.strokeStyle = grassTone;
+                        ctx.lineWidth = 0.75;
                         ctx.stroke();
+                    }
+
+                    if (tile.type === "grass" && !tile.building) {
+                        this.drawGrassDetails(ctx, x, y, screenX, screenY);
                     }
                 }
             }
@@ -3613,14 +4438,15 @@
             }
         },
 
-        // Seamless IsoCity textured water pond with sandy shorelines (drawing.ts + CanvasIsometricGrid.tsx)
+        // Seamless Ocean Waterfront & Connected River/Pond Rendering (zero interior grid seams)
         drawWaterPond(ctx, waterTiles) {
             const waterImage = images.water;
             const hasTex = Boolean(waterImage && waterImage.complete && (waterImage.naturalWidth > 0 || waterImage.width > 0));
             const w = TILE_WIDTH;
             const h = TILE_HEIGHT;
+            const wavePhase = this.waterWavePhase || 0;
 
-            // Clip pond to map perimeter so expanded blending never spills outside island
+            // Clip ocean/pond fills to map perimeter so blending never spills outside island
             const tl = gridToScreen(0, 0);
             const tr = gridToScreen(this.gridSize - 1, 0);
             const br = gridToScreen(this.gridSize - 1, this.gridSize - 1);
@@ -3643,11 +4469,32 @@
                 const wW = this.hasWater(x, y + 1);
                 const adjCount = (wN ? 1 : 0) + (wE ? 1 : 0) + (wS ? 1 : 0) + (wW ? 1 : 0);
 
-                // Base grass under shoreline corners + deep water under diamond
-                traceTileDiamond(ctx, screenX, screenY);
-                ctx.fillStyle = "#144963";
-                ctx.fill();
+                // 1. Continuous water fill: outer ocean column x=0 fades deep->turquoise toward shore; inland rivers/ponds share one unified smooth color field
+                if (x === 0) {
+                    const u0 = tileUV(screenX, screenY, 0, 0.5);
+                    const u1 = tileUV(screenX, screenY, 1, 0.5);
+                    const oceanGrad = ctx.createLinearGradient(u0.x, u0.y, u1.x, u1.y);
+                    oceanGrad.addColorStop(0, "#06406b");
+                    oceanGrad.addColorStop(0.55, "#0d6396");
+                    oceanGrad.addColorStop(1, this.hasWater(1, y) ? "#1994ca" : "#2ec4d6");
+                    traceTileDiamond(ctx, screenX, screenY);
+                    ctx.fillStyle = oceanGrad;
+                    ctx.fill();
+                    ctx.strokeStyle = oceanGrad;
+                    ctx.lineWidth = 1.25;
+                    ctx.stroke();
+                } else {
+                    const riverColor = "#1994ca";
+                    traceTileDiamond(ctx, screenX, screenY);
+                    ctx.fillStyle = riverColor;
+                    ctx.fill();
+                    // Identical stroke color seals HTML5 subpixel diamond seam cleanly with zero visible grid lines
+                    ctx.strokeStyle = riverColor;
+                    ctx.lineWidth = 1.35;
+                    ctx.stroke();
+                }
 
+                // 2. Subtle crisp water surface texture & gentle animated ripple arc inside tile centers
                 if (hasTex) {
                     const imgW = waterImage.naturalWidth || waterImage.width;
                     const imgH = waterImage.naturalHeight || waterImage.height;
@@ -3660,58 +4507,34 @@
                     const srcY = seedY * (imgH - cropH);
                     const aspectRatio = cropH / cropW;
 
-                    const expand = w * 0.36;
-                    const topY = screenY - (wN && wE ? expand * 0.4 : 0);
-                    const rightX = screenX + w + (wE && wS ? expand * 0.4 : 0);
-                    const bottomY = screenY + h + (wS && wW ? expand * 0.4 : 0);
-                    const leftX = screenX - (wW && wN ? expand * 0.4 : 0);
-
                     ctx.save();
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + w / 2, topY);
-                    ctx.lineTo(rightX, screenY + h / 2);
-                    ctx.lineTo(screenX + w / 2, bottomY);
-                    ctx.lineTo(leftX, screenY + h / 2);
-                    ctx.closePath();
-                    ctx.clip();
-
-                    const tcX = screenX + w / 2;
-                    const tcY = screenY + h / 2;
-                    const jitterX = (seedX - 0.5) * w * 0.28;
-                    const jitterY = (seedY - 0.5) * h * 0.28;
-
-                    if (this.camera.zoom >= 0.5 && adjCount >= 2) {
-                        const outerW = w * (1.8 + adjCount * 0.25);
-                        const outerH = outerW * aspectRatio;
-                        ctx.globalAlpha = 0.35;
-                        ctx.drawImage(waterImage, srcX, srcY, cropW, cropH, tcX - outerW / 2 + jitterX, tcY - outerH / 2 + jitterY, outerW, outerH);
-
-                        const coreW = w * 1.12;
-                        const coreH = coreW * aspectRatio;
-                        ctx.globalAlpha = 0.92;
-                        ctx.drawImage(waterImage, srcX, srcY, cropW, cropH, tcX - coreW / 2 + jitterX * 0.4, tcY - coreH / 2 + jitterY * 0.4, coreW, coreH);
-                    } else {
-                        const destW = w * 1.15;
-                        const destH = destW * aspectRatio;
-                        ctx.globalAlpha = 0.95;
-                        ctx.drawImage(waterImage, srcX, srcY, cropW, cropH, tcX - destW / 2 + jitterX * 0.3, tcY - destH / 2 + jitterY * 0.3, destW, destH);
-                    }
-                    ctx.restore();
-                } else {
-                    const grad = ctx.createLinearGradient(screenX, screenY, screenX + w, screenY + h);
-                    grad.addColorStop(0, "#1d6fa5");
-                    grad.addColorStop(1, "#0f4c75");
                     traceTileDiamond(ctx, screenX, screenY);
-                    ctx.fillStyle = grad;
-                    ctx.fill();
+                    ctx.clip();
+                    const destW = w * (adjCount >= 2 ? 1.18 : 1.12);
+                    const destH = destW * aspectRatio;
+                    ctx.globalAlpha = 0.14;
+                    ctx.drawImage(waterImage, srcX, srcY, cropW, cropH, screenX + w / 2 - destW / 2, screenY + h / 2 - destH / 2, destW, destH);
+                    ctx.restore();
+                }
+
+                if (this.camera.zoom >= 0.45) {
+                    const rippleHash = tileHash(x * 13 + 7, y * 19 + 3);
+                    if (rippleHash > 0.32) {
+                        const sway = Math.sin(wavePhase + x * 0.7 + y * 0.55) * 1.3;
+                        const rc = tileUV(screenX, screenY, 0.36 + (rippleHash - 0.32) * 0.35, 0.42 + (tileHash(x, y) - 0.5) * 0.25);
+                        ctx.strokeStyle = "rgba(224, 249, 255, 0.32)";
+                        ctx.lineWidth = 0.95;
+                        ctx.lineCap = "round";
+                        ctx.beginPath();
+                        ctx.moveTo(rc.x - 4.5 + sway, rc.y);
+                        ctx.quadraticCurveTo(rc.x + sway, rc.y - 1.5, rc.x + 4.5 + sway, rc.y + 0.3);
+                        ctx.stroke();
+                    }
                 }
             });
 
-            ctx.restore();
-
-            // IsoCity drawBeachOnWater sand shoreline rim along adjacent land edges
-            if (this.camera.zoom >= 0.4) {
-                const bw = 0.065;
+            // 3. Shoreline Edges ONLY Along Water-Meets-Sand or Water-Meets-Grass (never between connected water tiles!)
+            if (this.camera.zoom >= 0.25) {
                 waterTiles.forEach(item => {
                     const { x, y, screenX, screenY } = item;
                     const landN = this.isValidTile(x - 1, y) && !this.hasWater(x - 1, y);
@@ -3719,24 +4542,63 @@
                     const landS = this.isValidTile(x + 1, y) && !this.hasWater(x + 1, y);
                     const landW = this.isValidTile(x, y + 1) && !this.hasWater(x, y + 1);
 
-                    if (landN) fillTileRect(ctx, screenX, screenY, 0, 0, bw, 1, BEACH_COLORS.fill);
-                    if (landE) fillTileRect(ctx, screenX, screenY, 0, 0, 1, bw, BEACH_COLORS.fill);
-                    if (landS) fillTileRect(ctx, screenX, screenY, 1 - bw, 0, 1, 1, BEACH_COLORS.fill);
-                    if (landW) fillTileRect(ctx, screenX, screenY, 0, 1 - bw, 1, 1, BEACH_COLORS.fill);
+                    const drawShoreRim = (nx, ny, u0, v0, u1, v1, su0, sv0, su1, sv1, foamInU, foamInV, ph0, ph1) => {
+                        const neighborIsBeach = this.hasSandBase(nx, ny);
+                        const sA = tileUV(screenX, screenY, (su0 + su1) * 0.5, (sv0 + sv1) * 0.5);
 
-                    ctx.strokeStyle = BEACH_COLORS.curb;
-                    ctx.lineWidth = 1.2;
-                    const strokeEdge = (u0, v0, u1, v1) => {
-                        const a = tileUV(screenX, screenY, u0, v0);
-                        const b = tileUV(screenX, screenY, u1, v1);
-                        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                        if (neighborIsBeach) {
+                            // Coastal beach edge: wet sand blend + continuous gentle animated surf curve
+                            const depth = 0.08;
+                            const w0 = Math.sin(wavePhase + ph0) * 0.015;
+                            const w1 = Math.sin(wavePhase + ph1) * 0.015;
+                            const wMid = Math.sin(wavePhase + (ph0 + ph1) * 0.5) * 0.015;
+                            const sB = tileUV(screenX, screenY, (su0 + su1) * 0.5 + foamInU * (depth + 0.08), (sv0 + sv1) * 0.5 + foamInV * (depth + 0.08));
+                            const foamGrad = ctx.createLinearGradient(sA.x, sA.y, sB.x, sB.y);
+                            foamGrad.addColorStop(0, BEACH_COLORS.wet);
+                            foamGrad.addColorStop(0.45, "rgba(255, 255, 255, 0.62)");
+                            foamGrad.addColorStop(1, "rgba(224, 249, 255, 0)");
+                            fillTileRect(ctx, screenX, screenY, Math.min(u0, u1), Math.min(v0, v1), Math.max(u0, u1), Math.max(v0, v1), foamGrad);
+
+                            const pStart = tileUV(screenX, screenY, su0 + foamInU * (depth + 0.025 + w0), sv0 + foamInV * (depth + 0.025 + w0));
+                            const pCtrl = tileUV(screenX, screenY, (su0 + su1) * 0.5 + foamInU * (depth + 0.032 + wMid), (sv0 + sv1) * 0.5 + foamInV * (depth + 0.032 + wMid));
+                            const pEnd = tileUV(screenX, screenY, su1 + foamInU * (depth + 0.025 + w1), sv1 + foamInV * (depth + 0.025 + w1));
+
+                            ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+                            ctx.lineWidth = 1.2;
+                            ctx.lineCap = "round";
+                            ctx.beginPath();
+                            ctx.moveTo(pStart.x, pStart.y);
+                            ctx.quadraticCurveTo(pCtrl.x, pCtrl.y, pEnd.x, pEnd.y);
+                            ctx.stroke();
+                        } else {
+                            // Natural river/pond bank where water meets grass: soft shallow turquoise + clean mossy-grass bank edge
+                            const sB = tileUV(screenX, screenY, (su0 + su1) * 0.5 + foamInU * 0.14, (sv0 + sv1) * 0.5 + foamInV * 0.14);
+                            const bankGrad = ctx.createLinearGradient(sA.x, sA.y, sB.x, sB.y);
+                            bankGrad.addColorStop(0, "rgba(186, 230, 253, 0.42)");
+                            bankGrad.addColorStop(0.55, "rgba(56, 189, 248, 0.20)");
+                            bankGrad.addColorStop(1, "rgba(25, 148, 202, 0)");
+                            fillTileRect(ctx, screenX, screenY, Math.min(u0, u1), Math.min(v0, v1), Math.max(u0, u1), Math.max(v0, v1), bankGrad);
+
+                            const bStart = tileUV(screenX, screenY, su0, sv0);
+                            const bEnd = tileUV(screenX, screenY, su1, sv1);
+                            ctx.strokeStyle = "rgba(42, 108, 36, 0.34)";
+                            ctx.lineWidth = 1.3;
+                            ctx.lineCap = "round";
+                            ctx.beginPath();
+                            ctx.moveTo(bStart.x, bStart.y);
+                            ctx.lineTo(bEnd.x, bEnd.y);
+                            ctx.stroke();
+                        }
                     };
-                    if (landN) strokeEdge(0, 0, 0, 1);
-                    if (landE) strokeEdge(0, 0, 1, 0);
-                    if (landS) strokeEdge(1, 0, 1, 1);
-                    if (landW) strokeEdge(0, 1, 1, 1);
+
+                    if (landN) drawShoreRim(x - 1, y, 0, 0, 0.18, 1, 0, 0, 0, 1, 1, 0, y * 0.55, (y + 1) * 0.55);
+                    if (landE) drawShoreRim(x, y - 1, 0, 0, 1, 0.18, 0, 0, 1, 0, 0, 1, x * 0.55, (x + 1) * 0.55);
+                    if (landS) drawShoreRim(x + 1, y, 0.82, 0, 1, 1, 1, 0, 1, 1, -1, 0, y * 0.55, (y + 1) * 0.55);
+                    if (landW) drawShoreRim(x, y + 1, 0, 0.82, 1, 1, 0, 1, 1, 1, 0, -1, x * 0.55, (x + 1) * 0.55);
                 });
             }
+
+            ctx.restore();
         },
 
         // --------------------------------------------------------------------
@@ -4042,9 +4904,35 @@
                 if (item.type === "building") {
                     this.drawBuilding(ctx, screenX, screenY, item.tile, false, null, item.x, item.y);
                 } else if (item.type === "tree") {
-                    this.drawTreeSprite(ctx, screenX, screenY, item.x, item.y);
+                    const dv = (item.tile && item.tile.decorVariant) || "nature_tree";
+                    this.drawTreeSprite(ctx, screenX, screenY, item.x, item.y, dv);
                 }
             });
+        },
+
+        // Soft diamond-clipped contact shadow directly under placed buildings & foliage (never bleeds over adjacent roads)
+        drawGroundedContactShadow(ctx, screenX, screenY, opts = {}) {
+            const intensity = opts.intensity !== undefined ? opts.intensity : 1.0;
+            if (intensity <= 0) return;
+            const scale = opts.scale || 1.0;
+            const cx = screenX + TILE_WIDTH * 0.5 + 1.8;
+            const cy = screenY + TILE_HEIGHT * 0.62 + 1.0;
+
+            ctx.save();
+            traceTileDiamond(ctx, screenX, screenY, 0.8);
+            ctx.clip();
+
+            ctx.fillStyle = `rgba(15, 35, 15, ${(0.08 * intensity).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(cx + 1.2, cy + 0.8, 22.5 * scale, 11.8 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(15, 35, 15, ${(0.18 * intensity).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 15.8 * scale, 8.2 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
         },
 
         // Unified IsoCity illustrated sprite building renderer (ZERO procedural polygon buildings)
@@ -4062,14 +4950,21 @@
             // Pick IsoCity sprite sheet key for current building + tier
             let spriteKey = variantId;
             if (variantId === "nature_tree") {
-                this.drawTreeSprite(ctx, screenX, screenY, tx, ty);
+                this.drawTreeSprite(ctx, screenX, screenY, tx, ty, "nature_tree", isPreview, rot);
                 return;
+            }
+            if (!isPreview) {
+                const flatDecor = variantId === "decor_wildflowers" || variantId === "decor_garden_beds";
+                this.drawGroundedContactShadow(ctx, screenX, screenY, { intensity: flatDecor ? 0.42 : 1.0 });
             }
             if (variantId === "factory_feed_mill") {
                 const towerImg = images.feed_mill_tower;
                 if (towerImg && towerImg.complete && (towerImg.naturalWidth > 0 || towerImg.width > 0)) {
                     drawIsoSheetSprite(ctx, ISOCITY_MAIN_SPRITES.feed_mill_tower, screenX, screenY, tx, ty, true, rot);
                     this.drawFeedMillBlades(ctx, screenX, screenY, tx, ty, rot, isPreview);
+                    if (!isPreview && building) {
+                        this.drawBuildingProductionBadge(ctx, screenX, screenY, building, tx, ty);
+                    }
                     return;
                 }
             }
@@ -4079,6 +4974,9 @@
 
             const spriteSpec = ISOCITY_MAIN_SPRITES[spriteKey] || ISOCITY_MAIN_SPRITES.house_small;
             if (drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, tx, ty, true, rot)) {
+                if (!isPreview && building) {
+                    this.drawBuildingProductionBadge(ctx, screenX, screenY, building, tx, ty);
+                }
                 return;
             }
 
@@ -4105,22 +5003,60 @@
             return this.drawBuilding(ctx, screenX, screenY, tile, isPreview, "house_small");
         },
 
-        // Render IsoCity illustrated tree sprite grounded with soft contact shadow
-        drawTreeSprite(ctx, screenX, screenY, gridX = 0, gridY = 0) {
+        drawBuildingProductionBadge(ctx, screenX, screenY, building, tx, ty) {
+            if (!window.CityEngine || typeof window.CityEngine.getQueueSummaryForBuilding !== "function") return;
+            const spec = resolveBuildingSpec(building);
+            if (spec.toolId !== "industry" && spec.toolId !== "commerce") return;
+            const key = this.getBuildingQueueKey(building, tx, ty);
+            const summary = window.CityEngine.getQueueSummaryForBuilding(key, spec.id, building.tier || building.level || 1, spec.toolId);
+            if (!summary || (summary.readyCount === 0 && summary.activeCount === 0)) return;
+
+            const isReady = summary.readyCount > 0;
+            const cx = screenX + TILE_WIDTH * 0.5;
+            const cy = screenY - 12;
+            const label = isReady ? `✓ ${summary.readyCount}` : `⏳ ${summary.activeCount}`;
+
+            ctx.save();
+            ctx.font = "800 10px ui-sans-serif, system-ui, sans-serif";
+            const textW = ctx.measureText(label).width;
+            const pillW = Math.max(28, textW + 12);
+            const pillH = 16;
+            const rx = Math.round(cx - pillW / 2);
+            const ry = Math.round(cy - pillH / 2);
+
+            ctx.fillStyle = isReady ? "#16a34a" : "#0284c7";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(rx, ry, pillW, pillH, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(label, cx, cy + 0.5);
+            ctx.restore();
+        },
+
+        // Render IsoCity illustrated tree & coastal foliage sprites grounded with soft contact shadow
+        drawTreeSprite(ctx, screenX, screenY, gridX = 0, gridY = 0, decorVariant = "nature_tree", isPreview = false, rotation = 0) {
             const hash = tileHash(gridX, gridY);
             const scaleVar = 0.92 + hash * 0.12;
-            const cx = screenX + TILE_WIDTH / 2 + (hash - 0.5) * 3;
-            const cy = screenY + TILE_HEIGHT * 0.58;
+            const spriteKey = (decorVariant && decorVariant !== "nature_tree" && ISOCITY_MAIN_SPRITES[decorVariant])
+                ? decorVariant
+                : "tree";
 
-            ctx.fillStyle = "rgba(0, 0, 0, 0.20)";
-            ctx.beginPath();
-            ctx.ellipse(cx, cy + 1.5, 13 * scaleVar, 6 * scaleVar, 0, 0, Math.PI * 2);
-            ctx.fill();
+            if (!isPreview) {
+                const shadowIntensity = spriteKey === "decor_wildflowers" ? 0.42 : 0.90;
+                this.drawGroundedContactShadow(ctx, screenX, screenY, { intensity: shadowIntensity, scale: scaleVar });
+            }
 
-            if (drawIsoSheetSprite(ctx, ISOCITY_MAIN_SPRITES.tree, screenX, screenY, gridX, gridY, true)) {
+            if (drawIsoSheetSprite(ctx, ISOCITY_MAIN_SPRITES[spriteKey], screenX, screenY, gridX, gridY, true, rotation)) {
                 return;
             }
 
+            const cx = screenX + TILE_WIDTH / 2 + (hash - 0.5) * 3;
             const img = images.trees;
             if (img && img.complete && img.naturalWidth > 0) {
                 const destWidth = TILE_WIDTH * 0.94 * scaleVar;
@@ -4167,6 +5103,25 @@
                         ctx.lineWidth = 2.0;
                         ctx.stroke();
                     }
+                } else if (this.selectedTool === "water") {
+                    const isRemove = this.waterSubMode === "remove";
+                    if (isRemove) {
+                        const canRemove = tile.type === "water" && hx > 0 && !tile.building;
+                        traceTileDiamond(ctx, screenX, screenY, 1);
+                        ctx.fillStyle = canRemove ? "rgba(239, 68, 68, 0.35)" : "rgba(148, 163, 184, 0.18)";
+                        ctx.fill();
+                        ctx.strokeStyle = canRemove ? "#ef4444" : "#9ca3af";
+                        ctx.lineWidth = 2.0;
+                        ctx.stroke();
+                    } else {
+                        const canPlace = (tile.type === "grass" || tile.type === "beach") && !tile.building;
+                        traceTileDiamond(ctx, screenX, screenY, 1);
+                        ctx.fillStyle = canPlace ? "rgba(56, 189, 248, 0.36)" : "rgba(239, 68, 68, 0.32)";
+                        ctx.fill();
+                        ctx.strokeStyle = canPlace ? "#0ea5e9" : "#ef4444";
+                        ctx.lineWidth = 2.0;
+                        ctx.stroke();
+                    }
                 } else if (this.selectedTool === "move" && this.movingBuilding) {
                     const canMove = tile.type === "grass" && !tile.building;
                     traceTileDiamond(ctx, screenX, screenY, 1);
@@ -4209,12 +5164,17 @@
         getState() {
             return {
                 gridSize: this.gridSize,
-                grid: this.grid.map(row => row.map(tile => ({
-                    x: tile.x,
-                    y: tile.y,
-                    type: tile.type,
-                    building: tile.building ? Object.assign({}, tile.building) : null
-                }))),
+                grid: this.grid.map(row => row.map(tile => {
+                    const out = {
+                        x: tile.x,
+                        y: tile.y,
+                        type: tile.type,
+                        building: tile.building ? Object.assign({}, tile.building) : null
+                    };
+                    if (tile.decorVariant) out.decorVariant = tile.decorVariant;
+                    if (tile.baseTerrain) out.baseTerrain = tile.baseTerrain;
+                    return out;
+                })),
                 camera: {
                     x: this.camera.x,
                     y: this.camera.y,
@@ -4230,38 +5190,109 @@
                 this._pendingState = state;
                 return;
             }
-            if (state.gridSize && Array.isArray(state.grid)) {
-                this.gridSize = state.gridSize;
-                this.grid = state.grid.map((row, y) => row.map((tile, x) => {
-                    const normalized = {
-                        x: tile.x !== undefined ? tile.x : x,
-                        y: tile.y !== undefined ? tile.y : y,
-                        type: tile.type || "grass",
+            let migratedFromSmallerGrid = false;
+            if (Array.isArray(state.grid) && state.grid.length > 0) {
+                const oldRows = state.grid.length;
+                const oldCols = Array.isArray(state.grid[0]) ? state.grid[0].length : oldRows;
+                const declaredSize = Number(state.gridSize) || oldRows;
+                const targetSize = Math.max(GRID_SIZE, declaredSize, oldRows, oldCols);
+                migratedFromSmallerGrid = oldRows < targetSize || oldCols < targetSize || declaredSize < targetSize;
+
+                this.gridSize = targetSize;
+                this.grid = Array.from({ length: targetSize }, (_, y) =>
+                    Array.from({ length: targetSize }, (__, x) => ({
+                        x,
+                        y,
+                        type: "grass",
                         building: null,
-                        elevation: tile.elevation || 0
-                    };
-                    if (tile.building && typeof tile.building === "object") {
-                        const b = Object.assign({}, tile.building);
-                        const spec = resolveBuildingSpec(b);
-                        b.variantId = b.variantId || spec.id;
-                        b.type = b.type || spec.id;
-                        b.toolId = b.toolId || spec.toolId;
-                        b.category = b.category || spec.category;
-                        b.tier = Math.max(1, Math.min(3, b.tier || b.level || 1));
-                        b.level = b.tier;
-                        b.name = b.name || (spec.tierNames ? spec.tierNames[b.tier - 1] : spec.name);
-                        b.rotation = (typeof b.rotation === "number" && b.rotation >= 0 && b.rotation <= 3)
-                            ? Math.floor(b.rotation)
-                            : 0;
-                        normalized.building = b;
+                        elevation: 0
+                    }))
+                );
+
+                const offsetX = Math.max(0, Math.floor((targetSize - oldCols) / 2));
+                const offsetY = Math.max(0, Math.floor((targetSize - oldRows) / 2));
+
+                for (let sy = 0; sy < oldRows; sy++) {
+                    const row = state.grid[sy];
+                    if (!Array.isArray(row)) continue;
+                    for (let sx = 0; sx < row.length; sx++) {
+                        const tile = row[sx];
+                        if (!tile) continue;
+                        const dx = sx + offsetX;
+                        const dy = sy + offsetY;
+                        if (!this.isValidTile(dx, dy)) continue;
+
+                        // Clear legacy inland/corner starter water patch when migrating older smaller grids so no puddle sits stranded near center
+                        let normalizedType = tile.type || "grass";
+                        if (migratedFromSmallerGrid && normalizedType === "water" && !tile.building && sx <= 2 && sy >= 7 && sy <= 13) {
+                            normalizedType = "grass";
+                        }
+
+                        const normalized = {
+                            x: dx,
+                            y: dy,
+                            type: normalizedType,
+                            building: null,
+                            elevation: tile.elevation || 0
+                        };
+                        if (tile.baseTerrain) {
+                            normalized.baseTerrain = tile.baseTerrain;
+                        }
+                        if (tile.building && typeof tile.building === "object") {
+                            const b = Object.assign({}, tile.building);
+                            const spec = resolveBuildingSpec(b);
+                            b.variantId = b.variantId || spec.id;
+                            b.type = b.type || spec.id;
+                            b.toolId = b.toolId || spec.toolId;
+                            b.category = b.category || spec.category;
+                            b.tier = Math.max(1, Math.min(3, b.tier || b.level || 1));
+                            b.level = b.tier;
+                            b.name = b.name || (spec.tierNames ? spec.tierNames[b.tier - 1] : spec.name);
+                            b.rotation = (typeof b.rotation === "number" && b.rotation >= 0 && b.rotation <= 3)
+                                ? Math.floor(b.rotation)
+                                : 0;
+                            b.x = dx;
+                            b.y = dy;
+                            normalized.building = b;
+                        } else if (normalizedType === "tree") {
+                            const spec = BUILDING_CATALOG[tile.decorVariant || "nature_tree"] || BUILDING_CATALOG.nature_tree;
+                            normalized.type = spec.toolId;
+                            normalized.building = createBuildingRecord(spec, dx, dy);
+                        }
+                        this.grid[dy][dx] = normalized;
                     }
-                    return normalized;
-                }));
+                }
+
+                // Frame outer left border (x=0 ocean, x=1 sandy beach) cleanly when migrating smaller saves
+                if (migratedFromSmallerGrid) {
+                    for (let y = 0; y < targetSize; y++) {
+                        if (!this.grid[y][0].building && this.grid[y][0].type === "grass") this.grid[y][0].type = "water";
+                        if (!this.grid[y][1].building && this.grid[y][1].type === "grass") this.grid[y][1].type = "beach";
+                    }
+                } else if (targetSize >= 24) {
+                    // Upgrade untouched 24x24 double-column starter waterfront (x=0..1 water, x=2 beach) -> outer-edge x=0 ocean, x=1 beach
+                    let isPrevCoastLayout = true;
+                    for (let y = 0; y < targetSize; y++) {
+                        if (this.grid[y][0].type !== "water" || this.grid[y][1].type !== "water" || this.grid[y][2].type !== "beach" || this.grid[y][2].building) {
+                            isPrevCoastLayout = false;
+                            break;
+                        }
+                    }
+                    if (isPrevCoastLayout) {
+                        for (let y = 0; y < targetSize; y++) {
+                            this.grid[y][1].type = "beach";
+                            this.grid[y][2].type = "grass";
+                        }
+                    }
+                }
             }
-            if (state.camera) {
+            if (migratedFromSmallerGrid) {
+                this.recenter();
+            } else if (state.camera) {
                 this.camera.x = state.camera.x ?? this.camera.x;
                 this.camera.y = state.camera.y ?? this.camera.y;
                 this.camera.zoom = state.camera.zoom ?? this.camera.zoom;
+                this.clampCamera();
             }
             this.refreshBuildDock();
             this.render();
