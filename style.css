@@ -7745,7 +7745,7 @@ html, body {
 
 .coc-shop-drawer.ts-shop-drawer {
     width: 100%;
-    max-width: 780px;
+    max-width: 860px;
     max-height: calc(100vh - 48px);
     background: #fdf3e1;
     border: 2.5px solid #d8b480;
@@ -7821,8 +7821,8 @@ html, body {
 
 .coc-shop-tabs.ts-shop-tabs {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
     padding: 10px 16px;
     background: #fdf3e1;
     border-bottom: 1.5px solid #d8b480;
@@ -7834,13 +7834,13 @@ html, body {
     align-items: center;
     justify-content: center;
     min-width: 0;
-    padding: 8px 6px;
+    padding: 8px 8px;
     border-radius: 9999px;
     border: 1.5px solid #d8b480;
     background: #fffaf0;
     color: #5c3a21;
     font-family: inherit;
-    font-size: 0.77rem;
+    font-size: 0.82rem;
     font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
@@ -7863,11 +7863,12 @@ html, body {
 }
 
 .coc-shop-grid.ts-shop-list {
-    padding: 14px 18px 18px;
-    display: flex;
-    flex-direction: column;
+    padding: 14px 16px 18px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     overflow-y: auto;
+    align-content: start;
 }
 
 .coc-shop-card.ts-shop-card {
@@ -7876,8 +7877,9 @@ html, body {
     align-items: center;
     justify-content: space-between;
     text-align: left;
-    gap: 14px;
-    padding: 11px 14px;
+    gap: 11px;
+    padding: 10px 12px;
+    min-width: 0;
     border-radius: 16px;
     border: 2px solid #e5cfa8;
     background: #fffaf0;
@@ -8014,9 +8016,9 @@ html, body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 106px;
-    padding: 10px 16px;
-    border-radius: 13px;
+    min-width: 90px;
+    padding: 9px 12px;
+    border-radius: 12px;
     background: linear-gradient(180deg, #4ade80 0%, #22c55e 45%, #16a34a 100%);
     border: 1.5px solid #bbf7d0;
     box-shadow: 0 3px 0 #15803d, 0 4px 12px rgba(22, 163, 74, 0.25);
@@ -8385,8 +8387,9 @@ html, body {
         max-width: calc(100vw - 20px);
     }
     .coc-shop-drawer.ts-shop-drawer { border-radius: 20px 20px 14px 14px; }
-    .coc-shop-tabs.ts-shop-tabs { gap: 4px; padding: 8px 10px; }
-    .coc-shop-tab { padding: 6px 4px; font-size: 0.68rem; }
+    .coc-shop-tabs.ts-shop-tabs { gap: 5px; padding: 8px 10px; }
+    .coc-shop-tab { padding: 7px 4px; font-size: 0.72rem; }
+    .coc-shop-grid.ts-shop-list { grid-template-columns: 1fr; padding: 12px; }
     .coc-shop-card.ts-shop-card { flex-wrap: wrap; gap: 10px; }
     .ts-shop-cta-col { width: 100%; justify-content: flex-end; }
     .guide-pillars-grid { grid-template-columns: 1fr; }

@@ -1748,18 +1748,19 @@
                     if (!b) continue;
 
                     const stats = window.CityCanvas.getBuildingStats(b, x, y, availableGoods);
-                    if (stats.spec.id === "industry_foundry") {
+                    if (stats.goodsDeltaPerTick > 0) {
                         const qty = Math.max(1, Math.floor(stats.goodsDeltaPerTick * utilityPenalty));
                         goodsProduced += qty;
                         if (hasPopupFn && qty > 0) {
                             window.CityCanvas.spawnFloatingPopup(x, y, `+${qty} 📦`, "#0284c7");
                         }
-                    } else if (stats.spec.id === "commerce_cafe") {
-                        if (stats.goodsDeltaPerTick < 0) {
-                            const used = Math.min(availableGoods, Math.abs(stats.goodsDeltaPerTick));
-                            availableGoods -= used;
-                            goodsConsumed += used;
+                        if (stats.coinsPerTick > 0) {
+                            coinsEarned += stats.coinsPerTick;
                         }
+                    } else if (stats.goodsDeltaPerTick < 0) {
+                        const used = Math.min(availableGoods, Math.abs(stats.goodsDeltaPerTick));
+                        availableGoods -= used;
+                        goodsConsumed += used;
                         if (stats.coinsPerTick > 0) {
                             coinsEarned += stats.coinsPerTick;
                             if (hasPopupFn) {
@@ -2436,7 +2437,7 @@
             const cStats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function" &&
                 Array.isArray(window.CityCanvas.grid) && window.CityCanvas.grid.length > 0)
                 ? window.CityCanvas.getCityStats()
-                : { population: 0, coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
+                : { population: 0, maxPopulation: 120, coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
 
             const levelInfo = this.getCityLevelInfo();
             const population = cStats.population + residentCapacity + (levelInfo.totalXp * 2);
@@ -2463,16 +2464,21 @@
                         : `${levelInfo.totalXp} XP • MAX`;
                 }
             }
-            if (popTextEl) popTextEl.textContent = `👥 POP: ${population.toLocaleString()}`;
+            if (popTextEl) {
+                popTextEl.textContent = `👥 POP: ${population.toLocaleString()}`;
+                if (cStats.maxPopulation) {
+                    popTextEl.title = `Citizens: ${population.toLocaleString()} • Community Pop Cap: ${cStats.maxPopulation.toLocaleString()}`;
+                }
+            }
 
             // Notify player & unlock Shop categories on Level Up
             if (this._levelInitialized && levelInfo.level > this.lastKnownCityLevel) {
                 const unlockNames = {
-                    2: "Commerce (Python Café) & Gardens",
-                    3: "Services (Solar Grid & Water Station)",
-                    4: "Industry (Data Foundry)",
-                    5: "Education (AI Academy)",
-                    6: "Parks/Landmarks (Central Tech Park)"
+                    2: "Townhouse, Victorian Villa, Bakery, Feed Mill, Python Café & Farmers Mart",
+                    3: "Duplex, Sugar & Textile Factories, Police/Fire Stations, Power & Water",
+                    4: "City Apartments, Hospital, Library, Theater & Furniture Factory",
+                    5: "Grand Apartment Tower, University, Hotel & Office Building",
+                    6: "City Stadium & Broadcast TV Tower"
                 };
                 for (let lv = this.lastKnownCityLevel + 1; lv <= levelInfo.level; lv++) {
                     if (unlockNames[lv]) {
@@ -2721,6 +2727,10 @@
             this.updateServices();
             this.render();
             this.updateHUD();
+        },
+
+        getShopCatalog() {
+            return (window.CityCanvas && window.CityCanvas.CATALOG) ? window.CityCanvas.CATALOG : {};
         },
 
         hexToRgb(hex) {
