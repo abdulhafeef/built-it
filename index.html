@@ -88,6 +88,38 @@
                         </div>
                         <div id="city-quest-body" class="city-quest-body">
                             <p id="city-quest-desc" class="city-quest-desc">Connect 3 houses to roads</p>
+                            <button type="button" id="mission-action" hidden></button>
+                            <button type="button" id="workshop-action" hidden>Bungalow Workshop</button>
+                            <button type="button" id="workshop-place" class="quest-claim-btn" hidden>Place Bungalow</button>
+                            <div id="power-chapter" hidden>
+                                <dl class="power-reading">
+                                    <div><dt>Electricity demand</dt><dd id="power-demand"></dd></div>
+                                    <div><dt>Available capacity</dt><dd id="power-capacity"></dd></div>
+                                </dl>
+                                <p id="power-balance"></p>
+                                <p id="power-workshop-progress"></p>
+                                <p id="power-preview" hidden></p>
+                                <p id="power-instructions"></p>
+                                <dl id="power-report" hidden>
+                                    <div><dt>Before</dt><dd id="power-before"></dd></div>
+                                    <div><dt>Now</dt><dd id="power-after"></dd></div>
+                                </dl>
+                                <button type="button" id="power-action" class="quest-claim-btn"></button>
+                            </div>
+                            <div id="mayor-goals" hidden>
+                                <p id="mayor-goal-feedback" role="status"></p>
+                                <div class="mayor-goal-actions">
+                                    <button id="mayor-goal-action" class="quest-claim-btn" type="button" hidden></button>
+                                    <button id="mayor-goal-change" type="button" aria-controls="mayor-goal-picker" aria-expanded="false" hidden>Change Goal</button>
+                                    <button id="mayor-view-honors" type="button" aria-controls="mayor-goal-honors" aria-expanded="false" hidden>View Recognition</button>
+                                </div>
+                                <div id="mayor-goal-picker">
+                                    <label for="mayor-goal-select">Choose a goal</label>
+                                    <select id="mayor-goal-select"></select>
+                                    <button id="mayor-goal-pin" class="quest-claim-btn" type="button">Pin Goal</button>
+                                </div>
+                                <ul id="mayor-goal-honors" aria-label="Earned goal honors" hidden></ul>
+                            </div>
                             <div class="city-quest-progress-row">
                                 <div class="city-quest-bar-track">
                                     <div id="city-quest-bar" class="city-quest-bar-fill" style="width: 0%;"></div>
@@ -101,6 +133,11 @@
                             </div>
                         </div>
                     </section>
+                    <details id="workshop-practice" hidden>
+                        <summary>Workshop Practice</summary>
+                        <button type="button" id="workshop-replay" hidden>Replay Bungalow Workshop</button>
+                        <button type="button" id="power-workshop-replay" hidden>Replay Engineering Workshop</button>
+                    </details>
                 </div>
             </div>
 
@@ -173,6 +210,7 @@
                         <span>🎓</span><span id="stats-xp-bonus">+0%</span>
                     </span>
                 </button>
+                <button id="hud-utility-warnings" type="button" hidden></button>
             </div>
 
             <!-- ========================================== -->
@@ -212,7 +250,7 @@
                             <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
                             <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
                         </svg>
-                        <span id="hud-achievements-count" class="coc-mini-badge">0/16</span>
+                        <span id="hud-achievements-count" class="coc-mini-badge" data-achievement-count></span>
                     </button>
 
                     <button id="hud-review-btn" class="coc-icon-btn ts-cream-btn" type="button"
@@ -353,7 +391,7 @@
                             <span class="coc-shop-header-icon">🏗️</span>
                             <div>
                                 <h2 id="city-shop-title" class="coc-shop-title">CITY CONSTRUCTION SHOP</h2>
-                                <p class="coc-shop-subtitle">Pick Housing, Factories, Community Buildings, or Decorations, then click green grass to build</p>
+                                <p class="coc-shop-subtitle">Choose a building, then select an open grass tile.</p>
                             </div>
                         </div>
                         <div class="coc-shop-header-right">
@@ -719,7 +757,7 @@
                     <button id="home-achievements-btn" class="home-nav-btn btn-home-achievements" type="button">
                         <span class="home-nav-icon">🏆</span>
                         <span class="home-nav-text">ACHIEVEMENTS</span>
-                        <span id="home-achievements-badge" class="home-badge-mini">0/16</span>
+                        <span id="home-achievements-badge" class="home-badge-mini" data-achievement-count></span>
                     </button>
                 </div>
             </div>
@@ -871,42 +909,39 @@
     <!-- 1.6. ACHIEVEMENTS & TROPHY COLLECTION SCREEN   -->
     <!-- ============================================== -->
 
-    <div id="achievements-screen" class="achievements-screen modal-overlay" style="display: none;" role="dialog"
-        aria-modal="true" aria-labelledby="achievements-title">
-        <div class="review-modal-card achievements-modal-card">
-            <div class="modal-header">
-                <div>
-                    <span class="modal-badge">🏆 METROPOLITAN RECORDS</span>
-                    <h2 id="achievements-title" class="modal-title">TROPHY ROOM & ACHIEVEMENTS</h2>
+    <dialog id="achievements-screen" class="trophy-room" style="display: none;" aria-labelledby="achievements-title">
+        <header class="trophy-header">
+            <h2 id="achievements-title">Trophy Room</h2>
+            <button id="achievements-modal-close" type="button" aria-label="Close Trophy Room">✕</button>
+        </header>
+        <div class="trophy-content" tabindex="0" role="region" aria-label="Trophy collection">
+            <section class="trophy-summary" aria-labelledby="trophy-collection-title">
+                <div class="trophy-summary-heading">
+                    <h3 id="trophy-collection-title">Trophy Collection</h3>
+                    <strong id="achievements-count-badge" data-achievement-count></strong>
                 </div>
-                <button id="achievements-modal-close" class="modal-close-btn" type="button"
-                    aria-label="Close dialog">✕</button>
-            </div>
-            <div class="achievements-screen-header">
-                <p class="achievements-screen-subtitle">Your permanently unlocked badges and achievements remain forever
-                    across games.</p>
-
-                <div class="achievements-stats-bar">
-                    <div class="ach-stat-chip">
-                        <span class="ach-chip-label">COLLECTION STATUS</span>
-                        <span id="achievements-count-badge" class="ach-chip-val">0 / 16 UNLOCKED</span>
-                    </div>
+                <progress id="trophy-total-progress" aria-label="Overall collection progress"></progress>
+            </section>
+            <section class="trophy-recent" aria-labelledby="trophy-recent-title">
+                <h3 id="trophy-recent-title">Recently Unlocked</h3>
+                <p id="trophy-recent-empty">New trophies will appear here.</p>
+                <ul id="trophy-recent-list"></ul>
+            </section>
+            <div class="trophy-filters">
+                <label for="trophy-category">Category <select id="trophy-category"></select></label>
+                <div id="trophy-status" role="group" aria-label="Filter trophies by status">
+                    <button type="button" data-status="all" aria-pressed="true">All</button>
+                    <button type="button" data-status="unlocked" aria-pressed="false">Unlocked</button>
+                    <button type="button" data-status="locked" aria-pressed="false">Locked</button>
                 </div>
             </div>
-
-            <!-- Full Achievements Grid (All 12 achievements) -->
-            <div id="world-achievements-grid" class="achievements-grid">
-                <!-- Dynamically rendered via script.js -->
-            </div>
-
-            <!-- Achievements Footer Actions -->
-            <div class="achievements-footer-actions">
-                <button id="achievements-back-btn" class="map-secondary-btn" type="button">
-                    <span>← BACK / HOME</span>
-                </button>
-            </div>
+            <p id="trophy-empty" role="status" hidden>No trophies match these filters.</p>
+            <div id="world-achievements-grid" class="trophy-grid"></div>
         </div>
-    </div>
+        <footer class="trophy-footer">
+            <button id="achievements-back-btn" class="quest-claim-btn" type="button">Return to City</button>
+        </footer>
+    </dialog>
 
     <!-- ============================================== -->
     <!-- 1.7. HALL OF RECORDS / PERSONAL RECORDS MODAL  -->
@@ -1387,7 +1422,73 @@
 
     <!-- SCRIPTS -->
     <script src="cityCanvas.js"></script>
+    <script src="cityBalance.js"></script>
     <script src="cityEngine.js"></script>
+    <dialog id="construction-warning" aria-labelledby="construction-warning-title" aria-describedby="construction-warning-details">
+        <h2 id="construction-warning-title"></h2>
+        <p id="construction-warning-details"></p>
+        <div class="construction-warning-actions">
+            <button id="construction-cancel" type="button" autofocus>Cancel</button>
+            <button id="construction-review" type="button">Review Utilities</button>
+            <button id="construction-confirm" type="button" class="quest-claim-btn">Build Anyway</button>
+        </div>
+    </dialog>
+    <dialog id="mission-dialog" aria-labelledby="mission-title" aria-describedby="mission-task">
+        <form id="mission-form">
+            <header class="mission-sky">
+                <span id="mission-topic"></span>
+                <h2 id="mission-title"></h2>
+                <canvas id="mission-sprite" width="110" height="100" aria-hidden="true"></canvas>
+                <button type="button" aria-label="Return to the city" id="mission-close">✕</button>
+            </header>
+            <div class="mission-content">
+                <div id="mission-question">
+                    <div id="workshop-picker" hidden>
+                        <label for="workshop-challenge">Workshop challenge</label>
+                        <select id="workshop-challenge"></select>
+                    </div>
+                    <p id="mission-task"></p>
+                    <div class="mission-editor">
+                        <div class="mission-file"><span aria-hidden="true"></span><b id="mission-filename"></b>Python</div>
+                        <pre><code id="mission-code"></code></pre>
+                    </div>
+                    <div id="workshop-controls" hidden></div>
+                    <label id="mission-answer-label" for="mission-answer">What does this code print?</label>
+                    <div class="mission-entry">
+                        <input id="mission-answer" autocomplete="off" autocapitalize="off" spellcheck="false"
+                            aria-describedby="mission-feedback" maxlength="24" placeholder="Your answer" required autofocus>
+                        <button type="submit" id="mission-check">Check answer</button>
+                    </div>
+                </div>
+                <p id="mission-feedback" role="status"></p>
+                <div id="workshop-completion" hidden>
+                    <strong id="workshop-xp-earned">40 XP earned</strong>
+                    <p id="workshop-plans">Your bungalow construction plans are ready!</p>
+                    <button type="button" id="workshop-place-from-dialog" class="quest-claim-btn">Place Bungalow</button>
+                </div>
+                <div class="mission-foot">
+                    <button type="button" id="mission-hint">Show hint</button>
+                    <button type="button" id="workshop-next" class="quest-claim-btn" hidden>Next Challenge</button>
+                    <strong id="mission-prize"></strong>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="pythonWorkshop.js"></script>
+    <script src="neighborhood.js"></script>
+    <script src="powerChallenges.js"></script>
+    <script src="poweringUp.js"></script>
+    <script src="achievementCatalog.js"></script>
+    <script src="mayorGoals.js"></script>
+    <script src="mayorLegacy.js"></script>
+    <script src="mayorGoalsPanel.js"></script>
+    <script src="trophyArtwork.js"></script>
+    <script src="trophyRoom.js"></script>
+    <script src="construction.js"></script>
+    <script src="constructionPermits.js"></script>
+    <script src="cityNotifications.js"></script>
+    <script src="challengeCredit.js"></script>
     <script src="script.js"></script>
 
 </body>

@@ -1469,6 +1469,7 @@
         // Grid Initialization (Spacious 24x24 Starter Island + Waterfront)
         // --------------------------------------------------------------------
         initGrid() {
+            this.guidedPlacement = false;
             this.gridSize = Math.max(GRID_SIZE, this.gridSize || GRID_SIZE);
             this.grid = [];
             for (let y = 0; y < this.gridSize; y++) {
@@ -1538,7 +1539,7 @@
                 const spec = BUILDING_CATALOG[item.variantId];
                 if (tile.type === "grass" && !tile.building && spec) {
                     tile.type = spec.toolId;
-                    tile.building = createBuildingRecord(spec, item.x, item.y);
+                    tile.building = createBuildingRecord(spec, item.x, item.y, { origin: "starter" });
                 }
             });
 
@@ -1555,7 +1556,7 @@
             // One starter residential house (house_small.webp) placed cleanly along starter road
             this.grid[12][11].type = "residential";
             this.grid[12][11].building = createBuildingRecord(BUILDING_CATALOG.house_small, 11, 12, {
-                id: "house_starter_1"
+                id: "house_starter_1", origin: "starter"
             });
         },
 
@@ -1585,14 +1586,14 @@
             return this.hasRoad(x - 1, y) || this.hasRoad(x + 1, y) || this.hasRoad(x, y - 1) || this.hasRoad(x, y + 1);
         },
 
-        isAdjacentToTool(tx, ty, targetToolId) {
+        isAdjacentToTool(tx, ty, targetToolId, proposal) {
             if (!Array.isArray(this.grid) || this.grid.length === 0) return false;
             const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
             for (let i = 0; i < dirs.length; i++) {
                 const nx = tx + dirs[i][0];
                 const ny = ty + dirs[i][1];
                 if (!this.isValidTile(nx, ny) || !this.grid[ny] || !this.grid[ny][nx]) continue;
-                const b = this.grid[ny][nx].building;
+                const b = proposal?.x === nx && proposal.y === ny ? proposal.building : this.grid[ny][nx].building;
                 if (!b) continue;
                 const spec = resolveBuildingSpec(b);
                 if (spec.toolId === targetToolId || this.grid[ny][nx].type === targetToolId) {
@@ -1602,12 +1603,12 @@
             return false;
         },
 
-        getAdjacencyBonus(building, x, y) {
+        getAdjacencyBonus(building, x, y, proposal) {
             const spec = resolveBuildingSpec(building);
-            if (spec.toolId === "residential" && this.isAdjacentToTool(x, y, "parks")) {
+            if (spec.toolId === "residential" && this.isAdjacentToTool(x, y, "parks", proposal)) {
                 return { pct: 15, label: "🌳 Park Adjacency (+15% 🪙)" };
             }
-            if (spec.toolId === "commerce" && this.isAdjacentToTool(x, y, "industry")) {
+            if (spec.toolId === "commerce" && this.isAdjacentToTool(x, y, "industry", proposal)) {
                 return { pct: 15, label: "🏭 Industry Supply (+15% 🪙)" };
             }
             return { pct: 0, label: "" };
@@ -1649,13 +1650,20 @@
             return count;
         },
 
-        getPlacedVariantCount(variantId) {
+        isPlayerPlacedBuilding(building) {
+            if (!building) return false;
+            if (building.origin) return building.origin === "player";
+            // Before origin was stored, only catalog purchases had a timestamp suffix.
+            return /^.+_\d+_\d+_\d{13}$/.test(building.id || "");
+        },
+
+        getPlacedVariantCount(variantId, playerOnly = false) {
             let count = 0;
-            if (!Array.isArray(this.grid)) return 0;
+            if (!Array.isArray(this.grid) || !this.grid.length) return 0;
             for (let y = 0; y < this.gridSize; y++) {
                 for (let x = 0; x < this.gridSize; x++) {
                     const b = this.grid[y][x] && this.grid[y][x].building;
-                    if (b && (b.variantId || b.type) === variantId) count++;
+                    if (b && (b.variantId || b.type) === variantId && (!playerOnly || this.isPlayerPlacedBuilding(b))) count++;
                 }
             }
             return count;
@@ -1665,7 +1673,7 @@
             const spec = BUILDING_CATALOG[variantId];
             if (!spec) return null;
             const lvl = Math.max(1, Number(cityLevel) || 1);
-            const builtCount = this.getPlacedVariantCount(variantId);
+            const builtCount = this.getPlacedVariantCount(variantId, spec.shopTab === "decorations");
             if (Array.isArray(spec.quota) && spec.quota.length >= 2) {
                 const baseCap = spec.quota[0];
                 const stepLvl = Math.max(2, (spec.unlockLevel || 1) + 2);
@@ -1712,27 +1720,32 @@
             return true;
         },
 
-        getParkBonusForTile(tx, ty) {
-            let bonusPct = 0;
-            for (let y = 0; y < this.gridSize; y++) {
-                for (let x = 0; x < this.gridSize; x++) {
-                    const b = this.grid[y][x].building;
-                    if (!b) continue;
-                    const spec = resolveBuildingSpec(b);
-                    if (spec.id === "park_tech") {
-                        const dist = Math.max(Math.abs(x - tx), Math.abs(y - ty));
-                        if (dist > 0 && dist <= 2) {
-                            const tierIdx = Math.max(0, Math.min(2, (b.tier || b.level || 1) - 1));
-                            const eff = this.isBuildingRoadConnected(x, y) ? 1.0 : 0.25;
-                            bonusPct += Math.round(spec.coinBoostPctByTier[tierIdx] * eff);
-                        }
+        getTechParks(proposal) {
+            const parks = [];
+            for (const row of this.grid) {
+                for (const tile of row) {
+                    const building = proposal?.x === tile.x && proposal.y === tile.y ? proposal.building : tile.building;
+                    if (building && resolveBuildingSpec(building).id === "park_tech") {
+                        const tier = Math.max(0, Math.min(2, (building.tier || building.level || 1) - 1));
+                        const efficiency = this.isBuildingRoadConnected(tile.x, tile.y) ? 1 : 0.25;
+                        parks.push({ x: tile.x, y: tile.y,
+                            bonus: Math.round(BUILDING_CATALOG.park_tech.coinBoostPctByTier[tier] * efficiency) });
                     }
                 }
             }
-            return Math.min(120, bonusPct);
+            return parks;
         },
 
-        getBuildingStats(building, x, y, currentGoods = null) {
+        getParkBonusForTile(x, y, parks) {
+            let bonus = 0;
+            for (const park of parks) {
+                const distance = Math.max(Math.abs(park.x - x), Math.abs(park.y - y));
+                if (distance > 0 && distance <= 2) bonus += park.bonus;
+            }
+            return Math.min(120, bonus);
+        },
+
+        getBuildingStats(building, x, y, currentGoods = null, proposal = null, parks = this.getTechParks(proposal)) {
             const spec = resolveBuildingSpec(building);
             const rawTier = Math.max(1, Math.min(3, building.tier || building.level || 1));
             const pickByTier = (arr) => {
@@ -1741,8 +1754,8 @@
             };
             const connected = this.isBuildingRoadConnected(x, y);
             const roadEff = connected ? 1.0 : 0.25;
-            const adjacency = this.getAdjacencyBonus(building, x, y);
-            const parkBoostPct = spec.id !== "park_tech" ? this.getParkBonusForTile(x, y) : 0;
+            const adjacency = this.getAdjacencyBonus(building, x, y, proposal);
+            const parkBoostPct = spec.id !== "park_tech" ? this.getParkBonusForTile(x, y, parks) : 0;
             const totalCoinMult = 1 + (adjacency.pct + parkBoostPct) / 100;
 
             const powerOut = spec.powerOutput ? Math.round(pickByTier(spec.powerOutput) * roadEff) : 0;
@@ -1806,7 +1819,7 @@
             };
         },
 
-        getCityStats() {
+        getCityStats(proposal = null) {
             let buildingCount = 0;
             let population = 0;
             let popCapBonus = 0;
@@ -1818,15 +1831,19 @@
             let goodsPerTick = 0;
             let goodsConsumedPerTick = 0;
             let xpBonusPct = 0;
-            let happinessPct = 70;
+            let normalHappiness = 70;
+            let availableGoods = window.CityEngine?.getGoods() ?? 0;
+            const parks = this.getTechParks(proposal);
+            const rates = [];
             let upgradedCount = 0;
 
             for (let y = 0; y < this.gridSize; y++) {
                 for (let x = 0; x < this.gridSize; x++) {
-                    const b = this.grid[y][x].building;
+                    const b = proposal?.x === x && proposal.y === y ? proposal.building : this.grid[y][x].building;
                     if (!b) continue;
-                    buildingCount++;
-                    const stats = this.getBuildingStats(b, x, y, null);
+                    // Starter trees and flower beds are movable tiles, not traffic sources.
+                    if (resolveBuildingSpec(b).toolId !== "parks") buildingCount++;
+                    const stats = this.getBuildingStats(b, x, y, availableGoods, proposal, parks);
                     if (stats.tier > 1) upgradedCount += (stats.tier - 1);
                     population += stats.pop;
                     popCapBonus += stats.popCapBonus || 0;
@@ -1835,10 +1852,13 @@
                     powerDemand += stats.powerDemand;
                     waterDemand += stats.waterDemand;
                     coinsPerTick += stats.coinsPerTick;
-                    if (stats.goodsDeltaPerTick > 0) goodsPerTick += stats.goodsDeltaPerTick;
-                    if (stats.goodsDeltaPerTick < 0) goodsConsumedPerTick += Math.abs(stats.goodsDeltaPerTick);
+                    rates.push({ x, y, stats, goodsProduced: 0 });
+                    if (stats.goodsDeltaPerTick < 0) {
+                        availableGoods += stats.goodsDeltaPerTick;
+                        goodsConsumedPerTick -= stats.goodsDeltaPerTick;
+                    }
                     xpBonusPct += stats.xpBonusPct;
-                    happinessPct += stats.happinessBonus;
+                    normalHappiness += stats.happinessBonus;
                 }
             }
 
@@ -1847,9 +1867,18 @@
                 : 1;
             const maxPopulation = 120 + (Math.max(1, cityLevel) - 1) * 40 + popCapBonus;
 
-            if (powerDemand > powerCapacity) happinessPct -= 12;
-            if (waterDemand > waterCapacity) happinessPct -= 12;
-            happinessPct = Math.max(25, Math.min(100, happinessPct));
+            const totals = { powerCapacity, powerDemand, waterCapacity, waterDemand };
+            const services = window.CityEngine?.calculateServices(0, totals) || {
+                ...totals, powerShortage: powerDemand > powerCapacity, waterShortage: waterDemand > waterCapacity
+            };
+            const happiness = CityBalance.happiness(normalHappiness, services);
+            const productionFactor = services.powerShortage || services.waterShortage ? 0.5 : 1;
+            for (const rate of rates) {
+                if (rate.stats.goodsDeltaPerTick > 0) {
+                    rate.goodsProduced = Math.max(1, Math.floor(rate.stats.goodsDeltaPerTick * productionFactor));
+                    goodsPerTick += rate.goodsProduced;
+                }
+            }
             xpBonusPct = Math.min(100, xpBonusPct);
 
             return {
@@ -1866,7 +1895,10 @@
                 goodsPerTick,
                 goodsConsumedPerTick,
                 xpBonusPct,
-                happinessPct
+                rates,
+                services,
+                happiness,
+                happinessPct: happiness.value
             };
         },
 
@@ -2267,10 +2299,12 @@
             if (this.isValidTile(gridX, gridY)) {
                 if (!this.hoveredTile || this.hoveredTile.x !== gridX || this.hoveredTile.y !== gridY) {
                     this.hoveredTile = { x: gridX, y: gridY };
+                    Construction.refreshPreview(this);
                     this.requestRender();
                 }
             } else if (this.hoveredTile !== null) {
                 this.hoveredTile = null;
+                Construction.refreshPreview(this);
                 this.requestRender();
             }
 
@@ -2691,53 +2725,40 @@
         },
 
         placeCatalogBuildingAt(x, y, variantId) {
-            if (!this.isValidTile(x, y)) return;
-            const tile = this.grid[y][x];
             const spec = BUILDING_CATALOG[variantId];
-            if (!spec) return;
+            if (!spec) return false;
+            return Construction.request(this, spec, x, y, () => {
+                if (!this.spendCoins(spec.cost)) return false;
+                const tile = this.grid[y][x];
+                const rot = ((Number(this.previewRotation) || 0) % 4 + 4) % 4;
+                tile.type = spec.toolId;
+                tile.building = createBuildingRecord(spec, x, y, {
+                    id: `${spec.id}_${x}_${y}_${Date.now()}`,
+                    origin: "player",
+                    rotation: rot
+                });
 
-            const cityLevel = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function")
-                ? window.CityEngine.getCityLevel()
-                : 1;
-            if (cityLevel < spec.unlockLevel) {
-                this.notifyUser(`${spec.category} Locked`, `Unlocks at City Level ${spec.unlockLevel}! Practice Python to earn XP.`, "🔒");
-                return;
-            }
-
-            if (tile.type !== "grass" || tile.building) {
-                if (tile.type === "water" || tile.type === "beach") {
-                    this.notifyUser("Protected Waterfront", "Ocean & sandy beach tiles are non-buildable. Choose open grass!", "🏖️");
-                } else if (tile.type !== "grass") {
-                    this.notifyUser("Invalid Tile", "Buildings can only be placed on open grass tiles.", "🌿");
+                if (window.AudioManager) window.AudioManager.playSound("build");
+                this.selectedTile = { x, y };
+                this.selectedBuilding = tile.building;
+                if (this.guidedPlacement) {
+                    const isHome = spec.toolId === "residential";
+                    this.spawnFloatingPopup(x, y, isHome ? "+" + spec.popByTier[0] + " residents" : spec.name, "#0b6946");
+                    if (variantId !== "house_small" || this.countConnectedHouses() >= 3) {
+                        this.setTool("select");
+                        window.CityQuestManager.state.collapsed = false;
+                    }
+                } else {
+                    if (!this.keepBuilding) {
+                        this.setTool("select");
+                        this.showInspector(tile.building, x, y);
+                    }
                 }
-                return;
-            }
-
-            if (!this.canSpendCoins(spec.cost)) {
-                this.notifyUser(
-                    "Not Enough CodeCoins!",
-                    `${spec.name} costs ${spec.cost} 🪙. Answer Python questions to earn +50 🪙!`,
-                    "🪙"
-                );
-                if (window.AudioManager) window.AudioManager.playSound("wrong");
-                return;
-            }
-
-            this.spendCoins(spec.cost);
-            const rot = ((Number(this.previewRotation) || 0) % 4 + 4) % 4;
-            tile.type = spec.toolId;
-            tile.building = createBuildingRecord(spec, x, y, {
-                id: `${spec.id}_${x}_${y}_${Date.now()}`,
-                rotation: rot
+                this.render();
+                this.startAmbientLoop();
+                this.notifyCityChanged();
+                return true;
             });
-
-            if (window.AudioManager) window.AudioManager.playSound("build");
-            this.selectedTile = { x, y };
-            this.selectedBuilding = tile.building;
-            this.showInspector(tile.building, x, y);
-            this.render();
-            this.startAmbientLoop();
-            this.notifyCityChanged();
         },
 
         upgradeBuildingAt(x, y) {
@@ -3086,22 +3107,10 @@
                 const unlocked = cityLevel >= spec.unlockLevel;
                 const canAfford = coins >= spec.cost;
                 const isActive = this.selectedTool === spec.toolId && this.getActiveVariantForTool(spec.toolId) === spec.id;
-                const isParkAdjacency = spec.toolId === "parks";
-                const quotaInfo = spec.toolId === "residential"
-                    ? this.getHouseQuotaInfo(spec.id, cityLevel)
-                    : this.getBuildingQuotaInfo(spec.id, cityLevel);
+                const quotaInfo = Construction.quota(this, spec, cityLevel);
                 const builtCount = quotaInfo ? quotaInfo.builtCount : this.getPlacedVariantCount(spec.id);
                 const maxCount = quotaInfo ? quotaInfo.maxCount : builtCount;
                 const quotaChip = `<span class="coc-shop-quota-chip">Built: ${builtCount}/${maxCount}</span>`;
-                const popChip = spec.popByTier
-                    ? `<span class="coc-shop-bonus-chip">+${spec.popByTier[0]} Pop</span>`
-                    : (spec.popCapBonus ? `<span class="coc-shop-bonus-chip">+${spec.popCapBonus} Max Pop</span>` : "");
-                const bonusChip = isParkAdjacency
-                    ? `<span class="coc-shop-bonus-chip">+15% Home Bonus</span>`
-                    : (spec.factoryTierLabel
-                        ? `<span class="coc-shop-bonus-chip">${spec.factoryTierLabel}</span>`
-                        : (spec.happinessByTier ? `<span class="coc-shop-bonus-chip">+${spec.happinessByTier[0]}% Happy</span>` : ""));
-
                 return `
                     <button type="button" class="coc-shop-card ts-shop-card ${isActive ? "selected" : ""} ${unlocked ? "" : "locked"}" data-shop-variant="${spec.id}" data-unlock-level="${spec.unlockLevel}">
                         <div class="ts-shop-thumb-box">
@@ -3114,10 +3123,9 @@
                             </div>
                             <div class="ts-shop-meta-badges">
                                 ${quotaChip}
-                                ${popChip}
-                                ${bonusChip}
+                                ${ConstructionPermits.label(spec.id) ? `<span class="permit-status">${ConstructionPermits.label(spec.id)}</span>` : ""}
                             </div>
-                            <p class="coc-shop-card-effect">${spec.shortEffect}</p>
+                            <p class="coc-shop-card-effect">${Construction.shopEffects(spec)}</p>
                         </div>
                         <div class="ts-shop-cta-col">
                             <span class="ts-shop-buy-btn ${unlocked ? (canAfford ? "" : "insufficient") : "locked"}">
@@ -3148,13 +3156,7 @@
                         );
                         return;
                     }
-                    if (!this.selectedVariantByTool) this.selectedVariantByTool = {};
-                    this.selectedVariantByTool[spec.toolId] = spec.id;
-                    if (spec.toolId === "residential") this.selectedResidentialVariant = spec.id;
-                    if (spec.toolId === "services") this.selectedServiceVariant = spec.id;
-                    if (spec.toolId === "parks") this.selectedParkVariant = spec.id;
-                    this.closeShop();
-                    this.setTool(spec.toolId);
+                    this.selectCatalogItem(spec.id);
                 });
             });
 
@@ -3291,7 +3293,26 @@
             this.updateDockSubbar();
         },
 
-        setTool(tool) {
+        selectCatalogItem(variantId, guided = false) {
+            const spec = BUILDING_CATALOG[variantId];
+            if (!spec) return;
+            if (ConstructionPermits.requires(spec.id)) {
+                ConstructionPermits.open(this, spec, guided);
+                return;
+            }
+            this.selectedVariantByTool[spec.toolId] = spec.id;
+            if (spec.toolId === "residential") this.selectedResidentialVariant = spec.id;
+            if (spec.toolId === "services") this.selectedServiceVariant = spec.id;
+            if (spec.toolId === "parks") this.selectedParkVariant = spec.id;
+            this.closeShop();
+            this.setTool(spec.toolId, guided);
+            if (guided) this.recenter(Math.max(1.45, this.camera.zoom));
+        },
+
+        setTool(tool, guided = false) {
+            Construction.cancel();
+            const wasGuided = this.guidedPlacement;
+            this.guidedPlacement = guided;
             if (tool !== "move" && this.movingBuilding) {
                 this.movingBuilding = null;
             }
@@ -3305,6 +3326,7 @@
             if (tool !== "select") {
                 this.dismissInspector();
             }
+            if (wasGuided && !guided) window.CityQuestManager?.refresh();
 
             this.render();
         },
@@ -3448,15 +3470,18 @@
 
                 subbar.innerHTML = `
                     <div class="dock-subbar-pill build-preview-pill coc-placing-pill">
-                        <span class="coc-placing-text">${spec.icon} Placing: <strong>${spec.name}</strong></span>
+                        <span class="coc-placing-text">${spec.icon} <strong>${spec.name}</strong>${this.guidedPlacement ? " · Pick a gold tile" : ""}</span>
                         <span class="subbar-cost-chip ${canAfford ? "" : "insufficient"}">${spec.cost} 🪙</span>
-                        <span class="subbar-effect-tag">${spec.shortEffect}</span>
+                        <label class="keep-building" ${this.guidedPlacement ? "hidden" : ""}><input type="checkbox" id="keep-building" ${this.keepBuilding ? "checked" : ""}> Keep Building</label>
                         <button type="button" id="subbar-rotate-place" class="dock-subbar-btn" title="Rotate Building (R)">🔄 Rotate (R)</button>
                         <button type="button" id="subbar-open-shop-quick" class="dock-subbar-btn" title="Switch item in Shop">Shop</button>
                         <button type="button" id="subbar-cancel-place" class="dock-subbar-btn cancel-move">✕ Cancel</button>
                     </div>
+                    <div id="construction-preview" class="construction-preview"></div>
                 `;
                 subbar.style.display = "flex";
+                Construction.refreshPreview(this);
+                document.getElementById("keep-building").onchange = event => { this.keepBuilding = event.target.checked; };
 
                 const rotateBtn = document.getElementById("subbar-rotate-place");
                 const quickShop = document.getElementById("subbar-open-shop-quick");
@@ -3473,6 +3498,7 @@
                 subbar.style.display = "none";
                 subbar.innerHTML = "";
             }
+            CityNotifications.placementChanged(Boolean(CITY_CATEGORIES[this.selectedTool]));
         },
 
         setRoadSubMode(mode) {
@@ -3517,10 +3543,9 @@
         showInspector(building, x, y) {
             if (!this.inspectorEl) return;
 
-            const currentGoods = (window.CityEngine && typeof window.CityEngine.getGoods === "function")
-                ? window.CityEngine.getGoods()
-                : null;
-            const stats = this.getBuildingStats(building, x, y, currentGoods);
+            const rate = this.getCityStats().rates.find(entry => entry.x === x && entry.y === y);
+            const stats = rate?.stats || this.getBuildingStats(building, x, y, window.CityEngine?.getGoods());
+            const goodsProduced = rate?.goodsProduced ?? Math.max(0, stats.goodsDeltaPerTick);
             const spec = stats.spec;
 
             const roadText = stats.connected ? "Connected • 100%" : "No Road • 25%";
@@ -3530,7 +3555,7 @@
             if (stats.pop > 0) outputParts.push(`+${stats.pop} Pop`);
             if (stats.popCapBonus > 0) outputParts.push(`+${stats.popCapBonus} Max Pop`);
             if (stats.coinsPerTick > 0) outputParts.push(`+${stats.coinsPerTick} 🪙/10s`);
-            if (stats.goodsDeltaPerTick > 0) outputParts.push(`+${stats.goodsDeltaPerTick} 📦/10s`);
+            if (goodsProduced > 0) outputParts.push(`+${goodsProduced} 📦/10s`);
             if (stats.goodsDeltaPerTick < 0) outputParts.push(`uses ${Math.abs(stats.goodsDeltaPerTick)} 📦`);
             if (stats.powerOut > 0) outputParts.push(`+${stats.powerOut} MW ⚡`);
             if (stats.waterOut > 0) outputParts.push(`+${stats.waterOut} kL 💧`);
@@ -4429,6 +4454,20 @@
 
                     if (tile.type === "grass" && !tile.building) {
                         this.drawGrassDetails(ctx, x, y, screenX, screenY);
+                        if (this.guidedPlacement && this.isBuildingRoadConnected(x, y)) {
+                            ctx.save();
+                            traceTileDiamond(ctx, screenX, screenY, 2);
+                            ctx.fillStyle = "#ffd153";
+                            ctx.fill();
+                            ctx.lineWidth = 1.7;
+                            ctx.strokeStyle = "#fff9d9";
+                            ctx.stroke();
+                            ctx.fillStyle = "#83431a";
+                            const cx = screenX + TILE_WIDTH / 2, cy = screenY + TILE_HEIGHT / 2;
+                            ctx.fillRect(cx - 5, cy - 1, 10, 2);
+                            ctx.fillRect(cx - 1, cy - 5, 2, 10);
+                            ctx.restore();
+                        }
                     }
                 }
             }
@@ -5139,7 +5178,8 @@
                         ctx.restore();
                     }
                 } else if (CITY_CATEGORIES[this.selectedTool]) {
-                    const canPlace = tile.type === "grass" && !tile.building;
+                    const canPlace = tile.type === "grass" && !tile.building &&
+                        (!this.guidedPlacement || this.isBuildingRoadConnected(hx, hy));
                     traceTileDiamond(ctx, screenX, screenY, 1);
                     ctx.fillStyle = canPlace ? "rgba(34, 197, 94, 0.32)" : "rgba(239, 68, 68, 0.32)";
                     ctx.fill();
