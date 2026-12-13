@@ -2159,8 +2159,7 @@
         },
 
         onCanvasChanged() {
-            this.updateServices();
-            this.updateHUD();
+            this.updateHUD(true);
             if (window.CityQuestManager && typeof window.CityQuestManager.refresh === "function") {
                 window.CityQuestManager.refresh();
             }
@@ -2182,50 +2181,15 @@
                 return null;
             }
 
-            this.updateServices();
-            const utilityPenalty = (this.services.powerShortage || this.services.waterShortage) ? 0.5 : 1.0;
-
-            let coinsEarned = 0;
-            let goodsProduced = 0;
-            let availableGoods = this.getGoods();
-            let goodsConsumed = 0;
-
-            const grid = window.CityCanvas.grid;
-            const hasPopupFn = typeof window.CityCanvas.spawnFloatingPopup === "function";
-
-            for (let y = 0; y < grid.length; y++) {
-                for (let x = 0; x < grid[y].length; x++) {
-                    const b = grid[y][x] && grid[y][x].building;
-                    if (!b) continue;
-
-                    const stats = window.CityCanvas.getBuildingStats(b, x, y, availableGoods);
-                    if (stats.goodsDeltaPerTick > 0) {
-                        const qty = Math.max(1, Math.floor(stats.goodsDeltaPerTick * utilityPenalty));
-                        goodsProduced += qty;
-                        if (hasPopupFn && qty > 0) {
-                            window.CityCanvas.spawnFloatingPopup(x, y, `+${qty} 📦`, "#0284c7");
-                        }
-                        if (stats.coinsPerTick > 0) {
-                            coinsEarned += stats.coinsPerTick;
-                        }
-                    } else if (stats.goodsDeltaPerTick < 0) {
-                        const used = Math.min(availableGoods, Math.abs(stats.goodsDeltaPerTick));
-                        availableGoods -= used;
-                        goodsConsumed += used;
-                        if (stats.coinsPerTick > 0) {
-                            coinsEarned += stats.coinsPerTick;
-                            if (hasPopupFn) {
-                                const bonusSuffix = stats.adjacencyBonusPct > 0 ? " ★" : "";
-                                window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonusSuffix}`, "#b45309");
-                            }
-                        }
-                    } else if (stats.coinsPerTick > 0) {
-                        coinsEarned += stats.coinsPerTick;
-                        if (hasPopupFn) {
-                            const bonusSuffix = stats.adjacencyBonusPct > 0 ? " ★" : "";
-                            window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonusSuffix}`, "#047857");
-                        }
-                    }
+            const city = window.CityCanvas.getCityStats();
+            Object.assign(this.services, city.services);
+            const { coinsPerTick: coinsEarned, goodsPerTick: goodsProduced, goodsConsumedPerTick: goodsConsumed } = city;
+            for (const { x, y, stats, goodsProduced: quantity } of city.rates) {
+                if (quantity) window.CityCanvas.spawnFloatingPopup(x, y, `+${quantity} 📦`, "#0284c7");
+                if (!quantity && stats.coinsPerTick) {
+                    const bonus = stats.adjacencyBonusPct ? " ★" : "";
+                    window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonus}`,
+                        stats.goodsDeltaPerTick < 0 ? "#b45309" : "#047857");
                 }
             }
 
@@ -2272,7 +2236,7 @@
             return this.calculateServices(additionalOutput).powerCapacity;
         },
 
-        calculateServices(additionalPower = 0) {
+        calculateServices(additionalPower = 0, canvasStats = null) {
             let powerCap = 60; // base solar microgrid
             let waterCap = 80; // base aquifer
             let powerDem = 0;
@@ -2295,12 +2259,11 @@
                 }
             });
 
-            // Include live canvas buildings (Phase 2A Solar Grids, Water Stations, Residential, Commerce, Industry, etc.)
-            if (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function" &&
-                Array.isArray(window.CityCanvas.grid) && window.CityCanvas.grid.length > 0) {
-                const cStats = window.CityCanvas.getCityStats();
-                powerCap = Math.max(powerCap, cStats.powerCapacity + additionalPower) + (powerCap - 60);
-                waterCap = Math.max(waterCap, cStats.waterCapacity) + (waterCap - 80);
+            const canvas = window.CityCanvas;
+            const cStats = canvasStats || (canvas?.grid?.length ? canvas.getCityStats() : null);
+            if (cStats) {
+                powerCap += cStats.powerCapacity - 60 + additionalPower;
+                waterCap += cStats.waterCapacity - 80;
                 powerDem += cStats.powerDemand;
                 waterDem += cStats.waterDemand;
             }
@@ -2668,7 +2631,7 @@
                 if (b.actionType === "daily_build" && window.DailyBuildManager) {
                     window.DailyBuildManager.openModal();
                 } else if ((b.actionType === "achievements" || b.id === "b_trophy") && window.openAchievements) {
-                    window.openAchievements("city");
+                    window.openAchievements();
                 } else if (b.actionType === "mistake_review" && window.openMistakeReview) {
                     window.openMistakeReview();
                 }
@@ -2877,7 +2840,7 @@
         // --------------------------------------------------------------------
         // 10. HUD & CITY POPULATION / PROGRESS ENGINE
         // --------------------------------------------------------------------
-        updateHUD() {
+        getLegacyPopulation() {
             let residentCapacity = 0;
 
             Object.values(this.buildings).forEach(b => {
@@ -2893,7 +2856,10 @@
                 }
             });
 
-            this.updateServices();
+            return residentCapacity;
+        },
+
+        updateHUD(layoutChanged = false) {
 
             const cStats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function" &&
                 Array.isArray(window.CityCanvas.grid) && window.CityCanvas.grid.length > 0)
@@ -2902,7 +2868,8 @@
 
             const levelInfo = this.getCityLevelInfo();
             // XP unlocks construction options. Only housing adds residents.
-            const population = cStats.population + residentCapacity;
+            const population = cStats.population + this.getLegacyPopulation();
+            Object.assign(this.services, cStats.services || this.calculateServices());
 
             const levelTextEl = document.getElementById("city-level-text");
             const levelNumEl = document.getElementById("city-level-num");
@@ -2999,7 +2966,23 @@
 
             const elHappy = document.getElementById("stats-happiness");
             const elXpBonus = document.getElementById("stats-xp-bonus");
-            if (elHappy) elHappy.textContent = `${Math.round(cStats.happinessPct ?? 75)}%`;
+            if (elHappy) {
+                elHappy.textContent = `${Math.round(cStats.happinessPct ?? 75)}%`;
+                if (cStats.happiness) elHappy.parentElement.title = CityBalance.happinessText(cStats.happiness);
+            }
+            const warnings = document.getElementById("hud-utility-warnings");
+            if (warnings) {
+                const labels = [];
+                for (const [label, demand, capacity, unit] of [
+                    ["Power", this.services.powerDemand, this.services.powerCapacity, "MW"],
+                    ["Water", this.services.waterDemand, this.services.waterCapacity, "kL"]
+                ]) {
+                    const status = CityBalance.utility(demand, capacity, unit);
+                    if (status.shortage) labels.push(label + " short by " + status.shortage + " " + unit);
+                }
+                warnings.hidden = labels.length === 0;
+                warnings.textContent = labels.join(" · ") + (labels.length ? " · View Utilities" : "");
+            }
             if (elXpBonus) elXpBonus.textContent = `+${Math.round(cStats.xpBonusPct ?? 0)}%`;
 
             if (elPowBox) {
@@ -3016,12 +2999,6 @@
                 window.CityCanvas.refreshBuildDock();
             }
 
-            // Achievements count
-            const achCountEl = document.getElementById("hud-achievements-count");
-            if (achCountEl && window.unlockedAchievements) {
-                achCountEl.textContent = `${window.unlockedAchievements.size}/16`;
-            }
-
             // Mistakes count
             const mistCountEl = document.getElementById("hud-mistakes-count");
             if (mistCountEl && window.runMistakes) {
@@ -3036,6 +3013,7 @@
                 window.CityCrisisManager.updateHUDAlert();
             }
             if (typeof PoweringUp !== "undefined") PoweringUp.observe();
+            if (typeof MayorLegacy !== "undefined") MayorLegacy.updateCity(population, this.services, layoutChanged);
         },
 
         // --------------------------------------------------------------------
@@ -3288,18 +3266,10 @@
             const stats = overview.stats;
             const counts = overview.counts;
 
-            // Compute exact residentCapacity shown on HUD pill so overview matches HUD 1:1
-            let residentCapacity = 0;
-            Object.values(this.buildings).forEach(b => {
-                if (!b.isCivic && (b.status === "completed" || b.currentStage >= b.totalStages) && b.urbanRole) {
-                    if (b.urbanRole.popCapacity) residentCapacity += b.urbanRole.popCapacity;
-                    if (b.urbanRole.popBonus) residentCapacity += b.urbanRole.popBonus;
-                }
-            });
-            const livePopulation = (stats.population || 0) + residentCapacity;
+            const livePopulation = (stats.population || 0) + this.getLegacyPopulation();
             const popCap = Math.max(livePopulation, stats.maxPopulation || 120);
             const popPct = Math.min(100, Math.round((livePopulation / Math.max(1, popCap)) * 100));
-            const happyPct = Math.round(stats.happinessPct || 75);
+            const happyPct = Math.round(stats.happinessPct ?? 75);
 
             const powerOk = !this.services.powerShortage;
             const waterOk = !this.services.waterShortage;
@@ -3369,6 +3339,7 @@
                         <span>⚡ Utilities, Civic &amp; Infrastructure</span>
                         <span>${counts.roads} Roads • ${counts.water} River Tiles</span>
                     </h4>
+                    <p class="utility-modifiers">${stats.happiness ? CityBalance.happinessText(stats.happiness) : ""}</p>
                     <div class="overview-breakdown-grid">
                         <div class="overview-chip-stat">
                             <span>⚡ Power Grid</span>

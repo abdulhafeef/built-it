@@ -48,7 +48,7 @@
 ### 🧠 Learning & Practice Modes (`script.js`)
 - **Practice Python (`+Coins`):** Launch coding challenges anytime to earn **`+10 XP`** and **`+50 CodeCoins`** per correct answer without hurting your city on mistakes.
 - **Daily Challenges & Streaks:** Complete a curated 3-question daily sprint to build your Daily Streak and claim bonus rewards.
-- **Mistake Review & Achievements:** Missed questions are saved with explanations for targeted retries, alongside **16 unlockable achievements**, a **Hall of Records**, and an interactive **City Architect Handbook**.
+- **Mistake Review & Achievements:** Missed questions are saved with explanations for targeted retries, alongside a **Trophy Room**, a **Hall of Records**, and an interactive **City Architect Handbook**.
 - **Live City Crisis Events:** Standalone crises trigger a two-question Python rescue for a base reward of **200 CodeCoins and 100 XP**. During Powering Up, grid overloads go through the chapter instead of paying a separate rescue reward. Traffic and syntax crises still run independently.
 
 ### 🎨 4-Corner Floating HUD & Local Persistence (`index.html`, `style.css`)
@@ -83,6 +83,18 @@ After **Growing Neighborhood**, finish **Python Apprentice** and **Open for Busi
 Approved plans show the projected grid capacity. A Power Plant unlocks at City Level 3, costs **150 CodeCoins**, and adds **60 MW** at its first tier. Choose **Place Power Plant** and click an open gold tile beside a road. Cancelling or choosing an invalid tile costs nothing. A city with an existing plant that already meets demand can use it for certification.
 
 The assignment becomes claimable once the plans are approved, the city has a power plant, and available capacity meets demand. A restored grid shows before-and-after readings and a thank-you from residents. Claim **300 CodeCoins and 100 XP** once. Workshop answers and replays do not pay additional chapter XP.
+
+### Mayor's Legacy
+
+Open **Trophy Room** from the city HUD to browse story, city, Python, and crisis trophies. Filter by category or unlock status to see requirements and live progress. Existing saves earn trophies when their saved buildings, completed assignments, workshop results, population, or crisis records establish eligibility.
+
+After the current story, use **Assignment** to pin a **Mayor's Goal**. Grow to 75 residents, place three decorations, or keep both utilities within capacity at 75 residents. You can freely switch goals, and each completed goal earns a cosmetic citation.
+
+### Construction and city balance
+
+The shop lists each building's cost and effects. Point at a plot during placement to compare the city's population, utilities, income, and happiness. A purchase that would create or worsen a shortage asks for confirmation before charging coins. Enable **Keep Building** for repeated placement. Duplexes, City Apartments, and Grand Apartment Towers each need a one-time Python permit. Existing owners receive the corresponding permit automatically.
+
+Each utility shortage subtracts 12 points from normal happiness after the 100% cap, with a 25% minimum. The utility alert opens the Community shop. Scripted city crises appear separately by name.
 
 ### Free building and practice
 
@@ -138,6 +150,8 @@ Open `http://localhost:8000/` in your browser to play. Autosaves belong to the b
 
 - `http://localhost:8000/test_runner.html` runs the core engine, economy, UI, and saved-state checks. Use a separate browser profile if you already play at this address, since this suite writes to the game's local save slot.
 - `http://localhost:8000/chapter_test.html` runs the story and workshop gameplay checks in an isolated test city with in-memory saves.
+- `http://localhost:8000/balance_test.html` runs isolated permits, construction, utility, notification, and city balance checks.
+- `http://localhost:8000/legacy_test.html` checks Mayor’s Legacy saves, achievement and goal progression, and Trophy Room layout at desktop and mobile sizes.
 
 ---
 

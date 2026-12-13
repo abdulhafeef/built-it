@@ -1,0 +1,28 @@
+// Original line drawings, sized for the collection's 36-unit medallions.
+const TROPHY_ARTWORK = {
+    first_build: "M4 17 18 6l14 11M8 16v13h20V16M15 29v-8h6v8",
+    neighborhood_founder: "M3 19l7-6 7 6v10H3Zm14 10V15l7-7 8 7v14ZM7 29v-6h5m11 6v-8h5",
+    industrial_pioneer: "M4 30V17l8 4v-7l8 4v-7l9 5 2 14ZM24 13V6h5v8M9 25h2m5 0h2m5 0h2",
+    first_delivery: "M4 10h17v15H4Zm17 7h7l4 5v3H21M10 28a3 3 0 1 0 0-.01m16 .01a3 3 0 1 0 0-.01",
+    python_apprentice: "M4 13 18 7l14 6-14 6Zm6 3v9q8 6 16 0v-9m6-3v10",
+    bungalow_architect: "M8 6h19v24H8ZM11 26v-7l7-5 6 5v7Zm6 0v-4h3v4M12 10h10",
+    power_engineer: "M20 4 8 20h9l-1 12 12-17h-9l1-11Z",
+    growing_community: "M18 8a4 4 0 1 0 .01 0M8 13a3 3 0 1 0 .01 0m20 0a3 3 0 1 0 .01 0M11 29v-5a7 7 0 0 1 14 0v5M3 29v-4a5 5 0 0 1 6-5m24 9v-4a5 5 0 0 0-6-5",
+    rising_city: "M4 30h28M6 30V15h8v15m0-10V7h9v23m0-17h7v17M8 20h3m6-8h3m-3 5h3m6 1h2m-2 5h2",
+    crisis_hero: "M18 5 30 9v8c0 8-6 12-12 15C12 29 6 25 6 17V9Zm-6 13 4 4 8-9",
+    sharp_mind: "M13 24c0-4-4-4-4-10a9 9 0 0 1 18 0c0 6-4 6-4 10Zm1 4h8m-6 4h4m-6-17 4 3 4-3",
+    perfect_builder: "M6 23v-3a12 12 0 0 1 24 0v3M3 23h30v5H3Zm12-4V7h6v12",
+    streak_builder: "M19 4c2 8 9 10 9 18a10 10 0 0 1-20 0c0-5 3-8 6-11-1 6 2 7 3 7 2-3 4-8 2-14Z",
+    bug_hunter: "M11 16a7 7 0 0 1 14 0v7a7 7 0 0 1-14 0Zm7 0v13m-4-20-2-3m10 3 2-3M6 14l5 4m-5 4h5m-5 8 5-4m19-12-5 4m5 4h-5m5 8-5-4",
+    output_master: "M5 7h26v23H5Zm5 7 5 4-5 4m8 1h7",
+    challenge_master: "M5 6h10v10H5Zm16 0h10v10H21ZM5 21h10v10H5Zm16 0h10v10H21Z",
+    clutch_builder: "M18 30C7 23 4 18 6 12q5-8 12-1 7-7 12 1c2 6-1 11-12 18Zm-8-12h5l2-4 3 8 2-4h4",
+    world_builder: "M18 5a13 13 0 1 0 .01 0M5 18h26M18 5c-8 8-8 18 0 26 8-8 8-18 0-26",
+    python_master: "M18 6h7v10H13v5H7v-8h11ZM18 30h-7V20h12v-5h6v8H18ZM21 10h1m-8 16h1",
+    flawless_world: "m18 4 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z",
+    boss_slayer: "M5 10l7 6 6-10 6 10 7-6-3 17H8Zm5 21h16",
+    code_artisan: "M6 7h10v6c-4 0-4 6 0 6v10H6Zm14 0h10v22H20v-6c4 0 4-6 0-6Z",
+    daily_architect: "M6 9h24v21H6Zm0 6h24M12 5v7m12-7v7m-11 9 4 4 7-7",
+    concept_master: "M6 7h9l3 3 3-3h9v20h-9l-3 3-3-3H6Zm12 3v20M10 13h4m-4 5h4m8-5h4m-4 5h4",
+    secret_last_spark: "M18 4v6m0 16v6M4 18h6m16 0h6m-24-10 4 4m12 12 4 4M8 28l4-4m12-12 4-4m-10 1 2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"
+};

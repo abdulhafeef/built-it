@@ -35,7 +35,6 @@ const openWorldMapBtn = document.getElementById("open-world-map-btn");
 const buildWorldBar = document.getElementById("build-world-bar");
 
 // Dedicated Achievements Screen Elements
-const achievementsScreen = document.getElementById("achievements-screen");
 const achievementsBackBtn = document.getElementById("achievements-back-btn");
 const homeWorldMapBtn = document.getElementById("home-world-map-btn");
 const homeAchievementsBtn = document.getElementById("home-achievements-btn");
@@ -136,11 +135,8 @@ const playAgainButton = document.getElementById("play-again-button");
 const soundToggleBtn = document.getElementById("sound-toggle-btn");
 const soundToggleIcon = document.getElementById("sound-toggle-icon");
 const soundToggleLabel = document.getElementById("sound-toggle-label");
-const toastContainer = document.getElementById("toast-container");
 const mapDailyStreakVal = document.getElementById("map-daily-streak-val");
 const mapDailyBestVal = document.getElementById("map-daily-best-val");
-const achievementsCountBadge = document.getElementById("achievements-count-badge");
-const worldAchievementsGrid = document.getElementById("world-achievements-grid");
 const perfectLevelBanner = document.getElementById("perfect-level-banner");
 const finalAchievementsShowcase = document.getElementById("final-achievements-showcase");
 
@@ -2257,27 +2253,37 @@ let currentReviewIndex = 0;
 // ACHIEVEMENT SYSTEM VERSION MIGRATION (V6.3)
 // ==================================================
 
-const ACHIEVEMENT_SYSTEM_VERSION = 3;
+const ACHIEVEMENT_SYSTEM_VERSION = 4;
 const ACHIEVEMENT_VERSION_KEY = "built_it_achievement_version";
 
 function checkAchievementVersionMigration() {
-    try {
-        const stored = localStorage.getItem(ACHIEVEMENT_VERSION_KEY);
-        const version = stored ? parseInt(stored, 10) : 0;
-        if (version < ACHIEVEMENT_SYSTEM_VERSION) {
-            // Reset only legacy achievement-related keys if any exist
-            localStorage.removeItem("built_it_unlocked_achievements");
-            localStorage.removeItem("built_it_unlocked_rewards");
-            localStorage.setItem(ACHIEVEMENT_VERSION_KEY, String(ACHIEVEMENT_SYSTEM_VERSION));
-            unlockedAchievements.clear();
-            unlockedRewards.clear();
+    if (Number(SafeStorage.getItem(ACHIEVEMENT_VERSION_KEY)) >= ACHIEVEMENT_SYSTEM_VERSION) return;
+    const readIds = key => {
+        try {
+            const ids = JSON.parse(SafeStorage.getItem(key));
+            return Array.isArray(ids) ? ids : [];
+        } catch {
+            return [];
         }
-    } catch (e) {
-        // localStorage not available or sandboxed
+    };
+    const achievementIds = readIds("built_it_unlocked_achievements");
+    const rewardIds = new Set(readIds("built_it_unlocked_rewards"));
+    let changed = false;
+    for (const achievement of ACHIEVEMENTS) {
+        if (achievementIds.includes(achievement.id) && !unlockedAchievements.has(achievement.id)) {
+            unlockedAchievements.add(achievement.id);
+            changed = true;
+        }
+        if (achievement.rewardId && unlockedAchievements.has(achievement.id)) rewardIds.add(achievement.rewardId);
     }
+    for (const id of rewardIds) {
+        if (unlockReward(id, { quiet: true, defer: true })) changed = true;
+    }
+    if (!changed || saveGameProgress()) {
+        SafeStorage.setItem(ACHIEVEMENT_VERSION_KEY, String(ACHIEVEMENT_SYSTEM_VERSION));
+    }
+    TrophyRoom.render();
 }
-
-checkAchievementVersionMigration();
 
 // ==================================================
 // AUDIO SYSTEM (Browser-Native Web Audio API)
@@ -2857,274 +2863,6 @@ const DailyStreakManager = {
 // ACHIEVEMENTS & REWARDS DATA ARCHITECTURE (V8 MASTERY)
 // ==================================================
 
-const ACHIEVEMENTS = [
-    {
-        id: "first_build",
-        title: "FIRST BUILD",
-        rarity: "COMMON",
-        type: "Normal",
-        hidden: false,
-        icon: "🏠",
-        description: "Your first structure is complete.",
-        rewardId: "build_spark",
-        condition: "Complete Level 1.",
-        getProgressText: function (state) {
-            return (state.completedLevels && state.completedLevels[0]) ? "Completed" : "Not yet achieved";
-        }
-    },
-    {
-        id: "sharp_mind",
-        title: "SHARP MIND",
-        rarity: "UNCOMMON",
-        type: "Skill",
-        hidden: false,
-        icon: "🧠",
-        description: "Complete any level with at least 9/10 correct and 0 hints used.",
-        rewardId: "starter_world_glow",
-        condition: "Complete any level with at least 9 successful correct answers out of 10, using 0 hints. Wrong answers are allowed.",
-        getProgressText: function (state) {
-            if (state.unlockedAchievements && state.unlockedAchievements.includes("sharp_mind")) {
-                return "Completed";
-            }
-            const best = state.bestNoHintLevelScore || 0;
-            return "Best: " + best + " / 10 • Target: 9 / 10";
-        }
-    },
-    {
-        id: "perfect_builder",
-        title: "PERFECT BUILDER",
-        rarity: "RARE",
-        type: "Mastery",
-        hidden: false,
-        icon: "✨",
-        description: "Complete ONE entire level: 10/10 correct, 0 wrong answers, 0 hints, and 3/3 lives remaining.",
-        rewardId: "perfect_build",
-        condition: "Complete an entire level: 10/10 correct, 0 wrong answers, 0 hints, 3/3 lives remaining.",
-        getProgressText: function (state) {
-            return (state.unlockedAchievements && state.unlockedAchievements.includes("perfect_builder")) ? "Completed" : "10/10 correct • 0 wrong • 0 hints • 3 lives";
-        }
-    },
-    {
-        id: "streak_builder",
-        title: "STREAK BUILDER",
-        rarity: "RARE",
-        type: "Streak",
-        hidden: false,
-        icon: "🔥",
-        description: "Reach 15 consecutive correct answers without breaking the chain.",
-        rewardId: "fire_streak",
-        condition: "Reach 15 consecutive correct answers.",
-        getProgressText: function (state) {
-            if (state.unlockedAchievements && state.unlockedAchievements.includes("streak_builder")) {
-                return "Completed";
-            }
-            return "Current best streak: " + Math.min(15, state.bestStreak || 0) + " / 15";
-        }
-    },
-    {
-        id: "bug_hunter",
-        title: "BUG HUNTER",
-        rarity: "RARE",
-        type: "Challenge Specialization",
-        hidden: false,
-        icon: "🔍",
-        description: "Correctly answer at least 8 bug challenges with >= 80% accuracy.",
-        rewardId: "bug_hunter_effect",
-        condition: "Correctly answer at least 8 BUG challenges AND achieve at least 80% accuracy across BUG challenges attempted.",
-        getProgressText: function (state) {
-            if (state.unlockedAchievements && state.unlockedAchievements.includes("bug_hunter")) {
-                return "Completed";
-            }
-            const correct = state.bugCorrect || 0;
-            const attempts = state.bugAttempts || 0;
-            const acc = attempts > 0 ? Math.round((correct / attempts) * 100) : 0;
-            return correct + " / 8 correct • " + acc + "% accuracy";
-        }
-    },
-    {
-        id: "output_master",
-        title: "OUTPUT MASTER",
-        rarity: "RARE",
-        type: "Challenge Specialization",
-        hidden: false,
-        icon: "⚡",
-        description: "Correctly answer at least 8 output challenges with >= 80% accuracy.",
-        rewardId: "output_pulse",
-        condition: "Correctly answer at least 8 OUTPUT / PREDICT-OUTPUT challenges AND achieve at least 80% accuracy across OUTPUT challenges attempted.",
-        getProgressText: function (state) {
-            if (state.unlockedAchievements && state.unlockedAchievements.includes("output_master")) {
-                return "Completed";
-            }
-            const correct = state.outputCorrect || 0;
-            const attempts = state.outputAttempts || 0;
-            const acc = attempts > 0 ? (Math.round((correct / attempts) * 1000) / 10) : 0;
-            return correct + " / 8 correct • " + acc + "% accuracy";
-        }
-    },
-    {
-        id: "challenge_master",
-        title: "CHALLENGE MASTER",
-        rarity: "EPIC",
-        type: "Variety",
-        hidden: false,
-        icon: "🎯",
-        description: "Correctly answer at least 5 questions from EACH of the 4 challenge types.",
-        rewardId: "explorer_glow",
-        condition: "Correctly answer at least 5 questions from EACH of the 4 challenge types (MCQ, OUTPUT, CODE-CHOICE, BUG).",
-        getProgressText: function (state) {
-            if (state.unlockedAchievements && state.unlockedAchievements.includes("challenge_master")) {
-                return "Completed";
-            }
-            const corr = state.correctByType || {};
-            const mcq = corr.mcq || 0;
-            const out = corr.output || 0;
-            const code = corr["code-choice"] || 0;
-            const bug = corr.bug || 0;
-            return "MCQ " + mcq + "/5" + (mcq >= 5 ? " ✓" : "") +
-                " • OUTPUT " + out + "/5" + (out >= 5 ? " ✓" : "") +
-                " • CODE " + code + "/5" + (code >= 5 ? " ✓" : "") +
-                " • BUG " + bug + "/5" + (bug >= 5 ? " ✓" : "");
-        }
-    },
-    {
-        id: "clutch_builder",
-        title: "CLUTCH BUILDER",
-        rarity: "EPIC",
-        type: "Pressure",
-        hidden: false,
-        icon: "🛡️",
-        description: "Reach 1 life, answer 5 consecutive correct after reaching 1 life, and complete the level.",
-        rewardId: "clutch_build_effect",
-        condition: "During a single level: reach 1 life remaining, answer 5 consecutive questions correctly after reaching 1 life, and complete that level.",
-        getProgressText: function (state) {
-            return (state.unlockedAchievements && state.unlockedAchievements.includes("clutch_builder")) ? "Completed" : "Reach 1 life, then 5 correct to finish";
-        }
-    },
-    {
-        id: "world_builder",
-        title: "WORLD BUILDER",
-        rarity: "EPIC",
-        type: "Completion + Efficiency",
-        hidden: false,
-        icon: "🌍",
-        description: "Complete all 3 levels and build at least 27 of 30 possible pieces.",
-        rewardId: "world_builder_effect",
-        condition: "Complete all 3 levels AND build at least 27 of the 30 possible pieces.",
-        getProgressText: function (state) {
-            if (state.unlockedAchievements && state.unlockedAchievements.includes("world_builder")) {
-                return "Completed";
-            }
-            return (state.totalPiecesBuilt || 0) + " / 27 pieces";
-        }
-    },
-    {
-        id: "python_master",
-        title: "PYTHON MASTER",
-        rarity: "EPIC",
-        type: "Overall Skill",
-        hidden: false,
-        icon: "👑",
-        description: "Complete all 3 levels with >= 28/30 correct and no individual level below 9.",
-        rewardId: "python_master_aura",
-        condition: "Across all 3 levels: at least 28 successful correct answers out of 30 AND no individual level may have fewer than 9 correct answers.",
-        getProgressText: function (state) {
-            if (state.unlockedAchievements && state.unlockedAchievements.includes("python_master")) {
-                return "Completed";
-            }
-            const history = state.levelCorrectHistory || [];
-            const sum = history.reduce(function (a, b) { return a + b; }, 0);
-            return Math.min(28, sum) + " / 28 correct";
-        }
-    },
-    {
-        id: "flawless_world",
-        title: "FLAWLESS WORLD",
-        rarity: "LEGENDARY",
-        type: "Ultimate Mastery",
-        hidden: false,
-        icon: "🏆",
-        description: "Complete all 3 levels with 30/30 correct, 0 wrong answers, 0 hints used, and 3/3 lives preserved throughout.",
-        rewardId: "golden_world",
-        condition: "Complete all 3 levels with: 30 / 30 correct, 0 wrong answers, 0 hints used, 3 / 3 lives remaining throughout every level.",
-        getProgressText: function (state) {
-            if (state.unlockedAchievements && state.unlockedAchievements.includes("flawless_world")) {
-                return "Completed";
-            }
-            return (state.flawlessLevelsCount || 0) + " / 3 flawless levels (30/30, 0 hints)";
-        }
-    },
-    {
-        id: "boss_slayer",
-        title: "BOSS SLAYER",
-        rarity: "RARE",
-        type: "Boss Victory",
-        hidden: false,
-        icon: "👑",
-        description: "Defeat any level Boss Challenge to prove your combined concept mastery.",
-        rewardId: "boss_slayer_aura",
-        condition: "Conquer a level Boss challenge.",
-        getProgressText: function (state) {
-            return (state.unlockedAchievements && state.unlockedAchievements.includes("boss_slayer")) ? "Completed" : "Defeat a level Boss";
-        }
-    },
-    {
-        id: "code_artisan",
-        title: "CODE ARTISAN",
-        rarity: "UNCOMMON",
-        type: "Construction",
-        hidden: false,
-        icon: "🧩",
-        description: "Successfully assemble correct Python code in a Code Builder challenge.",
-        rewardId: "code_artisan_glow",
-        condition: "Correctly assemble a Code Builder statement.",
-        getProgressText: function (state) {
-            return (state.unlockedAchievements && state.unlockedAchievements.includes("code_artisan")) ? "Completed" : "Assemble a Code Builder challenge";
-        }
-    },
-    {
-        id: "daily_architect",
-        title: "DAILY ARCHITECT",
-        rarity: "RARE",
-        type: "Daily Challenge",
-        hidden: false,
-        icon: "📅",
-        description: "Complete a 3-challenge Daily Build sequence across all domains.",
-        rewardId: "daily_architect_spark",
-        condition: "Complete a Daily Build challenge.",
-        getProgressText: function (state) {
-            return (state.unlockedAchievements && state.unlockedAchievements.includes("daily_architect")) ? "Completed" : "Complete a Daily Build";
-        }
-    },
-    {
-        id: "concept_master",
-        title: "CONCEPT MASTER",
-        rarity: "EPIC",
-        type: "Mastery",
-        hidden: false,
-        icon: "⭐",
-        description: "Reach 'Mastered' status in any core programming concept.",
-        rewardId: "concept_master_crown",
-        condition: "Achieve Mastered status in at least one concept domain.",
-        getProgressText: function (state) {
-            return (state.unlockedAchievements && state.unlockedAchievements.includes("concept_master")) ? "Completed" : "Reach Mastered on any concept";
-        }
-    },
-    {
-        id: "secret_last_spark",
-        title: "THE LAST SPARK",
-        rarity: "LEGENDARY",
-        type: "SECRET",
-        hidden: true,
-        icon: "⚡",
-        description: "Survive with 1 life after using a hint and answer the final 3 questions consecutively to complete the level.",
-        rewardId: "last_spark_effect",
-        condition: "During a single level: reach 1 life, use a hint earlier in that level, correctly answer the final 3 required questions consecutively with no additional mistakes, and complete the level.",
-        getProgressText: function (state) {
-            return (state.unlockedAchievements && state.unlockedAchievements.includes("secret_last_spark")) ? "Completed" : "Secret achievement";
-        }
-    }
-];
-
 const REWARDS = {
     boss_slayer_aura: {
         id: "boss_slayer_aura",
@@ -3230,31 +2968,7 @@ const REWARDS = {
 // ==================================================
 
 function showToast(type, tag, title, desc, icon) {
-    if (!toastContainer) return;
-
-    const item = document.createElement("div");
-    let typeClass = "";
-    if (type === "achievement") typeClass = " toast-achievement";
-    else if (type === "reward") typeClass = " toast-reward";
-    else if (type === "streak") typeClass = " toast-streak";
-
-    item.className = "toast-item" + typeClass;
-    item.innerHTML =
-        '<div class="toast-icon">' + (icon || "🏆") + '</div>' +
-        '<div class="toast-content">' +
-        '<span class="toast-tag">' + escapeHtml(tag || "NOTIFICATION") + '</span>' +
-        '<span class="toast-title">' + escapeHtml(title) + '</span>' +
-        (desc ? '<span class="toast-desc">' + escapeHtml(desc) + '</span>' : '') +
-        '</div>';
-
-    toastContainer.appendChild(item);
-
-    setTimeout(function () {
-        item.classList.add("toast-leave");
-        setTimeout(function () {
-            item.remove();
-        }, 320);
-    }, 3500);
+    CityNotifications.enqueue(type, tag, title, desc);
 }
 
 function showFloatingXp(targetElement, text) {
@@ -3510,6 +3224,9 @@ function validateSaveData(data) {
         cityCanvasState: data.cityCanvasState && typeof data.cityCanvasState === "object" ? data.cityCanvasState : null,
         cityQuestState: validatedQuestState,
         cityCrisisState: validatedCrisisState,
+        mayorLegacy: MayorLegacy.validate(data.mayorLegacy),
+        constructionPermits: ConstructionPermits.validate(data.constructionPermits),
+        challengeCredit: ChallengeCredit.validate(data.challengeCredit),
         cityPrefs: validatedPrefs,
         metrics: data.metrics && typeof data.metrics === "object" ? data.metrics : null
     };
@@ -3544,7 +3261,7 @@ function updateStartScreenUI(hasProgress) {
     }
 
     if (homeAchievementsBadge && typeof unlockedAchievements !== "undefined") {
-        homeAchievementsBadge.textContent = unlockedAchievements.size + "/" + ACHIEVEMENTS.length;
+        homeAchievementsBadge.textContent = TrophyRoom.countLabel();
     }
 
     if (typeof DailyBuildManager !== "undefined") {
@@ -3613,6 +3330,9 @@ function saveGameProgress() {
             cityCanvasState: (window.CityCanvas && window.CityCanvas.getState && window.CityCanvas.grid && window.CityCanvas.grid.length > 0) ? window.CityCanvas.getState() : null,
             cityQuestState: (window.CityQuestManager && typeof window.CityQuestManager.getData === "function") ? window.CityQuestManager.getData() : null,
             cityCrisisState: (window.CityCrisisManager && typeof window.CityCrisisManager.getData === "function") ? window.CityCrisisManager.getData() : null,
+            mayorLegacy: MayorLegacy.getData(),
+            constructionPermits: ConstructionPermits.getData(),
+            challengeCredit: ChallengeCredit.getData(),
             cityPrefs: {
                 soundEnabled: Boolean(AudioManager.enabled),
                 musicEnabled: Boolean(AudioManager.musicEnabled),
@@ -3825,6 +3545,10 @@ function loadGameProgress() {
         updateLivesDisplay();
         updateHintDisplay();
 
+        MayorLegacy.setData(valid.mayorLegacy);
+        ConstructionPermits.setData(valid.constructionPermits);
+        ChallengeCredit.setData(valid.challengeCredit);
+
         // Restore or migrate City Engine, Isometric Canvas, Quests & Crisis state
         if (window.CityCanvas && valid.cityCanvasState && typeof window.CityCanvas.loadState === "function") {
             window.CityCanvas.loadState(valid.cityCanvasState);
@@ -3928,6 +3652,9 @@ function closeNewGameModal() {
 }
 
 function resetWorldProgressForNewRun() {
+    MayorLegacy.resetCity();
+    ConstructionPermits.setData();
+    ChallengeCredit.setData();
     // Reset active world progression to Level 1
     completedLevels = new Array(BUILDS.length).fill(false);
     buildPieces = new Array(BUILDS.length).fill(0);
@@ -3994,7 +3721,7 @@ function resetWorldProgressForNewRun() {
     updateStartScreenUI(false);
     if (startScreen) startScreen.style.display = "none";
     if (worldMapScreen) worldMapScreen.style.display = "none";
-    if (achievementsScreen) achievementsScreen.style.display = "none";
+    TrophyRoom.close();
     if (gameScreen) gameScreen.style.display = "block";
     switchScene(0);
     updateBuildWorldBar();
@@ -4009,6 +3736,9 @@ function resetWorldProgressForNewRun() {
 }
 
 function clearSavedProgress() {
+    MayorLegacy.resetCity(true);
+    ConstructionPermits.setData();
+    ChallengeCredit.setData();
     SafeStorage.removeItem(SAVE_STORAGE_KEY);
     SafeStorage.removeItem("built_it_daily_streak");
 
@@ -4035,6 +3765,9 @@ function clearSavedProgress() {
     levelCorrectHistory.length = 0;
     bestNoHintLevelScore = 0;
     unlockedAchievements.clear();
+    for (const id of unlockedRewards) {
+        if (REWARDS[id]?.cssClass) document.body.classList.remove(REWARDS[id].cssClass);
+    }
     unlockedRewards.clear();
 
     sessionPersonalRecords.bestStreak = 0;
@@ -4090,41 +3823,37 @@ function clearSavedProgress() {
     DailyStreakManager.updateUI();
 }
 
-function unlockAchievement(id) {
-    if (unlockedAchievements.has(id)) return;
+function unlockAchievement(id, { quiet = false, defer = false } = {}) {
+    const achievement = ACHIEVEMENTS.find(item => item.id === id);
+    if (!achievement || unlockedAchievements.has(id)) return false;
     unlockedAchievements.add(id);
+    MayorLegacy.recordAchievement(id);
 
-    const ach = ACHIEVEMENTS.find(function (a) { return a.id === id; });
-    if (!ach) return;
-
-    AudioManager.playSound("achievement");
-    const rarityLabel = ach.rarity ? " • " + ach.rarity : "";
-    showToast("achievement", "🏆 ACHIEVEMENT UNLOCKED" + rarityLabel, ach.title, ach.description, ach.icon);
-
-    if (ach.rewardId) {
-        setTimeout(function () {
-            unlockReward(ach.rewardId);
-        }, 700);
+    if (!quiet) {
+        AudioManager.playSound("achievement");
+        CityNotifications.enqueue("achievement", "🏆 ACHIEVEMENT UNLOCKED • " + achievement.rarity,
+            achievement.title, achievement.description, openAchievements);
     }
+    if (achievement.rewardId) unlockReward(achievement.rewardId, { quiet, defer: true });
 
-    renderAchievementsGrid();
-    saveGameProgress();
+    if (!defer) {
+        renderAchievementsGrid();
+        saveGameProgress();
+    }
+    return true;
 }
 
-function unlockReward(rewardId) {
-    if (unlockedRewards.has(rewardId)) return;
-    unlockedRewards.add(rewardId);
-
-    const reward = REWARDS[rewardId];
-    if (!reward) return;
-
-    if (reward.cssClass) {
-        document.body.classList.add(reward.cssClass);
+function unlockReward(id, { quiet = false, defer = false } = {}) {
+    const reward = REWARDS[id];
+    if (!reward || unlockedRewards.has(id)) return false;
+    unlockedRewards.add(id);
+    if (reward.cssClass) document.body.classList.add(reward.cssClass);
+    if (!quiet) {
+        AudioManager.playSound("reward");
+        showToast("reward", "🎁 REWARD UNLOCKED", reward.title, reward.description, "🎁");
     }
-
-    AudioManager.playSound("reward");
-    showToast("reward", "🎁 REWARD UNLOCKED", reward.title, reward.description, "🎁");
-    saveGameProgress();
+    if (!defer) saveGameProgress();
+    return true;
 }
 
 
@@ -5111,25 +4840,40 @@ function handleCodeBuilderAnswer(isCorrect, assembledCode, expectedCode, questio
     resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+function getSpecializationProgress() {
+    const city = ChallengeCredit.totals();
+    const combined = { ...correctByType };
+    for (const [type, count] of Object.entries(city.correct)) combined[type] = (combined[type] || 0) + count;
+    return {
+        correctByType: combined,
+        bugSolved: bugCorrect + (city.correct.bug || 0), bugCorrect: bugCorrect + (city.firstCorrect.bug || 0),
+        bugAttempts: bugAttempts + (city.attempts.bug || 0),
+        outputSolved: outputCorrect + (city.correct.output || 0), outputCorrect: outputCorrect + (city.firstCorrect.output || 0),
+        outputAttempts: outputAttempts + (city.attempts.output || 0)
+    };
+}
+
 function checkAchievements(trigger, payload) {
+    const eligible = new Set();
+    const consider = id => { if (!unlockedAchievements.has(id)) eligible.add(id); };
     // 13. BOSS SLAYER
     if (trigger === "boss_defeat") {
-        unlockAchievement("boss_slayer");
+        consider("boss_slayer");
     }
 
     // 14. CODE ARTISAN
     if (trigger === "code_builder_success") {
-        unlockAchievement("code_artisan");
+        consider("code_artisan");
     }
 
     // 15. DAILY ARCHITECT
     if (trigger === "daily_build_complete") {
-        unlockAchievement("daily_architect");
+        consider("daily_architect");
     }
 
     // 16. CONCEPT MASTER
     if (trigger === "concept_mastered") {
-        unlockAchievement("concept_master");
+        consider("concept_master");
     }
 
     const totalPiecesBuilt = buildPieces.reduce(function (sum, count) {
@@ -5145,32 +4889,33 @@ function checkAchievements(trigger, payload) {
     // --------------------------------------------------
     const currentStreakVal = Math.max(streak, bestStreak);
     if (currentStreakVal >= 15) {
-        unlockAchievement("streak_builder");
+        consider("streak_builder");
     }
 
     // --------------------------------------------------
     // 5. BUG HUNTER (>= 8 correct bug challenges AND >= 80% accuracy)
     // --------------------------------------------------
-    if (bugCorrect >= 8 && bugAttempts > 0 && (bugCorrect / bugAttempts) >= 0.8) {
-        unlockAchievement("bug_hunter");
+    const specialization = getSpecializationProgress();
+    if (specialization.bugSolved >= 8 && specialization.bugAttempts > 0 && (specialization.bugCorrect / specialization.bugAttempts) >= 0.8) {
+        consider("bug_hunter");
     }
 
     // --------------------------------------------------
     // 6. OUTPUT MASTER (>= 8 correct output challenges AND >= 80% accuracy)
     // --------------------------------------------------
-    if (outputCorrect >= 8 && outputAttempts > 0 && (outputCorrect / outputAttempts) >= 0.8) {
-        unlockAchievement("output_master");
+    if (specialization.outputSolved >= 8 && specialization.outputAttempts > 0 && (specialization.outputCorrect / specialization.outputAttempts) >= 0.8) {
+        consider("output_master");
     }
 
     // --------------------------------------------------
     // 7. CHALLENGE MASTER (>= 5 correct from EACH of the 4 challenge types)
     // --------------------------------------------------
-    const mcqDone = (correctByType["mcq"] || 0) >= 5;
-    const outputDone = (correctByType["output"] || 0) >= 5;
-    const codeDone = (correctByType["code-choice"] || 0) >= 5;
-    const bugDone = (correctByType["bug"] || 0) >= 5;
+    const mcqDone = (specialization.correctByType["mcq"] || 0) >= 5;
+    const outputDone = (specialization.correctByType["output"] || 0) >= 5;
+    const codeDone = (specialization.correctByType["code-choice"] || 0) >= 5;
+    const bugDone = (specialization.correctByType["bug"] || 0) >= 5;
     if (mcqDone && outputDone && codeDone && bugDone) {
-        unlockAchievement("challenge_master");
+        consider("challenge_master");
     }
 
     // --------------------------------------------------
@@ -5181,34 +4926,34 @@ function checkAchievements(trigger, payload) {
 
         // 1. FIRST BUILD: Complete Level 1
         if (buildIdx === 0) {
-            unlockAchievement("first_build");
+            consider("first_build");
         }
 
         // 2. SHARP MIND: Complete any level with >= 9/10 correct and 0 hints used
         if (payload.noHint && payload.levelCorrect >= 9) {
-            unlockAchievement("sharp_mind");
+            consider("sharp_mind");
         }
 
         // 3. PERFECT BUILDER: Complete ONE entire level: 10/10 correct, 0 wrong answers, 0 hints, and 3/3 lives remaining
         if (payload.isPerfect && payload.noHint && lives === 3) {
-            unlockAchievement("perfect_builder");
+            consider("perfect_builder");
         }
 
         // 8. CLUTCH BUILDER: During single level: reached 1 life, answered 5 consecutive correct after reaching 1 life, completed level
         if (reachedOneLifeInLevel && lives === 1 && postOneLifeConsecutiveCorrect >= 5) {
-            unlockAchievement("clutch_builder");
+            consider("clutch_builder");
         }
 
         // 12. SECRET: THE LAST SPARK
         // Reached 1 life, used hint earlier in same level, answered final 3 required questions consecutively with no additional mistakes, completed level
         if (reachedOneLifeInLevel && lives === 1 && payload.usedHint && postOneLifeConsecutiveCorrect >= 3) {
-            unlockAchievement("secret_last_spark");
+            consider("secret_last_spark");
         }
 
         // 9. WORLD BUILDER: Complete all 3 current levels AND build at least 27 of 30 pieces
         const allCompleted = (completedLevels.length >= BUILDS.length && completedLevels.every(Boolean));
         if (allCompleted && totalPiecesBuilt >= 27) {
-            unlockAchievement("world_builder");
+            consider("world_builder");
         }
 
         // 10. PYTHON MASTER: Across all 3 levels: >= 28/30 correct AND no individual level < 9 correct
@@ -5216,153 +4961,62 @@ function checkAchievements(trigger, payload) {
             const sumScores = levelCorrectHistory.slice(0, BUILDS.length).reduce(function (sum, score) { return sum + score; }, 0);
             const allLevelsMin9 = levelCorrectHistory.slice(0, BUILDS.length).every(function (score) { return score >= 9; });
             if (sumScores >= 28 && allLevelsMin9) {
-                unlockAchievement("python_master");
+                consider("python_master");
             }
         }
 
         // 11. FLAWLESS WORLD: Complete ALL 3 levels with 30/30 correct, 0 wrong answers, 0 hints, and 3/3 lives in every level
         if (allCompleted && !flawlessRunBroken && flawlessLevels.size >= BUILDS.length) {
-            unlockAchievement("flawless_world");
+            consider("flawless_world");
         }
     }
 
     if (trigger === "game_complete") {
         const allCompleted = (completedLevels.length >= BUILDS.length && completedLevels.every(Boolean));
         if (allCompleted && totalPiecesBuilt >= 27) {
-            unlockAchievement("world_builder");
+            consider("world_builder");
         }
         if (allCompleted && levelCorrectHistory.length >= BUILDS.length) {
             const sumScores = levelCorrectHistory.slice(0, BUILDS.length).reduce(function (sum, score) { return sum + score; }, 0);
             const allLevelsMin9 = levelCorrectHistory.slice(0, BUILDS.length).every(function (score) { return score >= 9; });
             if (sumScores >= 28 && allLevelsMin9) {
-                unlockAchievement("python_master");
+                consider("python_master");
             }
         }
         if (allCompleted && !flawlessRunBroken && flawlessLevels.size >= BUILDS.length) {
-            unlockAchievement("flawless_world");
+            consider("flawless_world");
         }
+    }
+    if (eligible.size === 1) {
+        unlockAchievement(eligible.values().next().value);
+    } else if (eligible.size > 1) {
+        for (const id of eligible) unlockAchievement(id, { quiet: true, defer: true });
+        CityNotifications.enqueue("achievement", "Python milestone reached!",
+            eligible.size + " trophies unlocked", "View the requirements and rewards in your collection.", openAchievements);
+        renderAchievementsGrid();
+        saveGameProgress();
     }
 }
 
-function renderAchievementsGrid() {
-    if (!worldAchievementsGrid) return;
-    if (achievementsCountBadge) {
-        achievementsCountBadge.textContent = unlockedAchievements.size + " / " + ACHIEVEMENTS.length + " UNLOCKED";
-    }
-    if (homeAchievementsBadge) {
-        homeAchievementsBadge.textContent = unlockedAchievements.size + "/" + ACHIEVEMENTS.length;
-    }
-
-    const totalPiecesBuilt = buildPieces.reduce(function (sum, count) {
-        return sum + count;
-    }, 0);
-
-    const currentState = {
-        totalPiecesBuilt: totalPiecesBuilt,
+function getLegacyTrophyProgress() {
+    return {
+        totalPiecesBuilt: buildPieces.reduce((sum, count) => sum + count, 0),
         streak: streak,
         bestStreak: bestStreak,
         totalCorrectAnswers: totalCorrectAnswers,
-        outputCorrect: outputCorrect,
-        outputAttempts: outputAttempts,
-        bugCorrect: bugCorrect,
-        bugAttempts: bugAttempts,
+        ...getSpecializationProgress(),
         attemptsByType: attemptsByType,
-        correctByType: correctByType,
         completedLevels: completedLevels,
         levelCorrectHistory: levelCorrectHistory.slice(),
         bestNoHintLevelScore: bestNoHintLevelScore,
         flawlessLevelsCount: flawlessLevels.size,
         unlockedAchievements: Array.from(unlockedAchievements)
     };
-
-    let html = "";
-    ACHIEVEMENTS.forEach(function (ach) {
-        const isUnlocked = unlockedAchievements.has(ach.id);
-        const reward = ach.rewardId ? REWARDS[ach.rewardId] : null;
-        const rarityClass = "rarity-" + (ach.rarity || "common").toLowerCase();
-
-        if (isUnlocked) {
-            html +=
-                '<div class="achievement-card unlocked ' + rarityClass + '" id="ach-card-' + ach.id + '">' +
-                '<div class="ach-icon-wrap">' + ach.icon + '</div>' +
-                '<div class="ach-info">' +
-                '<div class="ach-title-row">' +
-                '<span class="ach-name">' + escapeHtml(ach.title) + '</span>' +
-                '<span class="ach-status-badge">✓ UNLOCKED</span>' +
-                '</div>' +
-                '<div class="ach-badges-row">' +
-                '<span class="ach-rarity-badge ' + rarityClass + '">' + escapeHtml(ach.rarity) + '</span>' +
-                '</div>' +
-                '<span class="ach-desc">' + escapeHtml(ach.description) + '</span>' +
-                (reward ? '<span class="ach-reward-tag">🎁 Reward: ' + escapeHtml(reward.title) + '</span>' : '') +
-                '</div>' +
-                '</div>';
-        } else if (ach.hidden) {
-            // Secret achievement locked view: masked title with spark, ??? description, secret badge
-            html +=
-                '<div class="achievement-card locked secret ' + rarityClass + '" id="ach-card-' + ach.id + '">' +
-                '<div class="ach-icon-wrap">🔒</div>' +
-                '<div class="ach-info">' +
-                '<div class="ach-title-row">' +
-                '<span class="ach-name">⚡ THE LAST SPARK</span>' +
-                '<span class="ach-status-badge">🔒 SECRET</span>' +
-                '</div>' +
-                '<div class="ach-badges-row">' +
-                '<span class="ach-rarity-badge ' + rarityClass + '">' + escapeHtml(ach.rarity) + '</span>' +
-                '</div>' +
-                '<span class="ach-desc">???</span>' +
-                '<div class="ach-progress-row"><span class="ach-progress-badge secret-pill">🔒 Secret achievement</span></div>' +
-                (reward ? '<span class="ach-reward-tag">🎁 Reward: ' + escapeHtml(reward.title) + '</span>' : '') +
-                '</div>' +
-                '</div>';
-        } else {
-            let progressHtml = "";
-            if (ach.id === "challenge_master") {
-                const corr = currentState.correctByType || {};
-                const mcq = corr.mcq || 0;
-                const out = corr.output || 0;
-                const code = corr["code-choice"] || 0;
-                const bug = corr.bug || 0;
-                progressHtml =
-                    '<div class="ach-challenge-grid">' +
-                    '<span class="ach-type-pill' + (mcq >= 5 ? ' is-done' : '') + '">MCQ ' + mcq + '/5' + (mcq >= 5 ? ' ✓' : '') + '</span>' +
-                    '<span class="ach-type-pill' + (out >= 5 ? ' is-done' : '') + '">OUTPUT ' + out + '/5' + (out >= 5 ? ' ✓' : '') + '</span>' +
-                    '<span class="ach-type-pill' + (code >= 5 ? ' is-done' : '') + '">CODE ' + code + '/5' + (code >= 5 ? ' ✓' : '') + '</span>' +
-                    '<span class="ach-type-pill' + (bug >= 5 ? ' is-done' : '') + '">BUG ' + bug + '/5' + (bug >= 5 ? ' ✓' : '') + '</span>' +
-                    '</div>';
-            } else {
-                const progressText = (typeof ach.getProgressText === "function") ? ach.getProgressText(currentState) : "";
-                const isProgressDone = (progressText === "Completed");
-                const isProgressPending = (!progressText || progressText === "Not yet achieved");
-                if (!isProgressPending && !isProgressDone) {
-                    progressHtml = '<div class="ach-progress-row"><span class="ach-progress-badge">📊 ' + escapeHtml(progressText) + '</span></div>';
-                } else if (isProgressPending) {
-                    progressHtml = '<div class="ach-progress-row"><span class="ach-progress-badge ach-status-pill">Not yet achieved</span></div>';
-                }
-            }
-
-            html +=
-                '<div class="achievement-card locked ' + rarityClass + '" id="ach-card-' + ach.id + '">' +
-                '<div class="ach-icon-wrap">' + ach.icon + '</div>' +
-                '<div class="ach-info">' +
-                '<div class="ach-title-row">' +
-                '<span class="ach-name">' + escapeHtml(ach.title) + '</span>' +
-                '<span class="ach-status-badge">🔒 LOCKED</span>' +
-                '</div>' +
-                '<div class="ach-badges-row">' +
-                '<span class="ach-rarity-badge ' + rarityClass + '">' + escapeHtml(ach.rarity) + '</span>' +
-                '</div>' +
-                '<span class="ach-desc">' + escapeHtml(ach.description) + '</span>' +
-                progressHtml +
-                (reward ? '<span class="ach-reward-tag">🎁 Reward: ' + escapeHtml(reward.title) + '</span>' : '') +
-                '</div>' +
-                '</div>';
-        }
-    });
-
-    worldAchievementsGrid.innerHTML = html;
 }
 
+function renderAchievementsGrid() {
+    TrophyRoom.render();
+}
 
 function updateBuilding(newlyBuiltIndex) {
     const build = BUILDS[currentBuildIndex];
@@ -5745,7 +5399,7 @@ function selectLevelFromMap(targetIndex) {
     // If all levels are already completed, show final victory screen
     if (completedLevels.every(Boolean)) {
         if (worldMapScreen) worldMapScreen.style.display = "none";
-        if (achievementsScreen) achievementsScreen.style.display = "none";
+        TrophyRoom.close();
         if (gameScreen) gameScreen.style.display = "block";
         showGameComplete();
         return;
@@ -5755,7 +5409,7 @@ function selectLevelFromMap(targetIndex) {
 
     // Hide world map, achievements and start screen, show game screen
     if (worldMapScreen) worldMapScreen.style.display = "none";
-    if (achievementsScreen) achievementsScreen.style.display = "none";
+    TrophyRoom.close();
     if (startScreen) startScreen.style.display = "none";
     if (gameScreen) gameScreen.style.display = "block";
 
@@ -5850,36 +5504,13 @@ function openWorldMap(origin) {
     updateMapBackButton();
     if (gameScreen) gameScreen.style.display = "none";
     if (startScreen) startScreen.style.display = "none";
-    if (achievementsScreen) achievementsScreen.style.display = "none";
+    TrophyRoom.close();
     if (worldMapScreen) worldMapScreen.style.display = "block";
     renderWorldMap();
 }
 
-// Dedicated Achievements Screen Origin Tracking & Navigation
-let achievementsOrigin = "title"; // "game" or "title"
-
-function updateAchievementsBackButton() {
-    if (!achievementsBackBtn) return;
-    if (achievementsOrigin === "city") {
-        achievementsBackBtn.innerHTML = "<span>← RETURN TO CITY</span>";
-    } else if (achievementsOrigin === "game") {
-        achievementsBackBtn.innerHTML = "<span>← BACK TO GAME</span>";
-    } else {
-        achievementsBackBtn.innerHTML = "<span>← BACK / HOME</span>";
-    }
-}
-
-function openAchievements(origin) {
-    if (origin) {
-        achievementsOrigin = origin;
-    } else if (gameScreen && gameScreen.style.display !== "none") {
-        achievementsOrigin = "game";
-    } else {
-        achievementsOrigin = "city";
-    }
-    updateAchievementsBackButton();
-    if (achievementsScreen) achievementsScreen.style.display = "flex";
-    renderAchievementsGrid();
+function openAchievements() {
+    TrophyRoom.open();
 }
 
 // PHASE 10: Clean level retry helper (used by both TRY AGAIN button and World Map retry)
@@ -6388,6 +6019,7 @@ function handleAnswer(selectedIndex) {
     totalQuestionsAttempted++;
     attemptsByType[qType] = (attemptsByType[qType] || 0) + 1;
     levelAttemptsByType[qType] = (levelAttemptsByType[qType] || 0) + 1;
+    ChallengeCredit.record(currentQuestion.id, qType, isCorrect, true);
     if (qType === "output") outputAttempts++;
     else if (qType === "bug") bugAttempts++;
 
@@ -8065,7 +7697,7 @@ if (homeWorldMapBtn) {
 if (homeAchievementsBtn) {
     homeAchievementsBtn.addEventListener("click", function () {
         AudioManager.playSound("click");
-        openAchievements("title");
+        openAchievements();
     });
 }
 
@@ -8188,42 +7820,23 @@ if (mapBackBtn) {
     });
 }
 
-// Bind Dedicated Achievements Actions & Navigation
+// Trophy Room close returns to the opener. The footer takes players to the city.
 if (achievementsBackBtn) {
     achievementsBackBtn.addEventListener("click", function () {
         AudioManager.playSound("click");
-        if (achievementsOrigin === "city") {
-            achievementsScreen.style.display = "none";
-            if (window.CityEngine) window.CityEngine.render();
-        } else if (achievementsOrigin === "game") {
-            achievementsScreen.style.display = "none";
-            gameScreen.style.display = "block";
-            if (lives === 0) {
-                resetLevelForRetry(currentBuildIndex);
-            } else if (successfulCorrectAnswers === 0) {
-                showMissionBriefing(currentBuildIndex);
-            } else {
-                if (missionBriefingCard) missionBriefingCard.style.display = "none";
-                if (questionCard) questionCard.style.display = "block";
-                if (!currentQuestion || !questionText.textContent || questionText.textContent === "Loading question...") {
-                    loadQuestion();
-                }
-            }
-        } else {
-            achievementsScreen.style.display = "none";
-            startScreen.style.display = "block";
-        }
+        TrophyRoom.close();
+        if (gameScreen) gameScreen.style.display = "none";
+        if (worldMapScreen) worldMapScreen.style.display = "none";
+        if (startScreen) startScreen.style.display = "none";
+        window.CityEngine?.render();
+        document.getElementById("city-canvas")?.focus();
     });
 }
 
-const achCloseBtn = document.getElementById("achievements-modal-close");
-if (achCloseBtn) {
-    achCloseBtn.addEventListener("click", function() {
-        AudioManager.playSound("click");
-        achievementsScreen.style.display = "none";
-        if (window.CityEngine) window.CityEngine.render();
-    });
-}
+document.getElementById("achievements-modal-close")?.addEventListener("click", function () {
+    AudioManager.playSound("click");
+    TrophyRoom.close();
+});
 
 if (openWorldMapBtn) {
     openWorldMapBtn.addEventListener("click", function () {
@@ -8235,7 +7848,7 @@ if (openWorldMapBtn) {
 if (openAchievementsBtn) {
     openAchievementsBtn.addEventListener("click", function () {
         AudioManager.playSound("click");
-        openAchievements("game");
+        openAchievements();
     });
 }
 
@@ -8883,7 +8496,7 @@ window.startBuildingUpgradeCheck = function (x, y, building, cost, targetTier) {
 function handleCityChallengeModalAnswer(selectedIndex) {
     const sess = window.CityChallengeSession;
     const question = currentQuestion;
-    if (!sess || !question) return;
+    if (!sess || !question || isAnswerLocked) return;
     if (sess.mode === "crisis" && (sess.completed ||
         window.CityCrisisManager.state.activeCrisisId !== sess.crisisId ||
         (sess.crisisId === "grid_overload" && PoweringUp.active()))) return;
@@ -8898,10 +8511,10 @@ function handleCityChallengeModalAnswer(selectedIndex) {
     totalQuestionsAttempted++;
     const qType = question.type || "mcq";
     attemptsByType[qType] = (attemptsByType[qType] || 0) + 1;
+    ChallengeCredit.record(question.id, qType, isCorrect);
 
     if (isCorrect) {
         totalCorrectAnswers++;
-        correctByType[qType] = (correctByType[qType] || 0) + 1;
         answerButtons[selectedIndex].classList.add("btn-correct", "btn-pop");
         streak += 1;
         if (streak > bestStreak) bestStreak = streak;
@@ -9175,7 +8788,7 @@ if (hudDailyBtn) {
 if (hudAchievementsBtn) {
     hudAchievementsBtn.addEventListener("click", function () {
         AudioManager.playSound("click");
-        openAchievements("city");
+        openAchievements();
     });
 }
 
@@ -9189,7 +8802,7 @@ if (hudReviewBtn) {
 if (hudRecordsBtn) {
     hudRecordsBtn.addEventListener("click", function () {
         AudioManager.playSound("click");
-        openAchievements("city");
+        openAchievements();
     });
 }
 
@@ -9236,7 +8849,7 @@ function openHallOfRecords() {
         const curDailyBest = (typeof dailyStreak !== "undefined" && dailyStreak.bestStreak) || 0;
         const curTotalXp = (typeof totalXp !== "undefined") ? totalXp : 0;
         const curBestAcc = (typeof sessionPersonalRecords !== "undefined" && sessionPersonalRecords.bestLevelAccuracy) || 0;
-        const unlockedCount = (typeof unlockedAchievements !== "undefined") ? unlockedAchievements.size : 0;
+
         
         let completedBuildings = 0;
         if (window.CityEngine && window.CityEngine.buildings) {
@@ -9280,7 +8893,7 @@ function openHallOfRecords() {
                 <span class="record-stat-icon">🏆</span>
                 <div class="record-stat-info">
                     <span class="record-stat-label">MILESTONE BADGES</span>
-                    <span class="record-stat-val">${unlockedCount} / 16 Unlocked</span>
+                    <span class="record-stat-val"><span data-achievement-count>${TrophyRoom.countLabel()}</span> Unlocked</span>
                     <span class="record-stat-sub">Permanent trophies secured</span>
                 </div>
             </div>
@@ -9328,7 +8941,7 @@ if (recordsToAchBtn) {
     recordsToAchBtn.onclick = function () {
         if (window.AudioManager) window.AudioManager.playSound("click");
         closeHallOfRecords();
-        openAchievements("city");
+        openAchievements();
     };
 }
 
@@ -9521,6 +9134,7 @@ const CityQuestManager = {
         });
 
         if (window.AudioManager) AudioManager.playSound("levelCompleted");
+        MayorLegacy.evaluate();
         if (typeof showToast === "function") {
             showToast(
                 "achievement",
@@ -9579,6 +9193,7 @@ const CityQuestManager = {
             if (progressEl) progressEl.textContent = CITY_QUEST_CHAIN.length + " / " + CITY_QUEST_CHAIN.length;
             if (rewardEl) rewardEl.textContent = "✅ All Rewards Claimed";
             if (claimBtn) claimBtn.style.display = "none";
+            MayorGoalsPanel.render(null);
             return;
         }
 
@@ -9603,6 +9218,7 @@ const CityQuestManager = {
             claimBtn.textContent = "Claim";
             claimBtn.style.display = isReady ? "inline-flex" : "none";
         }
+        MayorGoalsPanel.render(quest);
         Neighborhood.refresh(quest, this.state, isReady);
         PoweringUp.refresh(quest, this.state);
     }
@@ -9704,7 +9320,9 @@ const CityCrisisManager = {
         const active = this.getActiveCrisis();
         if (active) {
             alertEl.style.display = "inline-flex";
-            alertEl.textContent = "⚠️ CITY CRISIS";
+            const names = { traffic_jam: "Traffic Jam", syntax_outbreak: "Syntax Outbreak", grid_overload: "Grid Overload" };
+            alertEl.textContent = "⚠ " + names[active.id];
+            alertEl.setAttribute("aria-label", names[active.id] + " · Open crisis");
             alertEl.title = active.id === "grid_overload" && PoweringUp.active()
                 ? "Grid overload · Open the City Engineer's assignment"
                 : active.title + " — Click to solve 2 Python fixes (+200 🪙, +100 XP)";
@@ -9730,7 +9348,7 @@ const CityCrisisManager = {
         this.updateHUDAlert();
 
         if (typeof showToast === "function") {
-            showToast("warning", "⚠️ CITY CRISIS!", chosen.title, "Click ⚠️ CITY CRISIS in the Top HUD to solve 2 Python fixes (+200 🪙, +100 XP)!", chosen.icon || "🚨");
+            showToast("warning", "⚠️ CITY CRISIS!", chosen.title, "Open the named crisis in the city HUD to solve two Python fixes.", chosen.icon || "🚨");
         }
         if (window.AudioManager && !(opts && opts.silent)) {
             AudioManager.playSound("wrong");
@@ -9792,6 +9410,8 @@ const CityCrisisManager = {
     openModal: function () {
         const crisis = this.getActiveCrisis();
         if (!crisis || !cityChallengeModal) return;
+        if (cityChallengeModal.style.display === "flex" &&
+            window.CityChallengeSession?.crisisId === crisis.id) return;
         if (crisis.id === "grid_overload" && PoweringUp.active()) {
             PoweringUp.openFromCrisis();
             return;
@@ -9822,6 +9442,7 @@ const CityCrisisManager = {
         this.state.resolvedCount++;
         this.state.ticksSinceLastCrisis = 0;
         this.updateHUDAlert();
+        if (!chapterClaimed) MayorLegacy.evaluate();
         return true;
     },
 
@@ -9834,6 +9455,7 @@ const CityCrisisManager = {
         this.state.resolvedCount = (this.state.resolvedCount || 0) + 1;
         this.state.ticksSinceLastCrisis = 0;
         this.updateHUDAlert();
+        MayorLegacy.evaluate();
         saveGameProgress();
         return resolved;
     }
@@ -9845,12 +9467,15 @@ window.triggerCityCrisis = function (typeId) {
 
 // The save loader calls both managers. Register them before restoring the city.
 PythonWorkshop.init();
+Construction.init();
 Neighborhood.init();
 PoweringUp.init();
+MayorGoalsPanel.init();
+document.getElementById("hud-utility-warnings")?.addEventListener("click", () => window.CityCanvas.openShop("community"));
+TrophyRoom.init(getLegacyTrophyProgress);
 CityQuestManager.init();
 CityCrisisManager.init();
 // Initial Setup on load (V11-A)
-checkAchievementVersionMigration();
 loadGameProgress();
 switchScene(currentBuildIndex);
 updateBuilding(-1);
@@ -9865,5 +9490,8 @@ if (window.CityEngine && typeof window.CityEngine.init === "function") {
     CityCrisisManager.reconcileStarterSave();
     window.CityEngine.updateHUD();
     PoweringUp.startObserving();
+    checkAchievementVersionMigration();
+    MayorLegacy.start();
+    if (window.CityCanvas) ConstructionPermits.restoreOwned(window.CityCanvas);
 }
 

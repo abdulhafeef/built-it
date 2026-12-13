@@ -1,96 +1,5 @@
 "use strict";
 
-const output = document.getElementById("test-output");
-const saves = new Map();
-const saveKey = "BUILD_IT_SAVE";
-const prerequisites = ["road_planner", "first_shift", "plank_order", "growing_neighborhood", "python_apprentice", "open_for_business"];
-const neighborhoodPuzzles = prerequisites.slice(0, 3);
-const bungalowPuzzles = ["bungalow_budget", "bungalow_inspection", "bungalow_delivery", "bungalow_tiles"];
-const powerPuzzles = ["power_diagnosis", "power_controller", "power_generators"];
-
-let page;
-let frame;
-let checks = 0;
-
-function assert(condition, description) {
-    if (!condition) throw new Error(description);
-    checks++;
-    output.textContent += "PASS " + description + "\n";
-}
-
-// Keep test writes in memory, with a new game instance on every reload.
-window.chapterTestStorage = {
-    getItem: key => saves.get(key) ?? null,
-    setItem: (key, value) => saves.set(key, String(value)),
-    removeItem: key => saves.delete(key)
-};
-
-async function loadCity(save) {
-    if (save) saves.set(saveKey, JSON.stringify(save));
-    frame?.remove();
-    frame = document.createElement("iframe");
-    frame.title = "Isolated test city";
-    frame.width = "1024";
-    frame.height = "680";
-    frame.srcdoc = page;
-    const loaded = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
-    document.body.append(frame);
-    await loaded;
-    const win = frame.contentWindow;
-    if (!win.CityCanvas?.canvas) throw new Error("The game did not initialize");
-    // Steps advance the economy explicitly so wall-clock income cannot affect assertions.
-    win.clearInterval(win.CityEngine.economyTickTimer);
-    return {
-        win,
-        city: win.CityCanvas,
-        engine: win.CityEngine,
-        quests: win.CityQuestManager,
-        crises: win.CityCrisisManager,
-        get: id => win.document.getElementById(id)
-    };
-}
-
-function currentSave() {
-    return JSON.parse(saves.get(saveKey));
-}
-
-function submit(game) {
-    game.get("mission-form").requestSubmit(game.get("mission-check"));
-}
-
-function choose(game, index, name = "workshop-option") {
-    game.get("workshop-controls").querySelectorAll('input[name="' + name + '"]')[index].click();
-}
-
-function next(game, count) {
-    assert(!game.get("workshop-next").hidden && game.get("mission-prize").textContent.includes(count),
-        "Correct answer shows Next Challenge and " + count);
-    game.get("workshop-next").click();
-}
-
-function order(game, target) {
-    const rows = game.get("workshop-controls").querySelector("ol");
-    target.forEach((text, index) => {
-        let current = Array.from(rows.children).findIndex(row => row.querySelector("code").textContent === text);
-        while (current > index) {
-            rows.children[current].querySelector("button").click();
-            current--;
-        }
-    });
-}
-
-function roadside(game, valid = true) {
-    return game.city.grid.flat().find(tile => tile.type === "grass" && !tile.building &&
-        game.city.isBuildingRoadConnected(tile.x, tile.y) === valid);
-}
-
-function build(game, variant) {
-    const tile = roadside(game);
-    game.city.selectCatalogItem(variant, true);
-    game.city.handleTileClick(tile.x, tile.y);
-    return tile.building?.variantId === variant;
-}
-
 function chapterState(solvedMissions = neighborhoodPuzzles.concat(bungalowPuzzles)) {
     return { currentIndex: 6, claimedIds: prerequisites, solvedMissions, pythonCorrectCount: 7 };
 }
@@ -147,6 +56,7 @@ async function testBungalow(game) {
     game.get("workshop-place-from-dialog").click();
     const tile = roadside(game);
     game.city.handleTileClick(tile.x, tile.y);
+    acceptConstruction(game);
     assert(tile.building?.variantId === "house_medium" && game.get("city-quest-claim-btn").style.display !== "none",
         "Bungalow workshop still leads to placement and Claim Reward");
 }
@@ -290,11 +200,15 @@ async function testExistingPlant(save) {
     });
     game.win.triggerCityCrisis("grid_overload");
     assert(game.crises.getActiveCrisis().id === "syntax_outbreak", "A Chapter 2 grid trigger cannot replace an active syntax crisis");
-    for (let i = 0; i < 7; i++) build(game, "house_small");
+    // Reach the same oversized-grid case using a legal mix of houses.
+    for (const variant of ["house_small", "house_small", "house_medium", "house_medium", "house_medium"]) {
+        if (!build(game, variant)) throw new Error("Unable to seed oversized-grid fixture: " + variant);
+    }
     assert(game.get("power-preview").textContent.includes("still short"), "Capacity preview warns when one plant will not meet demand");
     game.get("power-action").click();
     const tile = roadside(game);
     game.city.handleTileClick(tile.x, tile.y);
+    acceptConstruction(game);
     assert(game.engine.services.powerShortage && game.get("city-quest-claim-btn").style.display === "none" &&
         game.get("power-report").hidden && game.crises.getActiveCrisis().id === "syntax_outbreak",
         "One plant does not falsely restore an oversized grid or clear an unrelated crisis");
@@ -322,16 +236,7 @@ async function testExistingPlant(save) {
 }
 
 async function run() {
-    const html = await (await fetch("index.html")).text();
-    page = html.replace("<head>", `<head><script>
-        for (const method of ["getItem", "setItem", "removeItem"]) {
-            const original = Storage.prototype[method];
-            Storage.prototype[method] = function (...args) {
-                if (this === localStorage) return parent.chapterTestStorage[method](...args);
-                return original.apply(this, args);
-            };
-        }
-    <\/script>`);
+    await prepareTestPage();
     const fresh = await loadCity();
     fresh.win.saveGameProgress();
     const setup = currentSave();
@@ -352,6 +257,7 @@ async function run() {
     saves.clear();
     fixture = await loadCity();
     await testBungalow(fixture);
+    assert(browserErrors.length === 0, ["No unexpected JavaScript or console errors", ...browserErrors].join(" · "));
     output.textContent += "CHAPTER TESTS COMPLETE: " + checks + " PASSED";
     document.title = "Chapter Gameplay Tests Passed";
 }

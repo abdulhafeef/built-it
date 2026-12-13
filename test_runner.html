@@ -85,7 +85,7 @@
                 <button id="hud-achievements-btn" class="hud-btn" type="button" title="Trophy Room &amp; Achievements" aria-label="Achievements">
                     <span class="hud-btn-icon">🏆</span>
                     <span class="hud-btn-label">TROPHIES</span>
-                    <span id="hud-achievements-count" class="hud-badge">0/16</span>
+                    <span id="hud-achievements-count" class="hud-badge" data-achievement-count></span>
                 </button>
                 <button id="hud-review-btn" class="hud-btn" type="button" title="Mistake Review System" aria-label="Mistake Review">
                     <span class="hud-btn-icon">📖</span>
@@ -503,7 +503,7 @@
                 <button id="home-achievements-btn" class="home-nav-btn btn-home-achievements" type="button">
                     <span class="home-nav-icon">🏆</span>
                     <span class="home-nav-text">ACHIEVEMENTS</span>
-                    <span id="home-achievements-badge" class="home-badge-mini">0/16</span>
+                    <span id="home-achievements-badge" class="home-badge-mini" data-achievement-count></span>
                 </button>
             </div>
         </div>
@@ -613,42 +613,40 @@
         <!-- 1.6. ACHIEVEMENTS & TROPHY COLLECTION SCREEN   -->
         <!-- ============================================== -->
 
-        <div id="achievements-screen" class="achievements-screen modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="achievements-title">
-            <div class="review-modal-card achievements-modal-card">
-                <div class="modal-header">
-                    <div>
-                        <span class="modal-badge">🏆 METROPOLITAN RECORDS</span>
-                        <h2 id="achievements-title" class="modal-title">TROPHY ROOM & ACHIEVEMENTS</h2>
-                    </div>
-                    <button id="achievements-modal-close" class="modal-close-btn" type="button" aria-label="Close dialog">✕</button>
+    <dialog id="achievements-screen" class="trophy-room" style="display: none;" aria-labelledby="achievements-title">
+        <header class="trophy-header">
+            <h2 id="achievements-title">Trophy Room</h2>
+            <button id="achievements-modal-close" type="button" aria-label="Close Trophy Room">✕</button>
+        </header>
+        <div class="trophy-content" tabindex="0" role="region" aria-label="Trophy collection">
+            <section class="trophy-summary" aria-labelledby="trophy-collection-title">
+                <div class="trophy-summary-heading">
+                    <h3 id="trophy-collection-title">Trophy Collection</h3>
+                    <strong id="achievements-count-badge" data-achievement-count></strong>
                 </div>
-                <div class="achievements-screen-header">
-                    <p class="achievements-screen-subtitle">Your permanently unlocked badges and achievements remain forever across games.</p>
-
-                    <div class="achievements-stats-bar">
-                        <div class="ach-stat-chip">
-                            <span class="ach-chip-label">COLLECTION STATUS</span>
-                            <span id="achievements-count-badge" class="ach-chip-val">0 / 16 UNLOCKED</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Full Achievements Grid (All 12 achievements) -->
-                <div id="world-achievements-grid" class="achievements-grid">
-                    <!-- Dynamically rendered via script.js -->
-                </div>
-
-                <!-- Achievements Footer Actions -->
-                <div class="achievements-footer-actions">
-                    <button id="achievements-back-btn" class="map-secondary-btn" type="button">
-                        <span>← BACK / HOME</span>
-                    </button>
+                <progress id="trophy-total-progress" aria-label="Overall collection progress"></progress>
+            </section>
+            <section class="trophy-recent" aria-labelledby="trophy-recent-title">
+                <h3 id="trophy-recent-title">Recently Unlocked</h3>
+                <p id="trophy-recent-empty">New trophies will appear here.</p>
+                <ul id="trophy-recent-list"></ul>
+            </section>
+            <div class="trophy-filters">
+                <label for="trophy-category">Category <select id="trophy-category"></select></label>
+                <div id="trophy-status" role="group" aria-label="Filter trophies by status">
+                    <button type="button" data-status="all" aria-pressed="true">All</button>
+                    <button type="button" data-status="unlocked" aria-pressed="false">Unlocked</button>
+                    <button type="button" data-status="locked" aria-pressed="false">Locked</button>
                 </div>
             </div>
+            <p id="trophy-empty" role="status" hidden>No trophies match these filters.</p>
+            <div id="world-achievements-grid" class="trophy-grid"></div>
         </div>
+        <footer class="trophy-footer">
+            <button id="achievements-back-btn" class="quest-claim-btn" type="button">Return to City</button>
+        </footer>
+    </dialog>
 
-        <!-- ============================================== -->
-        <!-- 1.7. HALL OF RECORDS / PERSONAL RECORDS MODAL  -->
         <!-- ============================================== -->
         <div id="hall-of-records-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="records-modal-title">
             <div class="review-modal-card records-modal-card">
@@ -1005,11 +1003,22 @@
     </div>
 
     <!-- SCRIPTS -->
+    <script src="cityBalance.js"></script>
     <script src="cityEngine.js"></script>
     <script src="pythonWorkshop.js"></script>
     <script src="neighborhood.js"></script>
     <script src="powerChallenges.js"></script>
     <script src="poweringUp.js"></script>
+    <script src="achievementCatalog.js"></script>
+    <script src="mayorGoals.js"></script>
+    <script src="mayorLegacy.js"></script>
+    <script src="mayorGoalsPanel.js"></script>
+    <script src="trophyArtwork.js"></script>
+    <script src="trophyRoom.js"></script>
+    <script src="construction.js"></script>
+    <script src="constructionPermits.js"></script>
+    <script src="cityNotifications.js"></script>
+    <script src="challengeCredit.js"></script>
     <script src="script.js"></script>
 
 

@@ -191,7 +191,9 @@ const PythonWorkshop = (() => {
             const q = currentPuzzle;
             const check = byId("mission-check");
             if (!dialog.open || !q || check.disabled || !session.canAnswer()) return;
-            if (!chooseAnswer(q, input)) {
+            const correct = chooseAnswer(q, input);
+            ChallengeCredit.workshop(q, correct);
+            if (!correct) {
                 showFeedback("Try again. " + q.hint);
                 if (!input.hidden) {
                     input.setAttribute("aria-invalid", "true");
@@ -201,7 +203,13 @@ const PythonWorkshop = (() => {
             }
             check.disabled = true;
             const result = session.onCorrect(q);
-            if (!session.puzzles) return;
+            if (!session.puzzles) {
+                if (result?.completion) {
+                    showFeedback(result.feedback);
+                    showCompletion(result.completion);
+                }
+                return;
+            }
             byId("mission-hint").hidden = true;
             input.removeAttribute("aria-invalid");
             window.AudioManager?.playSound("correct");

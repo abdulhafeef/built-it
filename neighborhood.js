@@ -280,6 +280,7 @@ const Neighborhood = (() => {
                     manager.state.solvedMissions.push(q.id);
                     manager.recordCorrectAnswer();
                     window.applyPythonChallengeRewards({ baseXp: 10, baseCoins: 0, fixedXp: true });
+                    MayorLegacy.evaluate();
                 }
                 const active = manager.getActiveQuest();
                 const canPlace = canPlaceWorkshopBungalow(active, manager.state, Boolean(manager.getActiveProgress(active)));
@@ -306,6 +307,7 @@ const Neighborhood = (() => {
 
     return {
         quests, init, refresh, inProgress,
+        workshopProgress: state => state ? workshop.filter(q => solved(state, q.id)).length : 0,
         isPuzzleId: id => quests.some(q => q.id === id) || workshop.some(q => q.id === id)
     };
 })();
