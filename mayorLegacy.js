@@ -84,7 +84,7 @@ const MayorLegacy = (() => {
             if (value >= target) eligible.push(achievement);
         }
         const goalsEarned = [];
-        if (!window.CityQuestManager.getActiveQuest()) {
+        if (CityBudget.active() || !window.CityQuestManager.getActiveQuest()) {
             for (const goal of MAYOR_GOALS) {
                 const [value, target] = goal.progress(city);
                 if (value < target || data.completedGoals.includes(goal.id)) continue;
@@ -133,7 +133,7 @@ const MayorLegacy = (() => {
     }
 
     function pinGoal(id) {
-        if (window.CityQuestManager.getActiveQuest() || !validGoal(id)) return false;
+        if ((window.CityQuestManager.getActiveQuest() && !CityBudget.active()) || !validGoal(id)) return false;
         data.pinnedGoal = id;
         saveGameProgress();
         return true;

@@ -378,7 +378,7 @@
         commerce:    { id: "commerce",    label: "Commercial",  unlockLevel: 1, defaultVariant: "shop_supplies",    variants: ["shop_supplies", "shop_hardware", "community_market", "shop_furniture", "shop_garden", "shop_donut", "shop_fashion", "shop_fastfood", "shop_appliances", "shop_sports", "shop_toy", "shop_restoration", "shop_country", "shop_dessert", "shop_vu"] },
         services:    { id: "services",    label: "Civic",       unlockLevel: 3, defaultVariant: "service_solar",    variants: ["service_solar", "service_water", "community_police", "community_fire", "community_hospital", "community_stadium"] },
         education:   { id: "education",   label: "Education",   unlockLevel: 4, defaultVariant: "community_library",variants: ["community_library", "education_academy", "community_university", "community_tv"] },
-        parks:       { id: "parks",       label: "Decorations", unlockLevel: 1, defaultVariant: "nature_tree",      variants: ["nature_tree", "decor_fir", "decor_wildflowers", "decor_garden_beds", "garden_plaza", "decor_playground", "park_tech"] }
+        parks:       { id: "parks",       label: "Decorations", unlockLevel: 1, defaultVariant: "nature_tree",      variants: ["festival_banner", "nature_tree", "decor_fir", "decor_wildflowers", "decor_garden_beds", "garden_plaza", "decor_playground", "park_tech"] }
     };
 
     const BUILDING_CATALOG = {
@@ -1123,6 +1123,11 @@
         // ====================================================================
         // 4. DECORATIONS (Parks, Trees & Plazas)
         // ====================================================================
+        festival_banner: {
+            id: "festival_banner", toolId: "parks", shopTab: "decorations", category: "Decorations",
+            name: "Festival Banner", icon: "🎏", unlockLevel: 1, cost: 0, quota: [1, 1], cosmetic: true,
+            shortEffect: "Living City festival keepsake", zoning: "Township Culture"
+        },
         nature_tree: {
             id: "nature_tree",
             toolId: "parks",
@@ -1319,6 +1324,7 @@
     // ========================================================================
     const CityCanvas = {
         CATALOG: BUILDING_CATALOG,
+        ROAD_COST: ROAD_BUILD_COST,
         CATEGORIES: CITY_CATEGORIES,
         ROAD_BUILD_COST: ROAD_BUILD_COST,
         container: null,
@@ -1435,6 +1441,7 @@
 
             // Event bindings
             this.bindEvents();
+            document.addEventListener("visibilitychange", () => { if (!document.hidden) this.startAmbientLoop(); });
 
             // Setup floating build toolbar & level locks
             this.setupBuildToolbar();
@@ -1674,6 +1681,7 @@
             if (!spec) return null;
             const lvl = Math.max(1, Number(cityLevel) || 1);
             const builtCount = this.getPlacedVariantCount(variantId, spec.shopTab === "decorations");
+            if (spec.cosmetic) return { variantId, builtCount, maxCount: 1, remaining: Math.max(0, 1 - builtCount) };
             if (Array.isArray(spec.quota) && spec.quota.length >= 2) {
                 const baseCap = spec.quota[0];
                 const stepLvl = Math.max(2, (spec.unlockLevel || 1) + 2);
@@ -1871,7 +1879,11 @@
             const services = window.CityEngine?.calculateServices(0, totals) || {
                 ...totals, powerShortage: powerDemand > powerCapacity, waterShortage: waterDemand > waterCapacity
             };
-            const happiness = CityBalance.happiness(normalHappiness, services);
+            const roads = CityRoads.get(this);
+            const coveredHomeIds = roads ? (proposal ? CityRoads.coverage(roads, proposal) : roads.cover) : new Set();
+            const coveredHomes = coveredHomeIds.size;
+            const coverageBonus = Math.min(6, coveredHomes);
+            const happiness = CityBalance.happiness(normalHappiness + coverageBonus, services);
             const productionFactor = services.powerShortage || services.waterShortage ? 0.5 : 1;
             for (const rate of rates) {
                 if (rate.stats.goodsDeltaPerTick > 0) {
@@ -1898,6 +1910,9 @@
                 rates,
                 services,
                 happiness,
+                coveredHomes,
+                coveredHomeIds,
+                coverageBonus,
                 happinessPct: happiness.value
             };
         },
@@ -2450,6 +2465,7 @@
         },
 
         notifyCityChanged() {
+            CityRoads.invalidate();
             if (window.CityEngine && typeof window.CityEngine.onCanvasChanged === "function") {
                 window.CityEngine.onCanvasChanged();
             }
@@ -2948,6 +2964,10 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.scale(dpr, dpr);
 
+            if (itemId === "festival_banner") {
+                this.drawFestivalBanner(ctx, w / 2 - 14, h / 2 - 18);
+                return;
+            }
             const mapKey = itemId === "nature_tree" ? "tree" : itemId;
             const sp = ISOCITY_MAIN_SPRITES[mapKey];
             const sheet = sp ? images[sp.sheet] : null;
@@ -3063,6 +3083,7 @@
                     "community_stadium"
                 ],
                 decorations: [
+                    ...(LivingChapters.festivalEarned() ? ["festival_banner"] : []),
                     "nature_tree",
                     "decor_fir",
                     "decor_wildflowers",
@@ -3311,6 +3332,7 @@
 
         setTool(tool, guided = false) {
             Construction.cancel();
+            CityLife.previewCoverage(null);
             const wasGuided = this.guidedPlacement;
             this.guidedPlacement = guided;
             if (tool !== "move" && this.movingBuilding) {
@@ -3554,7 +3576,7 @@
             const outputParts = [];
             if (stats.pop > 0) outputParts.push(`+${stats.pop} Pop`);
             if (stats.popCapBonus > 0) outputParts.push(`+${stats.popCapBonus} Max Pop`);
-            if (stats.coinsPerTick > 0) outputParts.push(`+${stats.coinsPerTick} 🪙/10s`);
+            if (stats.coinsPerTick > 0) outputParts.push(`+${stats.coinsPerTick} coins${CityBudget.unit()}`);
             if (goodsProduced > 0) outputParts.push(`+${goodsProduced} 📦/10s`);
             if (stats.goodsDeltaPerTick < 0) outputParts.push(`uses ${Math.abs(stats.goodsDeltaPerTick)} 📦`);
             if (stats.powerOut > 0) outputParts.push(`+${stats.powerOut} MW ⚡`);
@@ -3566,6 +3588,7 @@
                 outputParts.push(`+${Math.round(boost * (stats.connected ? 1 : 0.25))}% Nearby 🪙`);
             }
             const outputSummary = outputParts.join(" • ") || spec.shortEffect;
+            const resident = LivingChapters.resident(this.grid[y]?.[x]);
 
             const utilParts = [];
             if (stats.powerDemand > 0) utilParts.push(`-${stats.powerDemand} MW`);
@@ -3624,6 +3647,7 @@
                             <span class="inspector-stat-val inspector-muted-tip">${spec.toolId === "residential" ? "+15% 🪙 next to Park" : "+15% 🪙 next to Industry"}</span>
                         </div>` : "")}
                     </div>
+                    ${resident ? `<p class="resident-request">${resident}</p>` : ""}
                     <div class="inspector-actions" style="flex-wrap: wrap;">
                         ${isProductionBuilding ? `
                         <button type="button" id="inspector-production-btn" class="inspector-action-btn produce">
@@ -3842,6 +3866,7 @@
 
             // 3. Selection highlight underneath buildings (#60a5fa)
             this.drawTileSelectionHighlight(ctx);
+            CityLife.overlay(ctx, gridToScreen, TILE_WIDTH, TILE_HEIGHT);
 
             // 4. Depth-sorted IsoCity sprite buildings & trees
             this.drawObjectsAndBuildings(ctx);
@@ -4052,23 +4077,22 @@
         },
 
         startAmbientLoop() {
-            if (this.ambientAnimFrameId !== null) return;
-            if (!this.hasAmbientAnimatedBuildings() && !this.hasAnimatedWater() && this.smokeParticles.length === 0) return;
-            this.lastAmbientTime = Date.now();
-            const tick = () => {
-                const hasTargets = this.hasAmbientAnimatedBuildings() || this.hasAnimatedWater();
-                if (!hasTargets && this.smokeParticles.length === 0) {
+            if (this.ambientAnimFrameId !== null || document.hidden) return;
+            const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+            if (reduced.matches) return;
+            this.lastAmbientTime = performance.now();
+            const tick = (now) => {
+                if (document.hidden || reduced.matches || !this.canvas?.isConnected) {
                     this.ambientAnimFrameId = null;
                     return;
                 }
-                if (typeof document === "undefined" || !document.hidden) {
-                    const now = Date.now();
-                    const dt = Math.max(0.008, Math.min(0.05, (now - (this.lastAmbientTime || now)) / 1000));
+                const delta = now - this.lastAmbientTime;
+                if (delta >= (CityLife.getMode() === "low" ? 49 : 28)) {
+                    const dt = Math.min(.075, delta / 1000);
                     this.lastAmbientTime = now;
                     this.updateAmbientAnimations(dt, now);
+                    CityLife.update(dt, this);
                     this.render();
-                } else {
-                    this.lastAmbientTime = Date.now();
                 }
                 this.ambientAnimFrameId = requestAnimationFrame(tick);
             };
@@ -4933,6 +4957,7 @@
                 }
             }
 
+            renderQueue.push(...CityLife.drawItems());
             renderQueue.sort((a, b) => {
                 if (a.depth !== b.depth) return a.depth - b.depth;
                 return a.y - b.y;
@@ -4940,7 +4965,9 @@
 
             renderQueue.forEach(item => {
                 const { screenX, screenY } = gridToScreen(item.x, item.y);
-                if (item.type === "building") {
+                if (item.type === "city_actor") {
+                    CityLife.draw(ctx, screenX, screenY, item.agent, TILE_WIDTH, TILE_HEIGHT);
+                } else if (item.type === "building") {
                     this.drawBuilding(ctx, screenX, screenY, item.tile, false, null, item.x, item.y);
                 } else if (item.type === "tree") {
                     const dv = (item.tile && item.tile.decorVariant) || "nature_tree";
@@ -4975,9 +5002,37 @@
         },
 
         // Unified IsoCity illustrated sprite building renderer (ZERO procedural polygon buildings)
+        drawFestivalBanner(ctx, x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = "#76573c";
+            ctx.fillRect(0, 2, 2, 31);
+            ctx.fillRect(26, 2, 2, 31);
+            ctx.strokeStyle = "#f1d5a0";
+            ctx.beginPath();
+            ctx.moveTo(1, 3);
+            ctx.quadraticCurveTo(14, 11, 27, 3);
+            ctx.stroke();
+            for (const [i, color] of ["#ef7255", "#e4b84c", "#409cce", "#7ab67c"].entries()) {
+                ctx.fillStyle = color;
+                const base = i * 6 + 3;
+                const drop = i === 1 || i === 2 ? 7 : 5;
+                ctx.beginPath();
+                ctx.moveTo(base, drop);
+                ctx.lineTo(base + 6, drop);
+                ctx.lineTo(base + 3, drop + 8);
+                ctx.fill();
+            }
+            ctx.restore();
+        },
+
         drawBuilding(ctx, screenX, screenY, tile, isPreview = false, overrideVariantId = null, gx = null, gy = null) {
             const building = tile ? tile.building : null;
             const variantId = overrideVariantId || (building && (building.variantId || building.type)) || CATEGORY_TO_VARIANT[tile && tile.type] || "house_small";
+            if (variantId === "festival_banner") {
+                this.drawFestivalBanner(ctx, screenX + TILE_WIDTH / 2 - 14, screenY + TILE_HEIGHT / 2 - 28);
+                return;
+            }
             const tier = isPreview ? 1 : Math.max(1, Math.min(3, (building && (building.tier || building.level)) || 1));
             const tx = gx !== null ? gx : (tile && tile.x !== undefined ? tile.x : 0);
             const ty = gy !== null ? gy : (tile && tile.y !== undefined ? tile.y : 0);

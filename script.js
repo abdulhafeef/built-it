@@ -3228,6 +3228,10 @@ function validateSaveData(data) {
         constructionPermits: ConstructionPermits.validate(data.constructionPermits),
         challengeCredit: ChallengeCredit.validate(data.challengeCredit),
         cityPrefs: validatedPrefs,
+        livingChapters: LivingChapters.validate(data.livingChapters),
+        cityTrade: CityTrade.validate(data.cityTrade),
+        budgetProgress: CityBudget.validate(data.budgetProgress),
+        cityLifeMode: ["full", "low", "off"].includes(data.cityLifeMode) ? data.cityLifeMode : "full",
         metrics: data.metrics && typeof data.metrics === "object" ? data.metrics : null
     };
 }
@@ -3333,6 +3337,10 @@ function saveGameProgress() {
             mayorLegacy: MayorLegacy.getData(),
             constructionPermits: ConstructionPermits.getData(),
             challengeCredit: ChallengeCredit.getData(),
+            livingChapters: LivingChapters.getData(),
+            cityTrade: CityTrade.getData(),
+            budgetProgress: CityBudget.getData(),
+            cityLifeMode: CityLife.getMode(),
             cityPrefs: {
                 soundEnabled: Boolean(AudioManager.enabled),
                 musicEnabled: Boolean(AudioManager.musicEnabled),
@@ -3546,6 +3554,12 @@ function loadGameProgress() {
         updateHintDisplay();
 
         MayorLegacy.setData(valid.mayorLegacy);
+        LivingChapters.setData(valid.livingChapters);
+        CityTrade.setData(valid.cityTrade);
+        CityBudget.setData(valid.budgetProgress);
+        CityLife.setMode(valid.cityLifeMode);
+        const cityLifeMode = document.getElementById("city-life-mode");
+        if (cityLifeMode) cityLifeMode.value = CityLife.getMode();
         ConstructionPermits.setData(valid.constructionPermits);
         ChallengeCredit.setData(valid.challengeCredit);
 
@@ -3653,6 +3667,9 @@ function closeNewGameModal() {
 
 function resetWorldProgressForNewRun() {
     MayorLegacy.resetCity();
+    LivingChapters.setData();
+    CityTrade.setData();
+    CityBudget.setData();
     ConstructionPermits.setData();
     ChallengeCredit.setData();
     // Reset active world progression to Level 1
@@ -3737,6 +3754,9 @@ function resetWorldProgressForNewRun() {
 
 function clearSavedProgress() {
     MayorLegacy.resetCity(true);
+    LivingChapters.setData();
+    CityTrade.setData();
+    CityBudget.setData();
     ConstructionPermits.setData();
     ChallengeCredit.setData();
     SafeStorage.removeItem(SAVE_STORAGE_KEY);
@@ -8995,7 +9015,8 @@ const CITY_QUEST_CHAIN = [
             return (lvl >= 2 ? 1 : 0) + (com >= 1 ? 1 : 0);
         }
     },
-    PoweringUp.quest
+    PoweringUp.quest,
+    ...LivingChapters.quests
 ];
 
 const CityQuestManager = {
@@ -9122,6 +9143,7 @@ const CityQuestManager = {
             this.state.claimedIds.push(quest.id);
         }
         if (quest === PoweringUp.quest) window.CityCrisisManager.finishChapterGridCrisis(true);
+        LivingChapters.chapterClaimed(quest);
         this.getActiveQuest();
         if (quest.id === "plank_order") window.CityCrisisManager.state.ticksSinceLastCrisis = 0;
 
@@ -9194,6 +9216,7 @@ const CityQuestManager = {
             if (rewardEl) rewardEl.textContent = "✅ All Rewards Claimed";
             if (claimBtn) claimBtn.style.display = "none";
             MayorGoalsPanel.render(null);
+            LivingChapterView.render(null);
             return;
         }
 
@@ -9221,6 +9244,7 @@ const CityQuestManager = {
         MayorGoalsPanel.render(quest);
         Neighborhood.refresh(quest, this.state, isReady);
         PoweringUp.refresh(quest, this.state);
+        LivingChapterView.render(quest);
     }
 };
 window.CityQuestManager = CityQuestManager;
@@ -9471,6 +9495,12 @@ Construction.init();
 Neighborhood.init();
 PoweringUp.init();
 MayorGoalsPanel.init();
+LivingChapterView.init();
+CityBudget.init();
+document.getElementById("budget-practice")?.addEventListener("click", () => {
+    document.getElementById("city-budget").close();
+    document.getElementById("hud-practice-btn")?.click();
+});
 document.getElementById("hud-utility-warnings")?.addEventListener("click", () => window.CityCanvas.openShop("community"));
 TrophyRoom.init(getLegacyTrophyProgress);
 CityQuestManager.init();
@@ -9487,6 +9517,7 @@ renderAchievementsGrid();
 
 if (window.CityEngine && typeof window.CityEngine.init === "function") {
     window.CityEngine.init();
+    CityBudget.sample();
     CityCrisisManager.reconcileStarterSave();
     window.CityEngine.updateHUD();
     PoweringUp.startObserving();

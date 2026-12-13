@@ -1387,7 +1387,7 @@
             this.bindEvents();
             this.render();
             this.updateHUD();
-            this.initVehicles();
+            if (!window.CityCanvas?.canvas) this.initVehicles();
             this.startEconomyTick();
 
             // Center on District 1 initially
@@ -1400,7 +1400,8 @@
             if (incomePill) {
                 incomePill.addEventListener("click", (e) => {
                     e.stopPropagation();
-                    openOverview();
+                    if (document.getElementById("city-budget")) CityBudget.open();
+                    else openOverview();
                 });
             }
             const healthPill = document.getElementById("coc-health-pill");
@@ -2183,10 +2184,11 @@
 
             const city = window.CityCanvas.getCityStats();
             Object.assign(this.services, city.services);
-            const { coinsPerTick: coinsEarned, goodsPerTick: goodsProduced, goodsConsumedPerTick: goodsConsumed } = city;
+            const { goodsPerTick: goodsProduced, goodsConsumedPerTick: goodsConsumed } = city;
+            const coinsEarned = CityBudget.payout(city);
             for (const { x, y, stats, goodsProduced: quantity } of city.rates) {
                 if (quantity) window.CityCanvas.spawnFloatingPopup(x, y, `+${quantity} 📦`, "#0284c7");
-                if (!quantity && stats.coinsPerTick) {
+                if (!CityBudget.active() && !quantity && stats.coinsPerTick) {
                     const bonus = stats.adjacencyBonusPct ? " ★" : "";
                     window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonus}`,
                         stats.goodsDeltaPerTick < 0 ? "#b45309" : "#047857");
@@ -2939,12 +2941,10 @@
             if (elShopCoins) elShopCoins.textContent = `🪙 ${this.getCodeCoins().toLocaleString()}`;
             if (elGoods) elGoods.textContent = this.getGoods().toLocaleString();
             if (elIncomeRate) {
-                const parts = [];
-                if (cStats.coinsPerTick > 0) parts.push(`+${cStats.coinsPerTick}🪙`);
-                if (cStats.goodsPerTick > 0) parts.push(`+${cStats.goodsPerTick}📦`);
-                if (cStats.xpBonusPct > 0) parts.push(`⭐+${cStats.xpBonusPct}%XP`);
-                elIncomeRate.textContent = parts.length > 0 ? `${parts.join(" ")} /10s` : `+0🪙 /10s`;
+                elIncomeRate.textContent = CityBudget.display(cStats) +
+                    (cStats.goodsPerTick ? ` · +${cStats.goodsPerTick} 📦/10s` : "");
             }
+            CityBudget.render(cStats);
 
             // Update Industrial Resources & Utilities in Top HUD
             const elSil = document.getElementById("res-silicon");
@@ -3317,7 +3317,7 @@
                     <div class="overview-kpi-card">
                         <span class="overview-kpi-label">City Treasury</span>
                         <span class="overview-kpi-value">🪙 ${this.getCodeCoins().toLocaleString()}</span>
-                        <span class="overview-kpi-sub">+${stats.coinsPerTick} 🪙/10s • +${stats.xpBonusPct}% XP Bonus</span>
+                        <span class="overview-kpi-sub">${CityBudget.display(stats)} • +${stats.xpBonusPct}% XP Bonus</span>
                     </div>
                 </div>
 

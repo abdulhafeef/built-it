@@ -124,7 +124,7 @@ async function testExistingCity(save) {
     const category = game.get("trophy-category");
     category.value = "Special Achievements";
     category.dispatchEvent(new game.win.Event("change"));
-    assert(game.get("world-achievements-grid").children.length === 2 && game.get("ach-card-crisis_hero") &&
+    assert(game.get("world-achievements-grid").children.length === 3 && game.get("ach-card-crisis_hero") &&
         !game.get("ach-card-secret_last_spark"),
         "Category and lock-state filters work together");
     room.dispatchEvent(new game.win.Event("cancel", { cancelable: true }));
@@ -150,59 +150,81 @@ async function testExistingCity(save) {
 }
 
 async function testGoals(game) {
-    assert(!game.get("mayor-goals").hidden && game.get("city-quest-title").textContent === "Mayor's Goals",
-        "Mayor's Goals are offered when the story is complete");
+    const openGoals = () => { if (!game.get("living-goals").open) game.get("living-goals-btn").click(); };
+    openGoals();
+    assert(!game.get("mayor-goals").hidden && game.get("city-quest-title").textContent === "Water for Everyone",
+        "Mayor's Goals are offered separately while the new story is active");
     pin(game, "green_neighborhood");
-    assert(countAt(game, "city-quest-progress").startsWith("0 / 3"), "Starter scenery is excluded from the decoration goal");
+    assert(countAt(game, "standalone-goal-progress").startsWith("0 / 3"), "Starter scenery is excluded from the decoration goal");
     const funds = game.engine.getCodeCoins();
     game.get("mayor-goal-action").click();
     assert(game.city.activeShopTab === "decorations" && game.engine.getCodeCoins() === funds,
         "Decoration action opens the shop without spending coins");
     game.city.closeShop();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    openGoals();
+    game.get("living-goals").close();
     assert(build(game, "nature_tree"), "Player can place a catalog decoration");
-    assert(countAt(game, "city-quest-progress").startsWith("1 / 3"),
+    openGoals();
+    assert(countAt(game, "standalone-goal-progress").startsWith("1 / 3"),
         "Player-placed decoration counts towards the goal");
+    game.get("living-goals").close();
     const tree = game.city.grid.flat().find(tile => tile.building?.variantId === "nature_tree" && tile.building.origin === "player");
     const target = roadside(game);
     game.city.startMoveBuilding(tree.building, tree.x, tree.y);
     game.city.handleTileClick(target.x, target.y);
-    assert(countAt(game, "city-quest-progress").startsWith("1 / 3"), "Decoration movement does not increase the count");
+    openGoals();
+    assert(countAt(game, "standalone-goal-progress").startsWith("1 / 3"), "Decoration movement does not increase the count");
     pin(game, "growing_community");
-    assert(countAt(game, "city-quest-progress") === "55 / 75 residents", "Housing goal tracks live population");
+    assert(countAt(game, "standalone-goal-progress") === "55 / 75 residents", "Housing goal tracks live population");
     game.get("mayor-goal-action").click();
     assert(game.city.activeShopTab === "houses", "Housing action opens the Housing tab");
     game.city.closeShop();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    openGoals();
     pin(game, "green_neighborhood");
-    assert(countAt(game, "city-quest-progress").startsWith("1 / 3"), "Goal switching retains prior progress");
+    assert(countAt(game, "standalone-goal-progress").startsWith("1 / 3"), "Goal switching retains prior progress");
+    game.get("living-goals").close();
     assert(build(game, "decor_fir") && build(game, "decor_wildflowers") &&
         countAt(game, "mayor-goal-feedback").includes("Green City Ribbon"), "Goal completion awards its cosmetic citation");
     assert(currentSave().mayorLegacy.completedGoals.includes("green_neighborhood"), "Goal completion is saved");
+    openGoals();
     pin(game, "reliable_grid");
-    assert(countAt(game, "city-quest-progress").includes("61 / 80 kL"), "Reliable Grid displays both utility readings");
+    assert(countAt(game, "standalone-goal-progress").includes("61 / 80 kL"), "Reliable Grid displays both utility readings");
+    game.get("living-goals").close();
     assert(build(game, "house_small") && build(game, "house_small") &&
         game.win.unlockedAchievements.has("growing_community") &&
         !currentSave().mayorLegacy.completedGoals.includes("reliable_grid"),
         "75 residents unlock Growing Community while a water shortage blocks Reliable Grid");
+    openGoals();
     game.get("mayor-goal-action").click();
     assert(game.city.activeShopTab === "community", "Utility shortage opens the Community shop tab");
     game.city.closeShop();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    openGoals();
+    game.get("living-goals").close();
     assert(build(game, "service_water") && currentSave().mayorLegacy.completedGoals.includes("reliable_grid") &&
         countAt(game, "mayor-goal-feedback").includes("Utility Service Seal"),
         "Reliable Grid completes when both utilities meet demand");
+    game.get("living-goals").close();
     assert(build(game, "house_medium") && game.win.unlockedAchievements.has("rising_city"),
         "Rising City unlocks at 100 residents");
     assert(game.win.totalXp === 456 && game.engine.getCodeCoins() === funds - 25 - game.city.CATALOG.decor_fir.cost -
         game.city.CATALOG.decor_wildflowers.cost - 100 - game.city.CATALOG.service_water.cost - 120,
         "Goal completion pays no XP or coins");
     game = await loadCity();
-    assert(countAt(game, "city-quest-title") === "Reliable Grid" && countAt(game, "mayor-goal-feedback").includes("Utility Service Seal") &&
+    openGoals();
+    assert(countAt(game, "living-goals-title") === "Reliable Grid" && countAt(game, "mayor-goal-feedback").includes("Utility Service Seal") &&
         currentSave().mayorLegacy.completedGoals.length === 3, "Pinned and completed goals survive refresh");
     game.get("mayor-goal-change").click();
     assert(!game.get("mayor-goal-honors").hidden && game.get("mayor-goal-honors").children.length === 3,
         "Goal picker displays the earned cosmetic ribbons after refresh");
     game.get("mayor-goal-change").click();
 
+    game.get("living-goals").close();
+    await new Promise(resolve => setTimeout(resolve, 30));
     const chain = game.win.eval("CITY_QUEST_CHAIN");
+    const expanded = chain.splice(7);
     chain.push({ id: "future_test", title: "Future Story Test", desc: "A new story assignment.", icon: "", target: 1,
         rewardCoins: 0, rewardXp: 0, getProgress: () => 0 });
     game.quests.refresh();
@@ -213,6 +235,8 @@ async function testGoals(game) {
     game.quests.refresh();
     assert(!game.get("mayor-goals").hidden && countAt(game, "city-quest-title") === "Reliable Grid",
         "Pinned goal returns when no story quest is active");
+    chain.push(...expanded);
+    game.quests.refresh();
 
     game.crises.triggerCrisis("traffic_jam");
     assert(!game.win.unlockedAchievements.has("crisis_hero"), "An active crisis alone does not unlock Crisis Hero");

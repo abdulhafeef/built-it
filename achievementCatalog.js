@@ -322,16 +322,28 @@ const CITY_ACHIEVEMENTS = [
     }
 ];
 
+const LIVING_ACHIEVEMENTS = [
+    ["water_engineer", "Water Engineer", "water_for_everyone", "Verify both utilities and claim Water for Everyone."],
+    ["traffic_coordinator", "Traffic Coordinator", "streets_in_motion", "Test a real delivery route and claim Streets in Motion."],
+    ["community_guardian", "Community Guardian", "healthy_community", "Verify hospital coverage and claim A Healthy Community."],
+    ["supply_chain_expert", "Supply Chain Expert", "industrial_expansion", "Deliver a supplies contract and claim Industrial Expansion."],
+    ["city_festival", "City Festival", null, "Complete the City Festival after the six chapters."]
+].map(([id, title, questId, condition]) => ({
+    id, title, rarity: questId ? "RARE" : "LEGENDARY", description: condition, condition,
+    measure: state => [Number(questId ? state.claimed.has(questId) : LivingChapters.festivalEarned()), 1]
+}));
+
 const TROPHY_CATEGORIES = {
     "City Building": ["first_build", "growing_community", "rising_city"],
     "Industry": ["industrial_pioneer", "first_delivery"],
-    "Story Progress": ["neighborhood_founder", "python_apprentice", "bungalow_architect", "power_engineer"],
+    "Story Progress": ["neighborhood_founder", "python_apprentice", "bungalow_architect", "power_engineer",
+        "water_engineer", "traffic_coordinator", "community_guardian", "supply_chain_expert"],
     "Original Python World": ["sharp_mind", "perfect_builder", "clutch_builder", "world_builder", "python_master",
         "flawless_world", "boss_slayer"],
-    "Special Achievements": ["crisis_hero", "daily_architect", "secret_last_spark"]
+    "Special Achievements": ["crisis_hero", "daily_architect", "secret_last_spark", "city_festival"]
 };
 
-const ACHIEVEMENTS = [...LEGACY_ACHIEVEMENTS, ...CITY_ACHIEVEMENTS].map(achievement => ({
+const ACHIEVEMENTS = [...LEGACY_ACHIEVEMENTS, ...CITY_ACHIEVEMENTS, ...LIVING_ACHIEVEMENTS].map(achievement => ({
     ...achievement,
     category: Object.keys(TROPHY_CATEGORIES).find(category => TROPHY_CATEGORIES[category].includes(achievement.id)) || "Python Practice"
 }));

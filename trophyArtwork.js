@@ -1,5 +1,11 @@
 // Original line drawings, sized for the collection's 36-unit medallions.
 const TROPHY_ARTWORK = {
+    water_engineer: "M18 4C14 11 8 17 8 23a10 10 0 0 0 20 0c0-6-6-12-10-19Zm-5 19c0 3 2 5 5 5",
+    traffic_coordinator: "M12 5h12v23H12Zm6 23v5m0-23h.1m-.1 6h.1m-.1 6h.1",
+    community_guardian: "M6 12h24v18H6Zm8 5h8m-4-4v8m-5-9V7h10v5",
+    supply_chain_expert: "m5 12 13-6 13 6v15l-13 6-13-6Zm0 0 13 6 13-6m-13 6v15m-7-24 13 6",
+    city_festival: "M5 7v23m26-23v23M5 8q13 7 26 0M9 10l3 7 4-5m1 0 3 8 4-9m1 0 3 6 2-8",
+
     first_build: "M4 17 18 6l14 11M8 16v13h20V16M15 29v-8h6v8",
     neighborhood_founder: "M3 19l7-6 7 6v10H3Zm14 10V15l7-7 8 7v14ZM7 29v-6h5m11 6v-8h5",
     industrial_pioneer: "M4 30V17l8 4v-7l8 4v-7l9 5 2 14ZM24 13V6h5v8M9 25h2m5 0h2m5 0h2",

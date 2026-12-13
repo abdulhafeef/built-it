@@ -10,24 +10,35 @@ const MayorGoalsPanel = (() => {
     function render(quest = window.CityQuestManager?.getActiveQuest()) {
         const panel = byId("mayor-goals");
         if (!panel) return;
-        panel.hidden = Boolean(quest);
-        if (quest) return;
+        const standalone = byId("living-goals")?.open;
+        panel.hidden = Boolean(quest) && !standalone;
+        if (panel.hidden) return;
         const { pinnedGoal, completedGoals } = MayorLegacy.getData();
         const city = MayorLegacy.getCity();
         const goal = MAYOR_GOALS.find(item => item.id === pinnedGoal);
         const completed = goal && completedGoals.includes(goal.id);
-        byId("city-quest-card").querySelector(".city-quest-kicker").textContent = "Mayor's Legacy";
-        byId("city-quest-title").textContent = goal?.title || "Mayor's Goals";
-        byId("city-quest-desc").textContent = goal?.description || "Choose an optional goal for your city.";
-        byId("city-quest-icon").textContent = "🏅";
-        byId("city-quest-pill-icon").textContent = "🏅";
-        byId("city-quest-pill-badge").textContent = completedGoals.length + "/" + MAYOR_GOALS.length;
-        const [progress, target] = goal ? goal.progress(city) : [completedGoals.length, MAYOR_GOALS.length];
-        byId("city-quest-bar").style.width = (completed ? 100 : Math.min(100, Math.round(100 * progress / target))) + "%";
-        byId("city-quest-progress").textContent = goal ? (completed ? goal.completedText(city) : goal.progressText(city))
+        const description = goal?.description || "Choose an optional goal for your city.";
+        const text = goal ? (completed ? goal.completedText(city) : goal.progressText(city))
             : completedGoals.length + " / " + MAYOR_GOALS.length + " goals complete";
-        byId("city-quest-reward").textContent = completed ? "Earned · " + goal.recognition
-            : goal?.recognition || "Cosmetic recognition for each goal";
+        const [progress, target] = goal ? goal.progress(city) : [completedGoals.length, MAYOR_GOALS.length];
+        const percent = completed ? 100 : Math.min(100, Math.round(100 * progress / target));
+        if (standalone) {
+            byId("living-goals-title").textContent = goal?.title || "Mayor’s Goals";
+            byId("standalone-goal-description").textContent = description;
+            byId("standalone-goal-progress").textContent = text;
+            byId("standalone-goal-bar").value = percent;
+        } else {
+            byId("city-quest-card").querySelector(".city-quest-kicker").textContent = "Mayor's Legacy";
+            byId("city-quest-title").textContent = goal?.title || "Mayor's Goals";
+            byId("city-quest-desc").textContent = description;
+            byId("city-quest-icon").textContent = "🏅";
+            byId("city-quest-pill-icon").textContent = "🏅";
+            byId("city-quest-pill-badge").textContent = completedGoals.length + "/" + MAYOR_GOALS.length;
+            byId("city-quest-bar").style.width = percent + "%";
+            byId("city-quest-progress").textContent = text;
+            byId("city-quest-reward").textContent = completed ? "Earned · " + goal.recognition
+                : goal?.recognition || "Cosmetic recognition for each goal";
+        }
         byId("mayor-goal-action").hidden = !goal || completed;
         if (goal && !completed) byId("mayor-goal-action").textContent = goal.actionLabel(city);
         byId("mayor-goal-picker").hidden = Boolean(goal) && !showPicker;
@@ -63,6 +74,14 @@ const MayorGoalsPanel = (() => {
     function init() {
         const select = byId("mayor-goal-select");
         if (!select) return;
+        const panel = byId("mayor-goals");
+        const parent = panel.parentNode;
+        const next = panel.nextSibling;
+        byId("living-goals")?.addEventListener("close", () => {
+            if (byId("living-goals").open) return;
+            parent.insertBefore(panel, next);
+            render();
+        });
         select.replaceChildren(...MAYOR_GOALS.map(goal => new Option(goal.title, goal.id)));
         byId("mayor-goal-change").onclick = () => {
             showPicker = !showPicker;
@@ -82,11 +101,19 @@ const MayorGoalsPanel = (() => {
         byId("mayor-goal-action").onclick = () => {
             const { pinnedGoal, completedGoals } = MayorLegacy.getData();
             const goal = MAYOR_GOALS.find(item => item.id === pinnedGoal);
-            if (goal && !window.CityQuestManager.getActiveQuest() && !completedGoals.includes(goal.id)) {
+            if (goal && (CityBudget.active() || !window.CityQuestManager.getActiveQuest()) && !completedGoals.includes(goal.id)) {
+                if (byId("living-goals")?.open) byId("living-goals").close();
                 goal.act(MayorLegacy.getCity());
             }
         };
     }
 
-    return { init, render, reset: () => { showPicker = false; showHonors = false; } };
+    function openStandalone() {
+        if (!CityBudget.active()) return;
+        byId("standalone-goal-controls").append(byId("mayor-goals"));
+        byId("living-goals").showModal();
+        render();
+    }
+
+    return { init, render, openStandalone, reset: () => { showPicker = false; showHonors = false; } };
 })();

@@ -44,17 +44,19 @@ async function checkOwnedCity(owned) {
         stats.services.powerDemand === 92 && stats.services.powerCapacity === 120 &&
         stats.services.waterDemand === 87 && stats.services.waterCapacity === 80 &&
         game.win.unlockedAchievements.size === 9 && currentSave().mayorLegacy.completedGoals.length === 1,
-        "Isolated fixture matches Level 4, 456 XP, 130 residents, 92/120 MW, 87/80 kL, 9/25 trophies and 1/3 goals");
+        "Isolated fixture matches Level 4, 456 XP, 130 residents, 92/120 MW, 87/80 kL, 9 earned trophies and 1/3 goals");
     assert(currentSave().constructionPermits.includes("house_duplex"), "An owned Duplex automatically grants its permit");
     assert(stats.happiness.normal === 100 && stats.happinessPct === 88 && game.get("stats-happiness").textContent === "88%",
         "Capped happiness loses 12 points during water shortage");
     assert(game.get("hud-utility-warnings").textContent.includes("Water short by 7 kL") &&
         game.get("hud-crisis-alert").textContent.includes("Traffic Jam"), "Water shortage and traffic crisis appear independently");
-    assert(game.get("city-quest-bar").style.width === "100%" &&
-        game.get("city-quest-progress").textContent.includes("Current population: 130") &&
-        !game.get("city-quest-progress").textContent.includes("130 / 75"), "Completed goal displays target, live count and capped progress");
+    game.get("living-goals-btn").click();
+    assert(game.get("standalone-goal-bar").value === 100 &&
+        game.get("standalone-goal-progress").textContent.includes("Current population: 130") &&
+        !game.get("standalone-goal-progress").textContent.includes("130 / 75"), "Completed goal displays target, live count and capped progress");
     game.get("mayor-view-honors").click();
     assert(!game.get("mayor-goal-honors").hidden, "View Recognition opens the completed goal honors");
+    game.get("living-goals").close();
     const traffic = game.crises.state.activeCrisisId;
     assert(build(game, "service_water") && game.city.getCityStats().happinessPct === 100 &&
         game.get("stats-happiness").textContent === "100%", "A Water Tower restores normal happiness immediately");
@@ -62,8 +64,8 @@ async function checkOwnedCity(owned) {
         currentSave().mayorLegacy.completedGoals.includes("reliable_grid"), "Utility recovery completes Reliable Grid and preserves Traffic Jam");
     const rates = game.city.getCityStats();
     const tick = game.engine.processEconomyTick();
-    assert(tick.coinsEarned === rates.coinsPerTick && tick.goodsProduced === rates.goodsPerTick &&
-        tick.goodsConsumed === rates.goodsConsumedPerTick, "Projected economy rates agree with a real tick");
+    assert(tick.coinsEarned === 0 && tick.goodsProduced === rates.goodsPerTick &&
+        tick.goodsConsumed === rates.goodsConsumedPerTick, "Goods match the forecast while coins wait for the financial cycle");
     game = await loadCity();
     assert(game.win.unlockedAchievements.size === 9 && currentSave().constructionPermits.includes("house_duplex"),
         "Reload preserves trophies and owned permits");

@@ -9,6 +9,7 @@ const Construction = (() => {
     }
 
     function eligibility(city, spec) {
+        if (spec.id === "festival_banner" && !LivingChapters.festivalEarned()) return "Complete the City Festival to unlock this banner.";
         const level = window.CityEngine.getCityLevel();
         if (level < spec.unlockLevel) return "Unlocks at City Level " + spec.unlockLevel + ".";
         const limit = quota(city, spec, level);
@@ -53,8 +54,8 @@ const Construction = (() => {
         };
         value("+", "popByTier", " residents");
         if (spec.popCapBonus) info.push("+" + spec.popCapBonus + " population limit");
-        value("+", "coinsByTier", " coins/10s");
-        value("+", "coinsPerGoods", " coins/10s with goods");
+        value("+", "coinsByTier", " coins" + CityBudget.unit());
+        value("+", "coinsPerGoods", " coins" + CityBudget.unit() + " with goods");
         value("+", "goodsByTier", " goods/10s");
         value("Uses", "goodsConsumed", " goods/10s");
         value("Uses", "powerDemand", " MW");
@@ -75,16 +76,24 @@ const Construction = (() => {
         const tile = hovered || city.grid.flat().find(plot =>
             plot.type === "grass" && !plot.building && city.isBuildingRoadConnected(plot.x, plot.y));
         if (!spec || !tile || !validTile(city, tile.x, tile.y)) {
+            CityLife.previewCoverage(null);
             panel.textContent = "Point to an open plot to see its impact.";
             return;
         }
         const estimate = project(city, spec, tile.x, tile.y);
         const { before, after, population, utilities } = estimate;
+        const graph = spec.id === "community_hospital" ? CityRoads.get(city) : null;
+        CityLife.previewCoverage(graph ? graph.homes.map(home =>
+            ({ x: home.x, y: home.y, covered: after.coveredHomeIds.has(home.id),
+                newlyCovered: after.coveredHomeIds.has(home.id) && !before.coveredHomeIds.has(home.id) })) : null);
         panel.innerHTML = '<span>' + (hovered ? (city.isBuildingRoadConnected(tile.x, tile.y) ? 'Roadside' : 'Off-road') : 'Roadside example') + '</span><span>Residents ' + population.join(" → ") + '</span>' +
             utilities.map(utility => '<span class="capacity-' + utility.tone + '">' + utility.label + ' ' +
                 utility.before + ' → ' + utility.after + ' ' + utility.unit + ' · ' + utility.text + '</span>').join("") +
             '<span>Happiness ' + before.happinessPct + '% → ' + after.happinessPct +
-                '% · Coins/10s ' + before.coinsPerTick + ' → ' + after.coinsPerTick + '</span>';
+                '% · ' + (CityBudget.active()
+                    ? 'Net coins/cycle ' + CityBudget.breakdown(before).net + ' → ' + CityBudget.breakdown(after).net
+                    : 'Coins/10s ' + before.coinsPerTick + ' → ' + after.coinsPerTick) + '</span>' +
+            (spec.id === "community_hospital" ? '<span>Homes served ' + before.coveredHomes + ' → ' + after.coveredHomes + ' · Blue plots gain coverage</span>' : '');
     }
 
     function cancel() {
