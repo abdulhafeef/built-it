@@ -16,7 +16,7 @@
 
 ## 📖 Overview
 
-**BUILD IT!** turns Python programming practice and technical interview preparation into an interactive, rewarding city-building game. Instead of waiting on passive timers, every Python challenge you solve fuels your metropolis with **CodeCoins**, **Goods**, and **XP**—letting you lay road networks, zone homes, balance Power and Water utilities, complete City Quests, and rescue your city from live engineering crises right in the browser.
+**BUILD IT!** turns Python programming practice and technical interview preparation into an interactive, rewarding city-building game. Instead of waiting on passive timers, Python challenges fuel your metropolis with construction plans, **CodeCoins**, materials, and **XP**—letting you lay road networks, zone homes, balance Power and Water utilities, complete City Quests, and rescue your city from live engineering crises right in the browser.
 
 ---
 
@@ -35,7 +35,7 @@
 ## ✨ Current Features
 
 ### 🗺️ Isometric City Canvas (`cityCanvas.js`)
-- **Daytime Floating Island World:** `14×14` isometric grid rendered on HTML5 Canvas over a bright sky-to-meadow backdrop with sculpted cliff cutaways and directional drop shadows.
+- **Daytime Floating Island World:** `24×24` isometric grid rendered on HTML5 Canvas over a bright sky-to-meadow backdrop with sculpted cliff cutaways and directional drop shadows.
 - **IsoCity-Style Sprites & Terrain:** Pixel-crisp building sprites grounded on tile pads, seamless textured ponds (`water.webp`) with sandy shorelines, and continuous asphalt roads with outer sidewalks, dashed yellow centerlines, and intersection crosswalks.
 - **Smooth Editing & Navigation:** Click-and-drag pan, mouse-wheel/pinch zoom (`0.4×`–`2.8×`), collapsible Minimap navigation, **Inspect / Move** relocation with valid/blocked tile previews, and drag-to-paint **Build / Remove Road** tools.
 
@@ -43,16 +43,16 @@
 - **City Resources & Utilities:** Manage **CodeCoins (`🪙`)**, **Goods (`📦`)**, **XP**, **Streaks**, **Population**, **Power (`MW`)**, **Water (`kL`)**, and **Happiness (`%`)**.
 - **Road Efficiency & Utility Rules:** Road-connected buildings operate at **`100%`** yield (disconnected tiles drop to **`25%`**), while Power or Water shortages apply a utility penalty until grid capacity is expanded.
 - **Passive Income & Synergies:** Every 10-second city tick awards passive Coins/Goods with floating `+🪙` / `+📦` tile popups, plus **`+15%` Adjacency Bonuses** when Homes border Parks or Commerce borders Industry.
-- **Level-Based Category Unlocks:** Gain XP to advance City Levels `1–6` and unlock **Houses** (`Small`, `Medium`, `Large`), **Roads**, **Commerce** (*Python Café*), **Services** (*Solar Grid*, *Water Station*), **Industry** (*Data Foundry*), **Education** (*AI Academy*), and **Parks & Nature** (*Pine Grove*, *Botanical Garden*, *Central Tech Park*).
+- **Level-Based Category Unlocks:** Gain XP to advance City Levels and unlock **Houses** (`Small`, `Medium`, `Large`), **Roads**, **Commerce** (*Python Café*), **Services** (*Solar Grid*, *Water Station*), **Industry** (*Data Foundry*), **Education** (*AI Academy*), and **Parks & Nature** (*Pine Grove*, *Botanical Garden*, *Central Tech Park*).
 
 ### 🧠 Learning & Practice Modes (`script.js`)
 - **Practice Python (`+Coins`):** Launch coding challenges anytime to earn **`+10 XP`** and **`+50 CodeCoins`** per correct answer without hurting your city on mistakes.
 - **Daily Challenges & Streaks:** Complete a curated 3-question daily sprint to build your Daily Streak and claim bonus rewards.
 - **Mistake Review & Achievements:** Missed questions are saved with explanations for targeted retries, alongside **16 unlockable achievements**, a **Hall of Records**, and an interactive **City Architect Handbook**.
-- **Live City Crisis Events:** Milestone emergencies (*Power Grid Overload*, *Syntax Bug Outbreak*, *Traffic Bottleneck*) trigger a 2-question Python Rescue Sprint for **`+200 CodeCoins`** and **`+100 XP`**.
+- **Live City Crisis Events:** Standalone crises trigger a two-question Python rescue for a base reward of **200 CodeCoins and 100 XP**. During Powering Up, grid overloads go through the chapter instead of paying a separate rescue reward. Traffic and syntax crises still run independently.
 
 ### 🎨 4-Corner Floating HUD & Local Persistence (`index.html`, `style.css`)
-- **Uncluttered Corner Layout:** Full-screen `100vw × 100vh` map surrounded by floating corner clusters—Profile Badge & collapsible **City Quest** pill (top-left), Resources & slim **City Health** pill (top-right), **Practice Python** & utility icons (bottom-left), and **Shop**, **Inspect / Move**, and collapsible **Minimap & Zoom** (bottom-right).
+- **Uncluttered Corner Layout:** Full-screen `100vw × 100vh` map surrounded by floating corner clusters—Profile Badge & collapsible **Assignment** pill (top-left), Resources & slim **City Health** pill (top-right), **Practice Python** & utility icons (bottom-left), and **Shop**, **Inspect / Move**, and collapsible **Minimap & Zoom** (bottom-right).
 - **Categorized 5-Tab Shop & Tile Inspector:** Browse structures by category and click any building on the map to inspect its road access, utility draw, output, and adjacency bonus.
 - **Automatic Persistence:** Saves progress automatically to `localStorage` (`BUILD_IT_SAVE`) with backward-compatible state migration and synthesized Web Audio sound effects.
 
@@ -60,11 +60,36 @@
 
 ## 🎮 How to Play
 
-1. **Enter Your City:** Open `BUILD IT!` and click **Start Game** to load your starter `14×14` island.
-2. **Earn CodeCoins & XP:** Click **Practice Python** (bottom-left) and answer coding questions to earn CodeCoins, XP, and streaks.
-3. **Build via the Shop:** Open **Shop** (bottom-right), choose a House, Road, Factory, Utility, or Park, and click an open grass tile to place it.
-4. **Connect Roads & Balance Utilities:** Connect buildings to roads for `100%` efficiency, pair Houses with Parks (`+15% 🪙`), and build **Solar Grids** / **Water Stations** before Power or Water demand exceeds supply.
-5. **Clear Quests & City Crises:** Claim rewards from the **City Quest** tracker (top-left), resolve **`⚠️ CITY CRISIS`** alerts when they appear, and keep leveling up your metropolis.
+### First Neighborhood
+
+Open the game and choose **Solve the budget** in the top-left Assignment panel. Predict the output of three short Python snippets as you grow the neighborhood. Wrong answers give hints and cost nothing. The puzzles check your prediction locally without executing code.
+
+1. **Welcome, Mayor!** Earn a one-time construction grant. Place two cottages on gold plots next to roads and claim the reward.
+2. **The first shift** gives the new residents jobs. Place a Small Factory and trace the loop to collect wood.
+3. **The first order** takes you to the Building Supplies Store. Craft planks, collect the batch and verify the order. Claim the funds for the next assignment.
+
+Use the **Assignment** button to reopen a collapsed mission. Progress and active orders save in the current browser. Cities that already claimed Road Planner continue with their existing assignments.
+
+### Bungalow Workshop
+
+Claim **The first order** to open the Bungalow Workshop in **Assignment**. Work through multiple choice, bug finding, code rearrangement, and a typed output prediction. The exercises cover the bungalow budget, inspection, delivery, and roofing. Each first completion earns **10 XP**, for **40 XP** total. Hints and explanations are built in.
+
+Once the plans are ready, choose **Place Bungalow** and click a gold roadside tile. Claim the **Growing Neighborhood** reward after building. Revisit the exercises under **Workshop Practice**. Replaying completed exercises awards no extra XP.
+
+### Chapter 2 · Powering Up
+
+After **Growing Neighborhood**, finish **Python Apprentice** and **Open for Business** to reach the City Engineer. The Assignment panel shows live electricity demand, available capacity, and the current shortage or surplus. Diagnose a saved grid reading, fix the controller's shortage condition, and rearrange a loop that totals the output of three generators. A city with spare capacity gets a maintenance exercise.
+
+Approved plans show the projected grid capacity. A Power Plant unlocks at City Level 3, costs **150 CodeCoins**, and adds **60 MW** at its first tier. Choose **Place Power Plant** and click an open gold tile beside a road. Cancelling or choosing an invalid tile costs nothing. A city with an existing plant that already meets demand can use it for certification.
+
+The assignment becomes claimable once the plans are approved, the city has a power plant, and available capacity meets demand. A restored grid shows before-and-after readings and a thank-you from residents. Claim **300 CodeCoins and 100 XP** once. Workshop answers and replays do not pay additional chapter XP.
+
+### Free building and practice
+
+1. Use **Build** to choose a building and place it on grass.
+2. Choose **Practice Python** to earn CodeCoins and XP at any time.
+3. Connect buildings to roads for full efficiency. Pair homes with parks or stores with factories for a 15% bonus. Expand power and water capacity as demand grows.
+4. Claim rewards through **Assignment**. Once the first neighborhood is complete, watch for **City Crisis** alerts and solve rescue challenges.
 
 ---
 
@@ -82,6 +107,12 @@ built-it/
 ├── cityCanvas.js           # Isometric Canvas renderer, Shop logic, Move mode, Roads & MiniMap
 ├── cityEngine.js           # City progression, utilities, resources, 10s economy tick & HUD sync
 ├── index.html              # 4-corner HUD shell, Shop drawer & learning/game modals
+├── neighborhood.js         # First Neighborhood missions and Bungalow Workshop
+├── pythonWorkshop.js       # Shared Python challenge dialog, hints, feedback, and navigation
+├── powerChallenges.js      # Powering Up engineering exercises
+├── poweringUp.js           # Powering Up assignment, construction, and restoration
+├── chapter_test.html       # Browser gameplay suite for story progression and workshops
+├── chapter_test.js         # Isolated gameplay fixtures, save tests, and browser assertions
 ├── README.md               # Project documentation
 ├── script.js               # Python question bank, quiz flow, Daily Build, Crises, Quests & saves
 ├── style.css               # Daytime canvas UI, floating HUD pills, Shop drawer & modal styling
@@ -92,24 +123,27 @@ built-it/
 
 ## 🚀 Getting Started (Run Locally)
 
-No package installation or build step is required—serve the folder over any static HTTP server:
+Use a modern browser and a static HTTP server. The commands below use Python 3 to serve the game locally. There is no package installation or build step.
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/abdulhafeef/built-it.git
+# Clone the development branch
+git clone --branch gameplay-redesign https://github.com/abdulhafeef/built-it.git
 cd built-it
 
-# 2. Start a local web server
+# Start a local web server
 python3 -m http.server 8000
 ```
 
-Open **`http://localhost:8000`** in your browser to play, or **`http://localhost:8000/test_runner.html`** to run the automated browser tests.
+Open `http://localhost:8000/` in your browser to play. Autosaves belong to the browser profile and server address, so use the same address and port when returning to your city.
+
+- `http://localhost:8000/test_runner.html` runs the core engine, economy, UI, and saved-state checks. Use a separate browser profile if you already play at this address, since this suite writes to the game's local save slot.
+- `http://localhost:8000/chapter_test.html` runs the story and workshop gameplay checks in an isolated test city with in-memory saves.
 
 ---
 
 ## 🗺️ Roadmap (Planned Upgrades)
 
-- [ ] Interactive Python puzzle formats (Fill-in-the-Blank, Parsons Line-Reorder, Bug Hunt, Output Predictor)
+- [ ] Add more Python puzzle formats, including fill-in-the-blank
 - [ ] *SimCity*-style Yellow Hard-Hat building upgrades & interactive Factory production loop
 - [ ] City Hall Daily Tax Vault (offline coin collection scaled by Population × Happiness)
 - [ ] Expanded Mayor's Assignments & Crisis cooldown balancing

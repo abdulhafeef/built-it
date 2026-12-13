@@ -3440,6 +3440,11 @@ function validateSaveData(data) {
         currentIndex: (typeof rawQuest.currentIndex === "number" && Number.isFinite(rawQuest.currentIndex) && rawQuest.currentIndex >= 0) ? Math.floor(rawQuest.currentIndex) : 0,
         pythonCorrectCount: (typeof rawQuest.pythonCorrectCount === "number" && Number.isFinite(rawQuest.pythonCorrectCount) && rawQuest.pythonCorrectCount >= 0) ? Math.floor(rawQuest.pythonCorrectCount) : 0,
         claimedIds: Array.isArray(rawQuest.claimedIds) ? rawQuest.claimedIds.filter(function (id) { return typeof id === "string"; }) : [],
+        // Missing on pre-story saves. Leave the distinction intact for migration below.
+        solvedMissions: Array.isArray(rawQuest.solvedMissions)
+            ? rawQuest.solvedMissions.filter(id => Neighborhood.isPuzzleId(id) || PoweringUp.isPuzzleId(id))
+            : null,
+        poweringUp: PoweringUp.cleanProgress(rawQuest.poweringUp),
         collapsed: Boolean(rawQuest.collapsed)
     };
 
@@ -8258,17 +8263,6 @@ document.addEventListener("click", function () {
     AudioManager.init();
 }, { once: true });
 
-// Initial Setup on load (V11-A)
-checkAchievementVersionMigration();
-loadGameProgress();
-switchScene(currentBuildIndex);
-updateBuilding(-1);
-updateBuildWorldBar();
-loadQuestion(true);
-renderWorldMap();
-DailyStreakManager.updateUI();
-renderAchievementsGrid();
-
 // Expose core game engine structures for inspection & testing
 WORLDS[0].chapters = BUILDS;
 window.WORLDS = WORLDS;
@@ -8621,7 +8615,7 @@ function applyPythonChallengeRewards(opts) {
     const triggerEl = opts ? opts.triggerEl : null;
 
     let mult = 1;
-    if (window.CityEngine && typeof window.CityEngine.getXpBonusMultiplier === "function") {
+    if (!opts?.fixedXp && window.CityEngine && typeof window.CityEngine.getXpBonusMultiplier === "function") {
         mult = window.CityEngine.getXpBonusMultiplier();
     }
     const earnedXp = Math.max(baseXp, Math.round(baseXp * mult));
@@ -8890,6 +8884,9 @@ function handleCityChallengeModalAnswer(selectedIndex) {
     const sess = window.CityChallengeSession;
     const question = currentQuestion;
     if (!sess || !question) return;
+    if (sess.mode === "crisis" && (sess.completed ||
+        window.CityCrisisManager.state.activeCrisisId !== sess.crisisId ||
+        (sess.crisisId === "grid_overload" && PoweringUp.active()))) return;
 
     isAnswerLocked = true;
     answerButtons.forEach(function (btn) { btn.disabled = true; });
@@ -8925,7 +8922,7 @@ function handleCityChallengeModalAnswer(selectedIndex) {
             if (isComplete) {
                 sess.completed = true;
                 const resolvedCrisis = (window.CityCrisisManager && typeof window.CityCrisisManager.resolveActiveCrisis === "function")
-                    ? window.CityCrisisManager.resolveActiveCrisis()
+                    ? window.CityCrisisManager.resolveActiveCrisis(sess.crisisId)
                     : sess.crisis;
                 const rescueReward = applyPythonChallengeRewards({
                     baseXp: 100,
@@ -9340,20 +9337,7 @@ if (recordsToAchBtn) {
 // ============================================================================
 
 const CITY_QUEST_CHAIN = [
-    {
-        id: "road_planner",
-        icon: "🛣️",
-        title: "Road Planner",
-        desc: "Connect 3 houses to roads",
-        target: 3,
-        rewardCoins: 100,
-        rewardXp: 40,
-        getProgress: function () {
-            return (window.CityCanvas && typeof window.CityCanvas.countConnectedHouses === "function")
-                ? window.CityCanvas.countConnectedHouses()
-                : 0;
-        }
-    },
+    ...Neighborhood.quests,
     {
         id: "growing_neighborhood",
         icon: "🏡",
@@ -9398,24 +9382,7 @@ const CITY_QUEST_CHAIN = [
             return (lvl >= 2 ? 1 : 0) + (com >= 1 ? 1 : 0);
         }
     },
-    {
-        id: "powering_up",
-        icon: "⚡",
-        title: "Powering Up",
-        desc: "Reach Level 3 & place a Civic Service",
-        target: 2,
-        rewardCoins: 300,
-        rewardXp: 100,
-        getProgress: function () {
-            const lvl = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function")
-                ? window.CityEngine.getCityLevel()
-                : 1;
-            const svc = (window.CityCanvas && typeof window.CityCanvas.countBuildingsByTool === "function")
-                ? window.CityCanvas.countBuildingsByTool("services")
-                : 0;
-            return (lvl >= 3 ? 1 : 0) + (svc >= 1 ? 1 : 0);
-        }
-    }
+    PoweringUp.quest
 ];
 
 const CityQuestManager = {
@@ -9423,7 +9390,9 @@ const CityQuestManager = {
         currentIndex: 0,
         pythonCorrectCount: 0,
         claimedIds: [],
-        collapsed: true
+        solvedMissions: [],
+        poweringUp: PoweringUp.cleanProgress(),
+        collapsed: false
     },
 
     init: function () {
@@ -9463,7 +9432,9 @@ const CityQuestManager = {
             currentIndex: 0,
             pythonCorrectCount: 0,
             claimedIds: [],
-            collapsed: true
+            solvedMissions: [],
+            poweringUp: PoweringUp.cleanProgress(),
+            collapsed: false
         };
         this.refresh();
     },
@@ -9473,6 +9444,8 @@ const CityQuestManager = {
             currentIndex: this.state.currentIndex,
             pythonCorrectCount: this.state.pythonCorrectCount,
             claimedIds: this.state.claimedIds.slice(),
+            solvedMissions: this.state.solvedMissions.slice(),
+            poweringUp: PoweringUp.cleanProgress(this.state.poweringUp),
             collapsed: Boolean(this.state.collapsed)
         };
     },
@@ -9486,8 +9459,20 @@ const CityQuestManager = {
             currentIndex: (typeof saved.currentIndex === "number" && saved.currentIndex >= 0) ? Math.floor(saved.currentIndex) : 0,
             pythonCorrectCount: (typeof saved.pythonCorrectCount === "number" && saved.pythonCorrectCount >= 0) ? Math.floor(saved.pythonCorrectCount) : 0,
             claimedIds: Array.isArray(saved.claimedIds) ? saved.claimedIds.slice() : [],
+            solvedMissions: Array.isArray(saved.solvedMissions) ? saved.solvedMissions.slice() : [],
+            poweringUp: PoweringUp.cleanProgress(saved.poweringUp),
             collapsed: Boolean(saved.collapsed)
         };
+        if (!Array.isArray(saved.solvedMissions)) {
+            if (this.state.claimedIds.includes("road_planner")) {
+                // Returning mayors keep their place in the old quest chain.
+                for (const quest of Neighborhood.quests) {
+                    if (!this.state.claimedIds.includes(quest.id)) this.state.claimedIds.push(quest.id);
+                }
+            } else {
+                this.state.collapsed = false;
+            }
+        }
         this.refresh();
     },
 
@@ -9523,11 +9508,14 @@ const CityQuestManager = {
         if (this.state.claimedIds.indexOf(quest.id) === -1) {
             this.state.claimedIds.push(quest.id);
         }
+        if (quest === PoweringUp.quest) window.CityCrisisManager.finishChapterGridCrisis(true);
         this.getActiveQuest();
+        if (quest.id === "plank_order") window.CityCrisisManager.state.ticksSinceLastCrisis = 0;
 
         const claimBtn = document.getElementById("city-quest-claim-btn");
         const reward = applyPythonChallengeRewards({
             baseXp: quest.rewardXp,
+            fixedXp: quest.fixedXp,
             baseCoins: quest.rewardCoins,
             triggerEl: claimBtn || scoreDisplay
         });
@@ -9538,7 +9526,7 @@ const CityQuestManager = {
                 "achievement",
                 "🏆 QUEST COMPLETE!",
                 quest.title,
-                "Claimed +" + reward.earnedCoins + " CodeCoins & +" + reward.earnedXp + " XP!",
+                (reward.earnedCoins ? "+" + reward.earnedCoins + " CodeCoins • " : "") + "+" + reward.earnedXp + " XP!",
                 quest.icon || "🎯"
             );
         }
@@ -9575,6 +9563,8 @@ const CityQuestManager = {
 
         const quest = this.getActiveQuest();
         if (!quest) {
+            Neighborhood.refresh(null, this.state, false);
+            PoweringUp.refresh(null, this.state);
             if (pillBtn) pillBtn.classList.remove("quest-ready");
             if (pillIconEl) pillIconEl.textContent = "🏆";
             if (pillBadgeEl) pillBadgeEl.textContent = "✓";
@@ -9608,8 +9598,13 @@ const CityQuestManager = {
         if (descEl) descEl.textContent = quest.desc;
         if (barEl) barEl.style.width = pct + "%";
         if (progressEl) progressEl.textContent = prog + " / " + quest.target;
-        if (rewardEl) rewardEl.textContent = "+" + quest.rewardCoins + " 🪙 • +" + quest.rewardXp + " XP";
-        if (claimBtn) claimBtn.style.display = isReady ? "inline-flex" : "none";
+        if (rewardEl) rewardEl.textContent = (quest.rewardCoins ? "+" + quest.rewardCoins + " 🪙 • " : "") + "+" + quest.rewardXp + " XP";
+        if (claimBtn) {
+            claimBtn.textContent = "Claim";
+            claimBtn.style.display = isReady ? "inline-flex" : "none";
+        }
+        Neighborhood.refresh(quest, this.state, isReady);
+        PoweringUp.refresh(quest, this.state);
     }
 };
 window.CityQuestManager = CityQuestManager;
@@ -9710,19 +9705,24 @@ const CityCrisisManager = {
         if (active) {
             alertEl.style.display = "inline-flex";
             alertEl.textContent = "⚠️ CITY CRISIS";
-            alertEl.title = active.title + " — Click to solve 2 Python fixes (+200 🪙, +100 XP)";
+            alertEl.title = active.id === "grid_overload" && PoweringUp.active()
+                ? "Grid overload · Open the City Engineer's assignment"
+                : active.title + " — Click to solve 2 Python fixes (+200 🪙, +100 XP)";
         } else {
             alertEl.style.display = "none";
         }
     },
 
     triggerCrisis: function (typeId, opts) {
+        const chapterActive = PoweringUp.active();
+        if (typeId === "grid_overload" && chapterActive) return this.getActiveCrisis();
         if (this.state.activeCrisisId && !(opts && opts.force)) {
             return this.getActiveCrisis();
         }
         let chosen = typeId ? CITY_CRISIS_CATALOG.find(function (c) { return c.id === typeId; }) : null;
         if (!chosen) {
-            chosen = CITY_CRISIS_CATALOG[(this.state.resolvedCount || 0) % CITY_CRISIS_CATALOG.length];
+            const available = chapterActive ? CITY_CRISIS_CATALOG.filter(c => c.id !== "grid_overload") : CITY_CRISIS_CATALOG;
+            chosen = available[(this.state.resolvedCount || 0) % available.length];
         }
         this.state.activeCrisisId = chosen.id;
         this.state.ticksSinceLastCrisis = 0;
@@ -9739,8 +9739,20 @@ const CityCrisisManager = {
         return chosen;
     },
 
+    reconcileStarterSave: function () {
+        // Older versions counted the starter greenery toward the traffic milestone.
+        if (PoweringUp.active() || !window.CityCanvas?.grid?.length) return;
+        if (window.CityCanvas.getCityStats().buildingCount < 6 && this.state.activeCrisisId === "traffic_jam"
+                && this.state.triggeredMilestones.includes("m_6_buildings")) {
+            this.state.activeCrisisId = null;
+            this.state.triggeredMilestones = this.state.triggeredMilestones.filter(id => id !== "m_6_buildings");
+            this.state.ticksSinceLastCrisis = 0;
+            this.updateHUDAlert();
+        }
+    },
+
     checkMilestones: function () {
-        if (this.state.activeCrisisId) return null;
+        if (this.state.activeCrisisId || Neighborhood.inProgress() || this.state.ticksSinceLastCrisis < 3) return null;
         const triggered = this.state.triggeredMilestones || [];
         const cityLvl = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function") ? window.CityEngine.getCityLevel() : 1;
         const stats = (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function") ? window.CityCanvas.getCityStats() : { buildingCount: 0 };
@@ -9756,7 +9768,7 @@ const CityCrisisManager = {
             this.state.triggeredMilestones = triggered;
             return this.triggerCrisis("syntax_outbreak");
         }
-        if (triggered.indexOf("m_grid_or_lvl3") === -1 && (powerShortage || cityLvl >= 3)) {
+        if (!PoweringUp.active() && triggered.indexOf("m_grid_or_lvl3") === -1 && (powerShortage || cityLvl >= 3)) {
             triggered.push("m_grid_or_lvl3");
             this.state.triggeredMilestones = triggered;
             return this.triggerCrisis("grid_overload");
@@ -9765,7 +9777,7 @@ const CityCrisisManager = {
     },
 
     onEconomyTick: function () {
-        if (this.state.activeCrisisId) return null;
+        if (this.state.activeCrisisId || Neighborhood.inProgress()) return null;
         this.state.ticksSinceLastCrisis = (this.state.ticksSinceLastCrisis || 0) + 1;
         const milestoneTriggered = this.checkMilestones();
         if (milestoneTriggered) return milestoneTriggered;
@@ -9780,6 +9792,10 @@ const CityCrisisManager = {
     openModal: function () {
         const crisis = this.getActiveCrisis();
         if (!crisis || !cityChallengeModal) return;
+        if (crisis.id === "grid_overload" && PoweringUp.active()) {
+            PoweringUp.openFromCrisis();
+            return;
+        }
         if (window.CityEngine) window.CityEngine.activeChallengeBuildingId = null;
 
         window.CityChallengeSession = {
@@ -9794,8 +9810,26 @@ const CityCrisisManager = {
         cityChallengeModal.style.display = "flex";
     },
 
-    resolveActiveCrisis: function () {
+    finishChapterGridCrisis: function (chapterClaimed = false) {
+        const isGridCrisis = this.state.activeCrisisId === "grid_overload";
+        if (isGridCrisis || chapterClaimed) {
+            if (!this.state.triggeredMilestones.includes("m_grid_or_lvl3")) {
+                this.state.triggeredMilestones.push("m_grid_or_lvl3");
+            }
+        }
+        if (!isGridCrisis) return false;
+        this.state.activeCrisisId = null;
+        this.state.resolvedCount++;
+        this.state.ticksSinceLastCrisis = 0;
+        this.updateHUDAlert();
+        return true;
+    },
+
+    resolveActiveCrisis: function (expectedId = this.state.activeCrisisId) {
+        if (expectedId !== this.state.activeCrisisId ||
+            (expectedId === "grid_overload" && PoweringUp.active())) return null;
         const resolved = this.getActiveCrisis();
+        if (!resolved) return null;
         this.state.activeCrisisId = null;
         this.state.resolvedCount = (this.state.resolvedCount || 0) + 1;
         this.state.ticksSinceLastCrisis = 0;
@@ -9809,11 +9843,27 @@ window.triggerCityCrisis = function (typeId) {
     return CityCrisisManager.triggerCrisis(typeId, { force: true });
 };
 
-// Initialize City Engine, Quests & Crisis Manager at startup
+// The save loader calls both managers. Register them before restoring the city.
+PythonWorkshop.init();
+Neighborhood.init();
+PoweringUp.init();
 CityQuestManager.init();
 CityCrisisManager.init();
+// Initial Setup on load (V11-A)
+checkAchievementVersionMigration();
+loadGameProgress();
+switchScene(currentBuildIndex);
+updateBuilding(-1);
+updateBuildWorldBar();
+loadQuestion(true);
+renderWorldMap();
+DailyStreakManager.updateUI();
+renderAchievementsGrid();
+
 if (window.CityEngine && typeof window.CityEngine.init === "function") {
     window.CityEngine.init();
+    CityCrisisManager.reconcileStarterSave();
     window.CityEngine.updateHUD();
+    PoweringUp.startObserving();
 }
 

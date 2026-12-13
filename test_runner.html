@@ -1006,6 +1006,10 @@
 
     <!-- SCRIPTS -->
     <script src="cityEngine.js"></script>
+    <script src="pythonWorkshop.js"></script>
+    <script src="neighborhood.js"></script>
+    <script src="powerChallenges.js"></script>
+    <script src="poweringUp.js"></script>
     <script src="script.js"></script>
 
 
@@ -1298,6 +1302,34 @@
                 assert(guideBtn !== null, "City Guide button rendered in HUD");
                 const guideModal = doc.getElementById("city-guide-modal");
                 assert(guideModal !== null, "City Architect Handbook modal present in DOM");
+
+                // Neighborhood saves and the handoff to the existing quest chain.
+                const quests = win.CityQuestManager;
+                const beforeQuest = quests.getData();
+                const beforeCrisis = win.CityCrisisManager.getData();
+                try {
+                    quests.reset();
+                    win.CityCrisisManager.reset();
+                    assert(quests.getActiveQuest().id === "road_planner" && !quests.state.collapsed,
+                        "The opening assignment is visible on a new save");
+                    assert(quests.claimActiveQuest() === null, "The housing grant requires the Python puzzle");
+                    for (let i = 0; i < 24; i++) win.CityCrisisManager.onEconomyTick();
+                    assert(!win.CityCrisisManager.getActiveCrisis(), "The opening stays free of automatic crises");
+                    const loaded = win.validateSaveData({
+                        version: 1, completedLevels: [],
+                        cityQuestState: { solvedMissions: ["road_planner", "unknown"], claimedIds: ["road_planner"] }
+                    });
+                    quests.setData(loaded.cityQuestState);
+                    assert(quests.getData().solvedMissions.join() === "road_planner",
+                        "A saved budget stays solved and unknown mission IDs are ignored");
+                    assert(quests.getActiveQuest().id === "first_shift", "The factory follows the housing grant");
+                    quests.setData({ claimedIds: ["road_planner"], pythonCorrectCount: 2 });
+                    assert(quests.getActiveQuest().id === "growing_neighborhood" && quests.state.pythonCorrectCount === 2,
+                        "Earlier saves retain completed quests and Python progress");
+                } finally {
+                    quests.setData(beforeQuest);
+                    win.CityCrisisManager.setData(beforeCrisis);
+                }
 
                 // Summary
                 log(`\n========================================`, "info");

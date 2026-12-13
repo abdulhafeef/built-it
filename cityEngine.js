@@ -2265,6 +2265,14 @@
         },
 
         updateServices() {
+            Object.assign(this.services, this.calculateServices());
+        },
+
+        previewPowerCapacity(additionalOutput) {
+            return this.calculateServices(additionalOutput).powerCapacity;
+        },
+
+        calculateServices(additionalPower = 0) {
             let powerCap = 60; // base solar microgrid
             let waterCap = 80; // base aquifer
             let powerDem = 0;
@@ -2291,18 +2299,20 @@
             if (window.CityCanvas && typeof window.CityCanvas.getCityStats === "function" &&
                 Array.isArray(window.CityCanvas.grid) && window.CityCanvas.grid.length > 0) {
                 const cStats = window.CityCanvas.getCityStats();
-                powerCap = Math.max(powerCap, cStats.powerCapacity) + (powerCap - 60);
+                powerCap = Math.max(powerCap, cStats.powerCapacity + additionalPower) + (powerCap - 60);
                 waterCap = Math.max(waterCap, cStats.waterCapacity) + (waterCap - 80);
                 powerDem += cStats.powerDemand;
                 waterDem += cStats.waterDemand;
             }
 
-            this.services.powerCapacity = powerCap;
-            this.services.powerDemand = powerDem;
-            this.services.waterCapacity = waterCap;
-            this.services.waterDemand = waterDem;
-            this.services.powerShortage = powerDem > powerCap;
-            this.services.waterShortage = waterDem > waterCap;
+            return {
+                powerCapacity: powerCap,
+                powerDemand: powerDem,
+                waterCapacity: waterCap,
+                waterDemand: waterDem,
+                powerShortage: powerDem > powerCap,
+                waterShortage: waterDem > waterCap
+            };
         },
 
         produceGoods(buildingId) {
@@ -2891,7 +2901,8 @@
                 : { population: 0, maxPopulation: 120, coinsPerTick: 0, goodsPerTick: 0, xpBonusPct: 0, happinessPct: 75 };
 
             const levelInfo = this.getCityLevelInfo();
-            const population = cStats.population + residentCapacity + (levelInfo.totalXp * 2);
+            // XP unlocks construction options. Only housing adds residents.
+            const population = cStats.population + residentCapacity;
 
             const levelTextEl = document.getElementById("city-level-text");
             const levelNumEl = document.getElementById("city-level-num");
@@ -3024,6 +3035,7 @@
             if (window.CityCrisisManager && typeof window.CityCrisisManager.updateHUDAlert === "function") {
                 window.CityCrisisManager.updateHUDAlert();
             }
+            if (typeof PoweringUp !== "undefined") PoweringUp.observe();
         },
 
         // --------------------------------------------------------------------
@@ -3284,7 +3296,7 @@
                     if (b.urbanRole.popBonus) residentCapacity += b.urbanRole.popBonus;
                 }
             });
-            const livePopulation = (stats.population || 0) + residentCapacity + (levelInfo.totalXp * 2);
+            const livePopulation = (stats.population || 0) + residentCapacity;
             const popCap = Math.max(livePopulation, stats.maxPopulation || 120);
             const popPct = Math.min(100, Math.round((livePopulation / Math.max(1, popCap)) * 100));
             const happyPct = Math.round(stats.happinessPct || 75);

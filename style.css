@@ -8957,3 +8957,242 @@ html, body {
     .start-sprite-gallery { margin: 0 auto; max-width: 100%; }
     .review-retry-grid { grid-template-columns: 1fr; }
 }
+
+/* Guided first neighborhood. Keep the map available between puzzles. */
+.city-quest-card.neighborhood {
+    width: 300px;
+    background: linear-gradient(#fffaf0, #ffefd6);
+    padding: 13px;
+    border-color: #e1c394;
+    box-shadow: 0 4px 0 #ba945f, 0 12px 26px #283e6330;
+}
+.neighborhood .city-quest-icon {
+    font-size: 24px;
+    background: #fff;
+    border: 1px solid #efddbe;
+    padding: 6px;
+    border-radius: 12px;
+}
+.neighborhood .city-quest-heading { gap: 10px; }
+.neighborhood .city-quest-kicker { font-size: 10px; letter-spacing: .08em; color: #96602d; }
+.neighborhood .city-quest-title { font-size: 17px; letter-spacing: -.025em; }
+.neighborhood .city-quest-body { padding: 12px; margin-top: 11px; }
+.neighborhood .city-quest-desc { font-size: 14px; line-height: 1.45; margin-bottom: 10px; }
+.neighborhood .city-quest-footer { gap: 8px; }
+.neighborhood .city-quest-progress-row { margin-bottom: 6px; }
+.neighborhood .city-quest-reward { font-size: 12px; padding: 3px 6px; }
+.neighborhood .quest-claim-btn { font-size: 14px; min-height: 34px; }
+#mission-action, #mission-check, #workshop-action {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    border: 1px solid #0079b4;
+    background: linear-gradient(#26b9ee, #0083cb);
+    color: #fff;
+    box-shadow: 0 3px 0 #04588b, inset 0 1px 0 #ffffff77;
+    text-shadow: 0 1px 2px #00467194;
+    border-radius: 12px;
+    padding: 10px 13px;
+    cursor: pointer;
+}
+#mission-action { width: 100%; margin: 0 0 14px; }
+#workshop-action { width: 100%; margin: 0 0 12px; }
+#workshop-place { width: 100%; margin-bottom: 5px; padding: 9px 13px; font-size: 14px; }
+#mission-action[hidden], #workshop-action[hidden], #workshop-place[hidden],
+#workshop-replay[hidden], #mission-form [hidden] { display: none; }
+#workshop-picker { margin-bottom: 14px; }
+#workshop-challenge, #workshop-controls button {
+    font: inherit;
+    color: #4a321f;
+    background: #fff;
+    border: 1px solid #e4c798;
+    border-radius: 8px;
+    padding: 5px 8px;
+}
+#workshop-challenge { width: 100%; }
+#workshop-controls { margin: 12px 0; }
+#workshop-controls fieldset { border: 1px solid #e4c798; border-radius: 12px; padding: 8px 12px; }
+#workshop-controls legend { font-weight: 800; }
+#workshop-controls label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.workshop-lines { padding-left: 24px; }
+.workshop-lines li { padding: 5px 0; }
+.workshop-lines code { margin-right: 8px; }
+.workshop-lines button { margin-right: 4px; cursor: pointer; }
+#mission-check:disabled { opacity: .65; cursor: default; }
+#mission-action:hover, #mission-check:enabled:hover, #workshop-action:hover { filter: brightness(1.08); }
+#mission-action:active, #mission-check:active { transform: translateY(2px); box-shadow: none; }
+#mission-dialog {
+    position: fixed;
+    margin: auto;
+    inset: 0;
+    background: #fff9eb;
+    color: #4a321f;
+    width: min(460px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    border: 3px solid #ffedc8;
+    border-radius: 23px;
+    padding: 0;
+    box-shadow: 0 5px 0 #b98b52, 0 20px 64px #14334365;
+    text-align: left;
+    overflow: auto;
+}
+#mission-dialog::backdrop { background: #12394770; backdrop-filter: blur(4px); }
+#mission-form, #mission-form p, #mission-form pre { margin: 0; }
+.mission-sky {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(#78d3ff, #d0f5fd);
+    padding: 22px 22px 32px;
+    color: #11416a;
+}
+.mission-sky::before, .mission-sky::after {
+    position: absolute;
+    z-index: -1;
+    content: "";
+    width: 85%;
+    height: 75px;
+    bottom: -58px;
+    left: -15%;
+    background: #8ed07c;
+    border-radius: 50%;
+}
+.mission-sky::after { background: #60bc79; left: 33%; bottom: -48px; transform: rotate(-4deg); }
+#mission-sprite { position: absolute; right: 43px; bottom: -4px; width: 110px; height: 100px; }
+#mission-topic { font-weight: 800; text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+#mission-title { margin: 4px 0; font-weight: 900; font-size: 25px; letter-spacing: -.04em; line-height: 1.2; }
+#mission-close {
+    position: absolute;
+    top: 11px;
+    right: 12px;
+    width: 31px;
+    height: 31px;
+    border: 1px solid #478dba73;
+    border-radius: 50%;
+    background: #ffffffc9;
+    color: #145b88;
+    font-weight: 800;
+    cursor: pointer;
+}
+.mission-content { padding: 19px 22px 22px; font-size: 15px; line-height: 1.45; }
+#mission-task { font-weight: 600; }
+.mission-editor { margin: 14px 0; background: #15283e; border-radius: 14px; color: #ecf7ff; overflow: hidden; }
+.mission-file { display: flex; align-items: center; gap: 7px; padding: 8px 15px; font-size: 12px; background: #213c55; color: #a7d3ec; }
+.mission-file span { width: 8px; height: 8px; border-radius: 50%; background: #ffd05a; }
+#mission-filename { flex: 1; color: #f0f8ff; }
+#mission-form pre { overflow-x: auto; padding: 14px 15px; }
+#mission-code { font: 600 15px/1.65 ui-monospace, monospace; counter-reset: line; }
+#mission-code > span { display: block; }
+#mission-code > span::before { counter-increment: line; content: counter(line); margin-right: 19px; color: #8faac1; user-select: none; }
+.mission-value { color: #ffd36a; }
+.mission-key { color: #74ddff; }
+.mission-content label { display: block; margin-bottom: 7px; font-weight: 800; }
+.mission-entry { display: flex; gap: 9px; }
+#mission-answer { flex: 1; min-width: 0; padding: 10px 13px; background: #fff; color: #273b4c; border: 2px solid #e4c798; border-radius: 12px; font: 600 16px ui-monospace, monospace; }
+#mission-answer:focus { outline: 3px solid #32a4e22b; border-color: #1596d9; }
+#mission-answer[aria-invalid="true"] { border-color: #db7743; }
+#mission-feedback:not(:empty) { margin-top: 12px; padding: 9px 12px; background: #ffebbf; border-radius: 10px; font-size: 13px; color: #7a4614; }
+.mission-foot { display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-top: 17px; font-size: 13px; color: #17683d; }
+#mission-hint, #workshop-replay { background: none; font: inherit; padding: 4px 0; border: 0; color: #075f99; cursor: pointer; font-weight: 800; }
+#mission-hint:hover, #workshop-replay:hover { text-decoration: underline; }
+#workshop-replay { display: block; margin: 0 auto 8px; font-size: 12px; }
+#workshop-completion {
+    margin-top: 12px;
+    padding: 16px;
+    border: 1px solid #badeaa;
+    border-radius: 14px;
+    background: #edf9df;
+    text-align: center;
+    color: #17683d;
+}
+#workshop-xp-earned { font-size: 20px; }
+#workshop-place-from-dialog { margin-top: 12px; padding: 9px 16px; }
+#workshop-completion:not([hidden]) + .mission-foot { display: none; }
+@media (max-width: 480px) {
+    #mission-sprite { width: 77px !important; height: 70px !important; right: 12px; bottom: -8px; }
+    #mission-title { font-size: 21px; }
+    .mission-content { padding: 15px; }
+    #mission-code, #mission-check { font-size: 13px; }
+    .mission-entry { flex-wrap: wrap; }
+    #mission-answer { min-width: 104px; }
+    #mission-check { padding: 9px; }
+    .mission-foot { font-size: 12px; }
+}
+@media (max-height: 590px) {
+    .city-quest-card.neighborhood { max-height: calc(100dvh - 198px); overflow: auto; }
+}
+
+/* Place the active tool above the control row, keeping both rows clickable. */
+.city-bottom-dock {
+    bottom: 82px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+}
+.city-viewport .toast-item { pointer-events: none; }
+.city-viewport .toast-title { color: #462c18; }
+.city-viewport .toast-desc { color: #66462d; font-size: 13px; }
+.city-viewport .toast-tag { color: #036895; }
+@media (max-width: 680px) {
+    .coc-placing-pill .subbar-effect-tag,
+    .coc-placing-pill #subbar-rotate-place,
+    .coc-placing-pill #subbar-open-shop-quick { display: none; }
+    .city-viewport .toast-container { top: auto; bottom: 150px; }
+    .city-bottom-dock .coc-placing-pill { border-radius: 16px; padding: 7px; gap: 5px; }
+}
+
+/* City Engineer's assignment and the separate workshop practice menu */
+#workshop-practice {
+    width: fit-content;
+    margin-top: 5px;
+    padding: 4px 9px;
+    border: 1px solid #e5cfa8;
+    border-radius: 10px;
+    background: #fffaf0;
+    color: #5c3a21;
+    font-size: 12px;
+    font-weight: 800;
+}
+#workshop-practice summary, #power-workshop-replay { cursor: pointer; }
+#workshop-practice button {
+    background: none;
+    border: 0;
+    color: #075f99;
+    font: inherit;
+    text-align: left;
+    padding: 5px 0;
+    margin: 0;
+}
+#workshop-practice button:hover { text-decoration: underline; }
+#power-workshop-replay:not([hidden]) { display: block; }
+#power-chapter { margin-bottom: 10px; font-size: 12px; color: #5c3a21; }
+.power-reading, #power-report {
+    margin: 8px 0;
+    padding: 8px;
+    border-radius: 9px;
+    background: #ffedc8;
+}
+.power-reading div, #power-report div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+#power-chapter dd { margin: 0; font-weight: 800; }
+#power-chapter p { margin: 5px 0; }
+#power-chapter p:empty { display: none; }
+#power-balance, #power-workshop-progress { font-weight: 800; }
+#power-balance { color: #17683d; }
+#power-balance.power-shortage { color: #a53816; }
+#power-action { width: 100%; margin-top: 7px; }
+#power-report { background: #edf9df; color: #17683d; }
+#workshop-controls fieldset + fieldset { margin-top: 8px; }
+.workshop-lines code { white-space: pre-wrap; }
+@media (prefers-reduced-motion: no-preference) {
+    #hud-power-status.power-restored { animation: power-restored 950ms ease-out; }
+}
+@keyframes power-restored {
+    0%, 100% { transform: scale(1); }
+    35% { transform: scale(1.1); box-shadow: 0 0 0 5px #4ade8066; }
+}
+@media (max-height: 670px) {
+    .city-quest-card.power-assignment { max-height: calc(100dvh - 175px); overflow: auto; }
+}

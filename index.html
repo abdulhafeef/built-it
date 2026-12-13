@@ -88,6 +88,24 @@
                         </div>
                         <div id="city-quest-body" class="city-quest-body">
                             <p id="city-quest-desc" class="city-quest-desc">Connect 3 houses to roads</p>
+                            <button type="button" id="mission-action" hidden></button>
+                            <button type="button" id="workshop-action" hidden>Bungalow Workshop</button>
+                            <button type="button" id="workshop-place" class="quest-claim-btn" hidden>Place Bungalow</button>
+                            <div id="power-chapter" hidden>
+                                <dl class="power-reading">
+                                    <div><dt>Electricity demand</dt><dd id="power-demand"></dd></div>
+                                    <div><dt>Available capacity</dt><dd id="power-capacity"></dd></div>
+                                </dl>
+                                <p id="power-balance"></p>
+                                <p id="power-workshop-progress"></p>
+                                <p id="power-preview" hidden></p>
+                                <p id="power-instructions"></p>
+                                <dl id="power-report" hidden>
+                                    <div><dt>Before</dt><dd id="power-before"></dd></div>
+                                    <div><dt>Now</dt><dd id="power-after"></dd></div>
+                                </dl>
+                                <button type="button" id="power-action" class="quest-claim-btn"></button>
+                            </div>
                             <div class="city-quest-progress-row">
                                 <div class="city-quest-bar-track">
                                     <div id="city-quest-bar" class="city-quest-bar-fill" style="width: 0%;"></div>
@@ -101,6 +119,11 @@
                             </div>
                         </div>
                     </section>
+                    <details id="workshop-practice" hidden>
+                        <summary>Workshop Practice</summary>
+                        <button type="button" id="workshop-replay" hidden>Replay Bungalow Workshop</button>
+                        <button type="button" id="power-workshop-replay" hidden>Replay Engineering Workshop</button>
+                    </details>
                 </div>
             </div>
 
@@ -1388,6 +1411,52 @@
     <!-- SCRIPTS -->
     <script src="cityCanvas.js"></script>
     <script src="cityEngine.js"></script>
+    <dialog id="mission-dialog" aria-labelledby="mission-title" aria-describedby="mission-task">
+        <form id="mission-form">
+            <header class="mission-sky">
+                <span id="mission-topic"></span>
+                <h2 id="mission-title"></h2>
+                <canvas id="mission-sprite" width="110" height="100" aria-hidden="true"></canvas>
+                <button type="button" aria-label="Return to the city" id="mission-close">✕</button>
+            </header>
+            <div class="mission-content">
+                <div id="mission-question">
+                    <div id="workshop-picker" hidden>
+                        <label for="workshop-challenge">Workshop challenge</label>
+                        <select id="workshop-challenge"></select>
+                    </div>
+                    <p id="mission-task"></p>
+                    <div class="mission-editor">
+                        <div class="mission-file"><span aria-hidden="true"></span><b id="mission-filename"></b>Python</div>
+                        <pre><code id="mission-code"></code></pre>
+                    </div>
+                    <div id="workshop-controls" hidden></div>
+                    <label id="mission-answer-label" for="mission-answer">What does this code print?</label>
+                    <div class="mission-entry">
+                        <input id="mission-answer" autocomplete="off" autocapitalize="off" spellcheck="false"
+                            aria-describedby="mission-feedback" maxlength="24" placeholder="Your answer" required autofocus>
+                        <button type="submit" id="mission-check">Check answer</button>
+                    </div>
+                </div>
+                <p id="mission-feedback" role="status"></p>
+                <div id="workshop-completion" hidden>
+                    <strong id="workshop-xp-earned">40 XP earned</strong>
+                    <p id="workshop-plans">Your bungalow construction plans are ready!</p>
+                    <button type="button" id="workshop-place-from-dialog" class="quest-claim-btn">Place Bungalow</button>
+                </div>
+                <div class="mission-foot">
+                    <button type="button" id="mission-hint">Show hint</button>
+                    <button type="button" id="workshop-next" class="quest-claim-btn" hidden>Next Challenge</button>
+                    <strong id="mission-prize"></strong>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="pythonWorkshop.js"></script>
+    <script src="neighborhood.js"></script>
+    <script src="powerChallenges.js"></script>
+    <script src="poweringUp.js"></script>
     <script src="script.js"></script>
 
 </body>

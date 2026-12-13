@@ -1469,6 +1469,7 @@
         // Grid Initialization (Spacious 24x24 Starter Island + Waterfront)
         // --------------------------------------------------------------------
         initGrid() {
+            this.guidedPlacement = false;
             this.gridSize = Math.max(GRID_SIZE, this.gridSize || GRID_SIZE);
             this.grid = [];
             for (let y = 0; y < this.gridSize; y++) {
@@ -1651,7 +1652,7 @@
 
         getPlacedVariantCount(variantId) {
             let count = 0;
-            if (!Array.isArray(this.grid)) return 0;
+            if (!Array.isArray(this.grid) || !this.grid.length) return 0;
             for (let y = 0; y < this.gridSize; y++) {
                 for (let x = 0; x < this.gridSize; x++) {
                     const b = this.grid[y][x] && this.grid[y][x].building;
@@ -1825,7 +1826,8 @@
                 for (let x = 0; x < this.gridSize; x++) {
                     const b = this.grid[y][x].building;
                     if (!b) continue;
-                    buildingCount++;
+                    // Starter trees and flower beds are movable tiles, not traffic sources.
+                    if (this.grid[y][x].type !== "parks") buildingCount++;
                     const stats = this.getBuildingStats(b, x, y, null);
                     if (stats.tier > 1) upgradedCount += (stats.tier - 1);
                     population += stats.pop;
@@ -2696,6 +2698,11 @@
             const spec = BUILDING_CATALOG[variantId];
             if (!spec) return;
 
+            if (this.guidedPlacement && !this.isBuildingRoadConnected(x, y)) {
+                this.notifyUser("Pick a roadside plot", "Use a gold tile next to a road. You can also cancel and extend the road.", "🛣️");
+                return;
+            }
+
             const cityLevel = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function")
                 ? window.CityEngine.getCityLevel()
                 : 1;
@@ -2734,7 +2741,16 @@
             if (window.AudioManager) window.AudioManager.playSound("build");
             this.selectedTile = { x, y };
             this.selectedBuilding = tile.building;
-            this.showInspector(tile.building, x, y);
+            if (this.guidedPlacement) {
+                const isHome = spec.toolId === "residential";
+                this.spawnFloatingPopup(x, y, isHome ? "+" + spec.popByTier[0] + " residents" : spec.name, "#0b6946");
+                if (variantId !== "house_small" || this.countConnectedHouses() >= 3) {
+                    this.setTool("select");
+                    window.CityQuestManager.state.collapsed = false;
+                }
+            } else {
+                this.showInspector(tile.building, x, y);
+            }
             this.render();
             this.startAmbientLoop();
             this.notifyCityChanged();
@@ -3148,13 +3164,7 @@
                         );
                         return;
                     }
-                    if (!this.selectedVariantByTool) this.selectedVariantByTool = {};
-                    this.selectedVariantByTool[spec.toolId] = spec.id;
-                    if (spec.toolId === "residential") this.selectedResidentialVariant = spec.id;
-                    if (spec.toolId === "services") this.selectedServiceVariant = spec.id;
-                    if (spec.toolId === "parks") this.selectedParkVariant = spec.id;
-                    this.closeShop();
-                    this.setTool(spec.toolId);
+                    this.selectCatalogItem(spec.id);
                 });
             });
 
@@ -3291,7 +3301,21 @@
             this.updateDockSubbar();
         },
 
-        setTool(tool) {
+        selectCatalogItem(variantId, guided = false) {
+            const spec = BUILDING_CATALOG[variantId];
+            if (!spec) return;
+            this.selectedVariantByTool[spec.toolId] = spec.id;
+            if (spec.toolId === "residential") this.selectedResidentialVariant = spec.id;
+            if (spec.toolId === "services") this.selectedServiceVariant = spec.id;
+            if (spec.toolId === "parks") this.selectedParkVariant = spec.id;
+            this.closeShop();
+            this.setTool(spec.toolId, guided);
+            if (guided) this.recenter(Math.max(1.45, this.camera.zoom));
+        },
+
+        setTool(tool, guided = false) {
+            const wasGuided = this.guidedPlacement;
+            this.guidedPlacement = guided;
             if (tool !== "move" && this.movingBuilding) {
                 this.movingBuilding = null;
             }
@@ -3305,6 +3329,7 @@
             if (tool !== "select") {
                 this.dismissInspector();
             }
+            if (wasGuided && !guided) window.CityQuestManager?.refresh();
 
             this.render();
         },
@@ -3448,7 +3473,7 @@
 
                 subbar.innerHTML = `
                     <div class="dock-subbar-pill build-preview-pill coc-placing-pill">
-                        <span class="coc-placing-text">${spec.icon} Placing: <strong>${spec.name}</strong></span>
+                        <span class="coc-placing-text">${spec.icon} <strong>${spec.name}</strong>${this.guidedPlacement ? " · Pick a gold tile" : ""}</span>
                         <span class="subbar-cost-chip ${canAfford ? "" : "insufficient"}">${spec.cost} 🪙</span>
                         <span class="subbar-effect-tag">${spec.shortEffect}</span>
                         <button type="button" id="subbar-rotate-place" class="dock-subbar-btn" title="Rotate Building (R)">🔄 Rotate (R)</button>
@@ -4429,6 +4454,20 @@
 
                     if (tile.type === "grass" && !tile.building) {
                         this.drawGrassDetails(ctx, x, y, screenX, screenY);
+                        if (this.guidedPlacement && this.isBuildingRoadConnected(x, y)) {
+                            ctx.save();
+                            traceTileDiamond(ctx, screenX, screenY, 2);
+                            ctx.fillStyle = "#ffd153";
+                            ctx.fill();
+                            ctx.lineWidth = 1.7;
+                            ctx.strokeStyle = "#fff9d9";
+                            ctx.stroke();
+                            ctx.fillStyle = "#83431a";
+                            const cx = screenX + TILE_WIDTH / 2, cy = screenY + TILE_HEIGHT / 2;
+                            ctx.fillRect(cx - 5, cy - 1, 10, 2);
+                            ctx.fillRect(cx - 1, cy - 5, 2, 10);
+                            ctx.restore();
+                        }
                     }
                 }
             }
@@ -5139,7 +5178,8 @@
                         ctx.restore();
                     }
                 } else if (CITY_CATEGORIES[this.selectedTool]) {
-                    const canPlace = tile.type === "grass" && !tile.building;
+                    const canPlace = tile.type === "grass" && !tile.building &&
+                        (!this.guidedPlacement || this.isBuildingRoadConnected(hx, hy));
                     traceTileDiamond(ctx, screenX, screenY, 1);
                     ctx.fillStyle = canPlace ? "rgba(34, 197, 94, 0.32)" : "rgba(239, 68, 68, 0.32)";
                     ctx.fill();
