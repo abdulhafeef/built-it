@@ -14,6 +14,7 @@
         href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Playfair+Display:wght@500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="livingCity.css">
 </head>
 
 <body class="coc-body">
@@ -88,6 +89,11 @@
                         </div>
                         <div id="city-quest-body" class="city-quest-body">
                             <p id="city-quest-desc" class="city-quest-desc">Connect 3 houses to roads</p>
+                            <section id="living-chapter" hidden>
+                                <h3 id="living-objective"></h3>
+                                <ul id="living-notes"></ul>
+                                <div id="living-actions" class="living-actions"></div>
+                            </section>
                             <button type="button" id="mission-action" hidden></button>
                             <button type="button" id="workshop-action" hidden>Bungalow Workshop</button>
                             <button type="button" id="workshop-place" class="quest-claim-btn" hidden>Place Bungalow</button>
@@ -133,6 +139,12 @@
                             </div>
                         </div>
                     </section>
+                    <div class="living-links">
+                        <button id="chapter-map-btn" type="button">Chapter Map</button>
+                        <button id="living-goals-btn" type="button" hidden>Mayor’s Goals</button>
+                        <button id="living-trade-btn" type="button" hidden>Trade Desk</button>
+                        <button id="living-festival-btn" type="button" hidden>City Festival</button>
+                    </div>
                     <details id="workshop-practice" hidden>
                         <summary>Workshop Practice</summary>
                         <button type="button" id="workshop-replay" hidden>Replay Bungalow Workshop</button>
@@ -158,7 +170,7 @@
                             <div class="coc-res-text">
                                 <span id="res-coins" class="coc-res-val">250</span>
                                 <button type="button" class="res-income-pill" id="hud-income-pill"
-                                    title="Passive City Revenue runs every 10s (Click for breakdown)">
+                                    title="Open the City Budget">
                                     <span id="hud-income-rate">+5🪙/10s</span>
                                 </button>
                             </div>
@@ -1314,6 +1326,11 @@
                 </div>
 
                 <div class="settings-group-card">
+                    <label for="city-life-mode">City life animation</label>
+                    <select id="city-life-mode"><option value="full">Full</option><option value="low">Reduced</option><option value="off">Off</option></select>
+                </div>
+
+                <div class="settings-group-card">
                     <h4 class="settings-group-title">Save Status</h4>
                     <div class="settings-save-row">
                         <span id="settings-save-status" class="settings-save-meta">Auto-saved locally</span>
@@ -1424,6 +1441,42 @@
     <script src="cityCanvas.js"></script>
     <script src="cityBalance.js"></script>
     <script src="cityEngine.js"></script>
+    <dialog id="chapter-map" class="living-dialog" aria-labelledby="chapter-map-title">
+        <header><h2 id="chapter-map-title">Chapter Map</h2><form method="dialog"><button aria-label="Close Chapter Map">Close</button></form></header>
+        <div id="chapter-map-list"></div>
+    </dialog>
+    <dialog id="city-budget" class="living-dialog" aria-labelledby="city-budget-title">
+        <header><h2 id="city-budget-title">City Budget</h2><form method="dialog"><button>Close</button></form></header>
+        <p id="budget-details"></p>
+        <p>Connect buildings to roads, maintain utilities, and keep stores supplied to improve earnings. Factory goods still update every 10 seconds.</p>
+        <form method="dialog"><button id="budget-practice" class="quest-claim-btn">Practice Python for Coins</button></form>
+    </dialog>
+    <dialog id="living-route" class="living-dialog" aria-labelledby="living-route-title">
+        <header><h2 id="living-route-title">Delivery Route</h2><form method="dialog"><button>Close</button></form></header>
+        <p>Select an origin and a destination. The shortest connected road route appears on the map.</p>
+        <div class="living-route-selects">
+            <label>Origin <select id="route-from"></select></label>
+            <label>Destination <select id="route-to"></select></label>
+        </div>
+        <p id="route-feedback" role="status"></p>
+        <div class="living-actions"><button id="route-apply" type="button" class="quest-claim-btn">Find Route</button>
+            <button id="route-roads" type="button">Build Roads</button></div>
+    </dialog>
+    <dialog id="living-trade" class="living-dialog" aria-labelledby="living-trade-title">
+        <header><h2 id="living-trade-title">City Trade Desk</h2><form method="dialog"><button>Close</button></form></header>
+        <ul id="trade-report"></ul><div class="living-actions" id="trade-actions"></div>
+    </dialog>
+    <dialog id="living-goals" class="living-dialog" aria-labelledby="living-goals-title">
+        <header><h2 id="living-goals-title">Mayor’s Goals</h2><form method="dialog"><button>Close</button></form></header>
+        <p id="standalone-goal-description"></p><p id="standalone-goal-progress"></p><progress id="standalone-goal-bar" max="100" aria-label="Goal progress"></progress>
+        <div id="standalone-goal-controls"></div>
+    </dialog>
+    <dialog id="living-festival" class="living-dialog festival-dialog" aria-labelledby="living-festival-title">
+        <header><h2 id="living-festival-title">City Festival</h2></header>
+        <ul id="festival-summary"></ul>
+        <div class="living-actions"><button id="festival-finish" class="quest-claim-btn" type="button">Celebrate with the City</button>
+            <button id="festival-skip" type="button">Skip Celebration</button></div>
+    </dialog>
     <dialog id="construction-warning" aria-labelledby="construction-warning-title" aria-describedby="construction-warning-details">
         <h2 id="construction-warning-title"></h2>
         <p id="construction-warning-details"></p>
@@ -1489,6 +1542,14 @@
     <script src="constructionPermits.js"></script>
     <script src="cityNotifications.js"></script>
     <script src="challengeCredit.js"></script>
+    <script src="cityRoads.js"></script>
+    <script src="cityLife.js"></script>
+    <script src="cityBudget.js"></script>
+    <script src="livingChapterData.js"></script>
+    <script src="livingLessons.js"></script>
+    <script src="cityTrade.js"></script>
+    <script src="livingChapters.js"></script>
+    <script src="livingChapterView.js"></script>
     <script src="script.js"></script>
 
 </body>

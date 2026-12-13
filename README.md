@@ -96,6 +96,23 @@ The shop lists each building's cost and effects. Point at a plot during placemen
 
 Each utility shortage subtracts 12 points from normal happiness after the 100% cap, with a 25% minimum. The utility alert opens the Community shop. Scripted city crises appear separately by name.
 
+### The Living City
+
+Open **Chapter Map** for chapter requirements, concepts, and rewards. Saves that claimed Powering Up start **Water for Everyone** without replaying earlier assignments. Mayor’s Goals can still be opened separately from the city controls.
+
+| Chapter | Assignment | Python |
+| --- | --- | --- |
+| 3 · Water for Everyone | Audit live water use, diagnose a shortage or spare capacity, and verify both utilities. Existing service buildings and upgrades count. | Lists, `sum()`, subtraction, and comparisons |
+| 4 · Streets in Motion | Inspect connected buildings, repair a signal, then choose a real delivery route and test it. | Loop debugging, conditions, and breadth-first search |
+| 5 · A Healthy Community | Inspect residents’ requests and connect a hospital to nearby homes. The coverage overlay distinguishes served homes and homes that need a shorter road route. A one-home pilot is available for unusual layouts. | Functions, return values, and boundary comparisons |
+| 6 · Industrial Expansion | Accept a supplies contract, produce and craft its items, then reserve and deliver the goods on connected roads. | Dictionaries, inventory checks, and loop ordering |
+
+A hospital serves homes up to eight road steps from an entrance. Coverage adds one normal happiness point per served home, capped at six extra points. Utility penalties still apply after the normal happiness cap.
+
+The **City Budget** opens from the income badge. After Powering Up, collections occur on the existing production heartbeat after 120 seconds of active play. Catalog coin rates are gross revenue per financial cycle. Collected revenue equals gross revenue adjusted by current happiness, rounded to the nearest coin. Maintenance is five coins per factory and ten each per power plant, water tower, or hospital. Net revenue bottoms out at zero. Goods still update every ten seconds, raw production and crafting keep their own queues, and Python practice still pays immediately. Partial progress is saved. Closed tabs do not accrue income.
+
+After Industrial Expansion, open the **City Festival** to unlock a trophy and the placeable Festival Banner in Decorations. The **Trade Desk** offers additional contracts. Cargo is reserved when dispatched and can be returned before delivery if a road or building changes. Under **Settings → City life animation**, choose Full, Reduced, or Off. Journey objectives include an immediate completion option.
+
 ### Free building and practice
 
 1. Use **Build** to choose a building and place it on grass.
@@ -150,6 +167,7 @@ Open `http://localhost:8000/` in your browser to play. Autosaves belong to the b
 
 - `http://localhost:8000/test_runner.html` runs the core engine, economy, UI, and saved-state checks. Use a separate browser profile if you already play at this address, since this suite writes to the game's local save slot.
 - `http://localhost:8000/chapter_test.html` runs the story and workshop gameplay checks in an isolated test city with in-memory saves.
+- `http://localhost:8000/living_test.html` runs the new chapter, budget, route, coverage, contract, and festival checks with isolated saves.
 - `http://localhost:8000/balance_test.html` runs isolated permits, construction, utility, notification, and city balance checks.
 - `http://localhost:8000/legacy_test.html` checks Mayor’s Legacy saves, achievement and goal progression, and Trophy Room layout at desktop and mobile sizes.
 

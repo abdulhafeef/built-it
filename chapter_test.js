@@ -219,7 +219,7 @@ async function testExistingPlant(save) {
         ...save,
         cityQuestState: { ...chapterState(), claimedIds: prerequisites.concat("powering_up") }
     });
-    assert(!game.quests.getActiveQuest() && !game.get("power-workshop-replay").hidden,
+    assert(game.quests.getActiveQuest()?.id === "water_for_everyone" && !game.get("power-workshop-replay").hidden,
         "A save with the old Powering Up reward already claimed can practice the new workshop");
     game.get("power-workshop-replay").click();
     game.get("mission-answer").value = "2";
@@ -254,6 +254,8 @@ async function run() {
     save.cityCrisisState = { activeCrisisId: "grid_overload" };
     await testPowerChapter(save);
     await testExistingPlant(save);
+    frame?.remove();
+    frame = null;
     saves.clear();
     fixture = await loadCity();
     await testBungalow(fixture);
@@ -262,7 +264,7 @@ async function run() {
     document.title = "Chapter Gameplay Tests Passed";
 }
 
-run().catch(error => {
+if (document.currentScript.dataset.autorun !== "false") run().catch(error => {
     output.textContent += "FAIL " + (error.stack || error.message);
     document.title = "Chapter Gameplay Tests Failed";
 });

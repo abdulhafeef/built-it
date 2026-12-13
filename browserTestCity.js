@@ -28,8 +28,8 @@ window.chapterTestStorage = {
 };
 
 async function loadCity(save, { width = 1024, height = 680 } = {}) {
-    if (save) saves.set(saveKey, JSON.stringify(save));
     frame?.remove();
+    if (save) saves.set(saveKey, JSON.stringify(save));
     frame = document.createElement("iframe");
     frame.title = "Isolated test city";
     frame.width = width;

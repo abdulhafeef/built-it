@@ -1,0 +1,42 @@
+.living-links, .living-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+.living-links button, .living-dialog button:not(.quest-claim-btn), .living-actions button:not(.quest-claim-btn) {
+    background: #ebf7ff; color: #185478; border: 1px solid #aecfe5; border-radius: 8px;
+    font: inherit; font-weight: 750; font-size: .78rem; padding: 5px 8px; cursor: pointer;
+}
+.living-links button[hidden], #living-chapter[hidden] { display: none; }
+.living-assignment { max-height: min(65dvh, 460px); overflow: auto; }
+#living-objective { font-size: .91rem; margin: 5px 0; }
+#living-notes, .living-dialog ul { padding-left: 18px; margin: 6px 0 10px; }
+#living-notes { font-size: .77rem; line-height: 1.35; }
+#living-notes li + li { margin-top: 5px; }
+#living-actions { margin: 6px 0 9px; }
+.living-dialog {
+    width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 22px); box-sizing: border-box;
+    background: #fff8e9; color: #523721; border: 2px solid #e3c28d; border-radius: 16px;
+    box-shadow: 0 12px 54px #263b5360; padding: 14px; line-height: 1.5;
+}
+.living-dialog::backdrop { background: #173b516d; }
+.living-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.living-dialog h2 { margin: 0; font-size: 1.3rem; }
+.living-dialog h3 { margin: 0; font-size: 1rem; }
+.living-dialog article { border: 1px solid #e6d0aa; border-radius: 10px; padding: 8px 10px; margin: 7px 0; }
+.living-dialog article strong { color: #186187; }
+.living-dialog li, .living-dialog p { font-size: .88rem; }
+.living-dialog p { margin: 7px 0; }
+#budget-details { white-space: pre-line; }
+.living-route-selects { display: grid; gap: 8px; }
+.living-route-selects label { display: grid; gap: 3px; font-weight: 700; }
+.living-route-selects select, #city-life-mode { max-width: 100%; font: inherit; }
+.resident-request { margin: 6px 12px; font-size: .8rem; padding: 6px; background: #fef2d5; border-radius: 7px; }
+.festival-dialog { background: linear-gradient(135deg, #fff7d8, #e8f6ff); }
+@media (prefers-reduced-motion: no-preference) {
+    .living-dialog[open] { animation: living-appear .16s ease-out; }
+    .water-verified { animation: water-verified 1s ease-out 2; }
+}
+@keyframes living-appear { from { opacity: 0; transform: translateY(5px); } }
+@keyframes water-verified { 50% { outline: 3px solid #78e9fd; } }
+@media (max-width: 460px) {
+    .living-assignment { max-height: calc(100dvh - 236px); }
+    .living-links { max-width: 100%; }
+    .living-links button { font-size: .69rem; padding: 3px 5px; }
+}
