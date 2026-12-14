@@ -112,7 +112,9 @@ async function testWaterAndBudget(save, healthy) {
     game.quests.refresh();
     mission(game, "Earn Coins");
     assert(game.win.CityChallengeSession.mode === "practice", "Low funds lead to immediate Python coin practice");
-    game.get("challenge-modal-close").click();
+    assert(game.get("mission-dialog").open && game.get("mission-close").getBoundingClientRect().width > 0,
+        "The active Academy dialog exposes a close control");
+    game.get("mission-close").click();
     game.engine.economy.codeCoins = low;
     game.quests.refresh();
     assert(build(game, "service_water") && build(game, "service_solar"), "Either-first construction works with the existing Water Tower and Power Plant");
@@ -151,11 +153,17 @@ function testStreets(game) {
     life.update(.05, game.city);
     const moving = life.drawItems();
     life.update(.12, game.city);
-    assert(moving.some(item => item.agent.pedestrian) && moving.some(item => !item.agent.pedestrian) &&
-        life.drawItems().some((item, i) => item.x !== moving[i].x || item.y !== moving[i].y),
-        "Ambient cars and people move on the cached graph");
+    assert(!moving.length && !life.drawItems().length, "No ambient cars or pedestrians on idle roads");
+    life.festival(true);
+    assert(!life.drawItems().length, "Festival has no oversized figures");
+    life.festival(false);
+    assert(!life.launch([path[0], path[0]], () => {}), "A journey cannot jump between invalid road links");
     mission(game, "Start Test Journey");
-    assert(life.inJourney(), "A test van starts a visible journey");
+    life.update(.1, game.city);
+    const courier = life.drawItems()[0];
+    assert(life.inJourney() && life.drawItems().length === 1 && courier.agent.from === path[0] &&
+        courier.agent.to === path[1] && (courier.x !== path[0].x || courier.y !== path[0].y),
+        "Only the test courier moves along the selected road");
     const blocked = game.city.grid[path[1].y][path[1].x];
     blocked.type = "grass";
     game.city.notifyCityChanged();
@@ -208,6 +216,10 @@ async function testHealthAndTrade(game) {
     for (const material of ["planks", "planks", "nails"]) {
         const result = game.engine.startCommercialCraft(store.id, store.spec.id, material);
         if (!result.ok) throw new Error(result.reason);
+        if (material === "nails") {
+            assert(trade.report().some(line=>line.includes("Materials committed")) && !trade.reserve(),
+                "Queued products do not demand a second set of materials or become deliverable before collection");
+        }
         result.slot.endTimestamp = Date.now() - 1;
         game.engine.collectCommercialCraft(store.id, result.slot.uid);
     }
@@ -279,6 +291,13 @@ async function freshCampaign() {
     testStreets(game);
     game.crises.triggerCrisis("syntax_outbreak", { force: true });
     await testHealthAndTrade(game);
+    const records = currentSave().challengeCredit;
+    const types = {audit_water_use:"output",diagnose_water_capacity:"bug",repair_traffic_signal:"bug",
+        select_delivery_route:"mcq",calculate_health_coverage:"code-choice",check_material_stock:"output",
+        manufacture_contract_goods:"code-builder",power_diagnosis:"calculation",power_generators:"code-builder",
+        bungalow_inspection:"bug",bungalow_delivery:"code-builder",bungalow_tiles:"output"};
+    assert(Object.entries(types).every(([id,type])=>records.filter(r => r.id === "workshop:"+id && r.solved && r.type === type).length === 1),
+        "Individual campaign exercises record the correct format once through all six chapters");
     assert(currentSave().livingChapters.festival, "A fresh city can play continuously from Welcome, Mayor! through the City Festival");
 }
 
@@ -298,4 +317,4 @@ async function runLivingTests() {
     output.textContent += "LIVING TESTS COMPLETE: " + checks + " PASSED";
 }
 
-runLivingTests().catch(error => { output.textContent += "FAIL " + (error.stack || error.message); });
+if (document.currentScript.dataset.autorun !== "false") runLivingTests().catch(error => { output.textContent += "FAIL " + (error.stack || error.message); });

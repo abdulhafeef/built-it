@@ -85,6 +85,9 @@ async function checkPurchases(baseline) {
     answerPermit(game, "75");
     assert(!game.get("mission-dialog").open && game.city.selectedTool === "residential" &&
         game.engine.getCodeCoins() === coins && game.win.totalXp === 456, "Approved permit enters placement without cost or XP");
+    const permitRecord = currentSave().challengeCredit.find(r => r.id === "workshop:permit_house_duplex");
+    assert(permitRecord?.solved && !permitRecord.firstCorrect && permitRecord.type === "output",
+        "Permit retry keeps the initial mistake and records one solved prediction");
     const tile = roadside(game);
     const result = game.win.eval("Construction").project(game.city, game.city.CATALOG.house_duplex, tile.x, tile.y);
     assert(result.population.join() === "55,130" && result.utilities[0].after === "92/120" &&

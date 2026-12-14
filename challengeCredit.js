@@ -1,10 +1,14 @@
 // City exercises add one result per exercise. Legacy run statistics remain intact.
 const ChallengeCredit = (() => {
-    const compatible = ["mcq", "output", "bug", "code-choice", "code-builder"];
+    const compatible = ["mcq", "output", "bug", "code-choice", "code-builder", "code-completion", "calculation"];
     const workshopTypes = {
         road_planner: "output", first_shift: "output", plank_order: "output",
         bungalow_budget: "mcq", bungalow_inspection: "bug", bungalow_delivery: "code-builder",
-        bungalow_tiles: "output", power_controller: "bug", power_generators: "code-builder"
+        bungalow_tiles: "output", power_diagnosis: "calculation", power_controller: "bug", power_generators: "code-builder",
+        audit_water_use: "output", diagnose_water_capacity: "bug", repair_traffic_signal: "bug",
+        select_delivery_route: "mcq", calculate_health_coverage: "code-choice", check_material_stock: "output",
+        manufacture_contract_goods: "code-builder", permit_house_duplex: "output",
+        permit_house_apartment: "output", permit_house_tower: "output"
     };
     let entries = new Map();
 
@@ -64,6 +68,10 @@ const ChallengeCredit = (() => {
 
     return {
         validate, record, workshop, totals,
+        hasSolved: id => {
+            const entry = entries.get(String(id));
+            return Boolean(entry?.solved || entry?.originalSolved);
+        },
         getData: () => [...entries.values()],
         setData: values => { entries = new Map(validate(values).map(item => [item.id, item])); }
     };

@@ -1,11 +1,10 @@
-// Ambient actors and explicit journeys share the canvas animation frame.
+// Only dispatched cargo and chapter journeys travel through the road graph.
 const CityLife = (() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const cars = ["#ef754b", "#327fb2", "#e7ad33", "#6a9e73"];
-    const people = ["#afa1e5", "#d06167", "#107978", "#e8a031"];
+    const flags = ["#ef754b", "#327fb2", "#e7ad33", "#6a9e73"];
     let mode = "full";
     let graph = null;
-    let agents = [];
+
     let trip = null;
     let highlight = [];
     let marked = [];
@@ -17,33 +16,13 @@ const CityLife = (() => {
 
     function setMode(value) {
         mode = ["full", "low", "off"].includes(value) ? value : "full";
-        graph = null;
+        if (!enabled() && trip) finish();
     }
 
     function enabled() { return mode !== "off" && !motion.matches; }
 
-    function makeAgent(point, i, pedestrian) {
-        return { from: point, to: point.links[i % point.links.length], step: 0,
-            pace: pedestrian ? 0.23 + i % 4 * .04 : 0.8 + i % 3 * .1,
-            pause: 0, index: i, pedestrian, color: (pedestrian ? people : cars)[i % 4] };
-    }
-
-    function rebuild(next) {
-        graph = next;
-        agents = [];
-        if (!next || !enabled()) return;
-        const roads = [...next.roads.values()].filter(point => point.links.length);
-        if (!roads.length) return;
-        const doors = [...next.sites.values()].flatMap(site => site.entrances).filter(point => point.links.length);
-        const vehicles = Math.min(mode === "low" ? 3 : 8, Math.max(1, Math.floor(roads.length / 2)));
-        const citizens = Math.min(mode === "low" ? 5 : 12, doors.length);
-        for (let i = 0; i < vehicles; i++) agents.push(makeAgent(roads[Math.floor(i * roads.length / vehicles)], i, false));
-        for (let i = 0; i < citizens; i++) agents.push(makeAgent(doors[Math.floor(i * doors.length / citizens)], i, true));
-    }
-
     function update(dt, city) {
-        const next = CityRoads.get(city);
-        if (next !== graph) rebuild(next);
+        const next = graph = CityRoads.get(city);
         if (trip && trip.graph !== next) {
             const interrupted = trip.interrupted;
             trip = null;
@@ -53,22 +32,6 @@ const CityLife = (() => {
         if (!enabled()) return;
         time += dt;
         if (festival && time >= festivalEnd) festival = false;
-        for (const agent of agents) {
-            if (agent.pause > 0) { agent.pause -= dt; continue; }
-            let speed = agent.pace;
-            if (!agent.pedestrian && agents.some(other => other !== agent && !other.pedestrian &&
-                ((other.from === agent.from && other.to === agent.to && other.step > agent.step && other.step - agent.step < .24) ||
-                 (other.to === agent.to && other.from !== agent.from && other.step > .80 && agent.step > .55)))) speed = 0;
-            agent.step += dt * speed;
-            if (agent.step < 1) continue;
-            const options = agent.to.links.filter(point => point !== agent.from);
-            const onward = options.length ? options : agent.to.links;
-            const destination = onward[(agent.index + Math.floor(time * 3)) % onward.length];
-            agent.from = agent.to;
-            agent.to = destination;
-            agent.step = 0;
-            if (agent.pedestrian && Math.floor(time + agent.index) % 4 === 0) agent.pause = .65;
-        }
         if (trip) {
             trip.progress += dt * 1.55;
             if (trip.progress >= Math.max(1, trip.path.length - 1)) finish();
@@ -84,7 +47,10 @@ const CityLife = (() => {
     }
 
     function launch(path, completed, interrupted) {
-        if (!path.length) return false;
+        const network = CityRoads.get();
+        if (trip || !path.length || path.some((p, i) => network.roads.get(p.x + "," + p.y) !== p ||
+            (i && !path[i - 1].links.includes(p)))) return false;
+        if (!enabled()) { completed(); return true; }
         highlight = path;
         trip = { path, graph: CityRoads.get(), progress: 0, completed, interrupted };
         window.CityCanvas.startAmbientLoop();
@@ -103,7 +69,7 @@ const CityLife = (() => {
             ctx.strokeStyle = "#ffe072";
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
-            ctx.lineWidth = 6;
+            ctx.lineWidth = 3;
             ctx.beginPath();
             highlight.forEach(({ x, y }, i) => ctx[i ? "lineTo" : "moveTo"](...center(x, y)));
             ctx.stroke();
@@ -141,10 +107,10 @@ const CityLife = (() => {
                 const [x, y] = center(tile.x, tile.y);
                 ctx.fillStyle = "#714a39";
                 ctx.fillRect(x, y - 25, 2, 25);
-                ctx.fillStyle = cars[index % 4];
+                ctx.fillStyle = flags[index % 4];
                 ctx.fillRect(x + 2, y - 25, 14, 8);
                 for (let i = 0; i < 4; i++) {
-                    ctx.fillStyle = people[(i + index) % 4];
+                    ctx.fillStyle = flags[(i + index) % 4];
                     ctx.fillRect(x + i * 7 - 10, y - 28 + ((i * 8 + time * 12) % 32), 3, 3);
                 }
             }
@@ -153,66 +119,67 @@ const CityLife = (() => {
     }
 
     function drawItems() {
-        const list = enabled() ? agents.slice() : [];
-        if (trip && enabled()) {
-            const index = Math.min(trip.path.length - 1, Math.floor(trip.progress));
-            const from = trip.path[index];
-            const to = trip.path[index + 1] || from;
-            list.push({ from, to, step: trip.progress - index, color: "#f3a528", van: true });
-        }
-        if (festival && graph) {
-            for (const [i, point] of [...graph.roads.values()].slice(-5).entries()) {
-                list.push({ from: point, to: point, step: 0, pedestrian: true, index: i, color: people[i % 4] });
-            }
-        }
-        return list.map(agent => ({
-            type: "city_actor", x: agent.from.x + (agent.to.x - agent.from.x) * agent.step,
-            y: agent.from.y + (agent.to.y - agent.from.y) * agent.step, agent
-        })).map(item => ({ ...item, depth: item.x + item.y + .1 }));
+        if (!trip || !enabled()) return [];
+        const i = Math.min(trip.path.length - 1, Math.floor(trip.progress));
+        const from = trip.path[i], to = trip.path[i + 1] || from;
+        const step = trip.progress - i;
+        const x = from.x + step * (to.x - from.x), y = from.y + step * (to.y - from.y);
+        return [{ type: "city_actor", x, y, depth: x + y + .1, agent: { from, to } }];
     }
 
-    function draw(ctx, x, y, agent, width, height) {
-        const dx = agent.to.x - agent.from.x;
-        const dy = agent.to.y - agent.from.y;
+    // Project the courier in road-local coordinates. The roof, two visible
+    // faces and wheel hubs share the tile projection in all four headings.
+    function draw(ctx, x, y, { from, to }, width, height) {
+        const dx = to.x - from.x, dy = to.y - from.y;
+        const reverse = dx + dy < 0 ? -1 : 1;
         ctx.save();
         ctx.translate(x + width / 2, y + height / 2);
-        if (agent.pedestrian) {
-            ctx.translate(agent.index % 2 ? -11 : 11, 3);
-            ctx.strokeStyle = "#263d55";
-            ctx.lineWidth = 1.6;
-            const step = Math.sin(agent.step * 30) * 1.4;
+        ctx.scale((dx - dy) * reverse < 0 ? -1 : 1, 1);
+        const at = (u, v, z) => [u - v, .6 * (u + v) - z];
+        const face = (color, ...points) => {
             ctx.beginPath();
-            ctx.moveTo(-1, 0);
-            ctx.lineTo(-2 - step, 4);
-            ctx.moveTo(1, 0);
-            ctx.lineTo(2 + step, 4);
-            ctx.stroke();
-            ctx.fillStyle = agent.color;
-            ctx.fillRect(-2.5, -6, 5, 6);
-            ctx.fillStyle = "#ce9472";
-            ctx.beginPath();
-            ctx.arc(0, -8, 2.5, 0, 2 * Math.PI);
+            for (const p of points) ctx.lineTo(...at(...p));
+            ctx.closePath();
+            ctx.fillStyle = color;
             ctx.fill();
-        } else {
-            ctx.rotate(dx || dy ? Math.atan2((dx + dy) * height, (dx - dy) * width) : 0);
-            ctx.translate(0, 4);
-            const length = agent.van || agent.index % 4 === 0 ? 18 : 13;
-            ctx.fillStyle = "#263739";
-            ctx.fillRect(-length / 2, -3, length, 7);
-            ctx.fillStyle = agent.color;
-            ctx.fillRect(-length / 2, -6, length, 7);
-            ctx.fillStyle = "#bce1ec";
-            ctx.fillRect(1, -5, 3, 5);
-            ctx.fillStyle = "#fcf3c6";
-            ctx.fillRect(length / 2 - 2, -5, 2, 2);
+        };
+        const box = (a,b,w,h,z,side,end,roof) => {
+            face(side,[a,w,z],[b,w,z],[b,w,h],[a,w,h]);
+            face(end,[b,w,z],[b,-w,z],[b,-w,h],[b,w,h]);
+            face(roof,[a,w,h],[b,w,h],[b,-w,h],[a,-w,h]);
+        };
+        face("#23394955",[-8,4,0],[9,4,0],[9,-4,0],[-8,-4,0]);
+        box(-8,8,3.8,3,1,"#273d4a","#172f44","#5f797f");
+        const a = reverse > 0 ? -8 : -2, b = a + 10, c = reverse > 0 ? 2 : -8;
+        const cargo = () => {
+            box(a,b,3.8,11,3,"#f3e3bd","#baa987","#fffcf0");
+            face("#168d88",[a,3.9,4],[b,3.9,4],[b,3.9,6],[a,3.9,6]);
+        };
+        if (reverse > 0) cargo();
+        box(c,c+6,3.6,8,3,"#e68a24","#bd5c1a","#ffcb5d");
+        face("#286075",[c+1,3.7,5],[c+5,3.7,5],[c+5,3.7,7.6],[c+1,3.7,7.6]);
+        if (reverse > 0) {
+            face("#39667b",[8,-3,5],[8,3,5],[8,3,7.7],[8,-3,7.7]);
+            for (const v of [-2.5,2.5]) face("#fff5c9",[8,v-1,3],[8,v+1,3],[8,v+1,4],[8,v-1,4]);
+        } else cargo();
+        for (const u of [-5,5]) for (const radius of [1.9,.85]) {
+            ctx.beginPath();
+            ctx.ellipse(...at(u,3.9,1.6),radius*.77,radius,-.32,0,2*Math.PI);
+            ctx.fillStyle = radius > 1 ? "#223442" : "#b8d0cf";
+            ctx.fill();
         }
         ctx.restore();
     }
 
-    motion.addEventListener("change", () => { graph = null; window.CityCanvas?.startAmbientLoop(); });
+    motion.addEventListener("change", () => {
+        setMode(mode);
+        window.CityCanvas?.startAmbientLoop();
+        window.CityCanvas?.render();
+        window.CityQuestManager?.refresh();
+    });
     return { enabled, update, overlay, drawItems, draw, launch, finish, setMode, getMode: () => mode,
         route: path => { highlight = path; }, mark: values => { marked = values; },
         previewCoverage: values => { previewMarks = values; }, requestPins: values => { requests = values; },
         festival: (value, seconds = Infinity) => { festival = value; festivalEnd = time + seconds; },
-        inJourney: () => Boolean(trip), reset: () => { trip = null; highlight = []; marked = []; previewMarks = null; requests = []; festival = false; graph = null; agents = []; } };
+        inJourney: () => Boolean(trip), reset: () => { trip = null; highlight = []; marked = []; previewMarks = null; requests = []; festival = false; graph = null; } };
 })();

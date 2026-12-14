@@ -187,7 +187,9 @@ async function testExistingPlant(save) {
     assert(game.crises.getActiveCrisis().id === "traffic_jam", "Certification leaves an active traffic crisis alone");
     game.crises.openModal();
     assert(game.win.CityChallengeSession.crisisId === "traffic_jam", "Traffic still opens its own rescue questions");
-    game.get("challenge-modal-close").click();
+    assert(game.get("mission-dialog").open && game.get("mission-close").getBoundingClientRect().width > 0,
+        "The active Academy dialog exposes a close control");
+    game.get("mission-close").click();
     game.get("city-quest-claim-btn").click();
     assert(game.crises.getActiveCrisis().id === "traffic_jam" && game.city.getPlacedVariantCount("service_solar") === 1,
         "Claim preserves the traffic crisis and existing plant");

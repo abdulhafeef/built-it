@@ -19,7 +19,7 @@ const PythonWorkshop = (() => {
         byId("mission-answer-label").textContent = q.inputLabel || "What does this code print?";
         controls.hidden = typed;
         controls.replaceChildren();
-        editor.hidden = Boolean(q.lines);
+        editor.hidden = Boolean(q.lines || !q.code);
         if (typed) return;
         if (q.lines) {
             lineOrder = q.lines.map((line, index) => index);
@@ -51,9 +51,9 @@ const PythonWorkshop = (() => {
             controls.append(list);
             return;
         }
-        if (q.options) addChoices(controls, "Choose an expression", q.options, "workshop-option");
+        if (q.options) addChoices(controls, "Choose an answer", q.options, "workshop-option");
         else addChoices(controls, "Choose the buggy line", q.code.split("\n").map((line, index) => "Line " + (index + 1)), "workshop-option");
-        if (q.repairs) addChoices(controls, "Choose a replacement condition", q.repairs, "workshop-repair");
+        if (q.repairs) addChoices(controls, "Choose the repair", q.repairs, "workshop-repair");
     }
 
     function addChoices(controls, prompt, labels, name) {
@@ -92,6 +92,7 @@ const PythonWorkshop = (() => {
         byId("workshop-completion").hidden = true;
         byId("workshop-picker").hidden = !session.puzzles;
         if (session.puzzles) renderPicker();
+        dialog.scrollTop = 0;
         byId("mission-task").textContent = q.task;
         byId("mission-filename").textContent = q.filename;
         byId("mission-prize").textContent = session.prize(q);
@@ -101,6 +102,7 @@ const PythonWorkshop = (() => {
         byId("workshop-next").hidden = true;
         const input = byId("mission-answer");
         input.value = "";
+        input.maxLength = 120;
         input.inputMode = /^\d+$/.test(q.answer) ? "numeric" : "text";
         input.removeAttribute("aria-invalid");
         const code = byId("mission-code");
@@ -122,7 +124,9 @@ const PythonWorkshop = (() => {
         window.CityCanvas.renderShopSpriteThumb(sprite, session.variant);
         renderWorkshopControls(q);
         if (!dialog.open) dialog.showModal();
-        (session.puzzles ? byId("workshop-challenge") : input).focus();
+        const focus = session.puzzles ? byId("workshop-challenge") : input.hidden
+            ? byId("workshop-controls").querySelector("input,button") : input;
+        focus?.focus({preventScroll:true});
     }
 
     function showCompletion(completion) {
@@ -137,6 +141,7 @@ const PythonWorkshop = (() => {
         action.textContent = completion.label || "";
         action.onclick = completion.action || null;
         (completion.action ? action : byId("mission-close")).focus();
+        byId("mission-dialog").scrollTop = 0;
     }
 
     function showFeedback(text) {
@@ -152,7 +157,7 @@ const PythonWorkshop = (() => {
             return line !== null && Number(line.value) === q.answer &&
                 (!q.repairs || (repair !== null && Number(repair.value) === q.repairAnswer));
         }
-        return input.value.trim().toUpperCase() === q.answer;
+        return q.exact ? input.value.trim() === q.answer : input.value.trim().toUpperCase() === q.answer.toUpperCase();
     }
 
     function open(config) {
@@ -162,6 +167,7 @@ const PythonWorkshop = (() => {
 
     function close() {
         const dialog = byId("mission-dialog");
+        if (session?.academy) window.CityChallengeSession = null;
         if (dialog.open) dialog.close();
     }
 
@@ -172,6 +178,7 @@ const PythonWorkshop = (() => {
         dialog.addEventListener("keydown", e => e.stopPropagation());
         dialog.addEventListener("close", () => {
             if (!dialog.open) {
+                if (session?.academy) window.CityChallengeSession = null;
                 session = null;
                 currentPuzzle = null;
             }
@@ -192,9 +199,16 @@ const PythonWorkshop = (() => {
             const check = byId("mission-check");
             if (!dialog.open || !q || check.disabled || !session.canAnswer()) return;
             const correct = chooseAnswer(q, input);
-            ChallengeCredit.workshop(q, correct);
+            if (session.academy) ChallengeCredit.record(q.id,q.type,correct);
+            else ChallengeCredit.workshop(q, correct);
             if (!correct) {
-                showFeedback("Try again. " + q.hint);
+                const choice = byId("workshop-controls").querySelector('input[name="workshop-option"]:checked')?.value;
+                const answer = q.lines ? lineOrder.map(i => q.lines[i]).join("\n")
+                    : choice != null ? q.options?.[choice] || "Line " + (+choice+1) : input.value.trim();
+                session.onWrong?.(answer);
+                const fix = q.repairs && Number(choice) === q.answer ? "Right line. Check the replacement. " : "";
+                showFeedback("Try again. " + fix + (q.notes?.[choice] || q.hint));
+                byId("mission-feedback").scrollIntoView({block:"nearest"});
                 if (!input.hidden) {
                     input.setAttribute("aria-invalid", "true");
                     input.select();

@@ -76,7 +76,12 @@ const PoweringUp = (() => {
         if (!active() || !approved(manager.state) || canClaim(manager.state, grid())) return;
         const message = constructionMessage();
         if (message) {
-            if (byId("mission-dialog").open) PythonWorkshop.showFeedback(message);
+            if (byId("mission-dialog").open) {
+                PythonWorkshop.showFeedback(message);
+                const practice = byId("workshop-place-from-dialog");
+                practice.textContent = "Practice Python";
+                practice.onclick = () => { PythonWorkshop.close(); Academy.fund(spec(),placePlant); };
+            }
             manager.refresh();
             return;
         }
@@ -112,6 +117,11 @@ const PoweringUp = (() => {
                 window.saveGameProgress();
                 if (replay || !approved(state)) return {};
                 const ready = canClaim(state, grid());
+                const issue = !ready && window.CityUI?.disconnected().find(item => item.id === plant);
+                if (issue) return {completion:{
+                    title: "Engineering plans approved!", message: issue.text, label: "Reconnect Power Plant",
+                    action: () => { PythonWorkshop.close(); CityUI.services(); }
+                }};
                 return {
                     completion: {
                         title: "Engineering plans approved!",
@@ -203,7 +213,15 @@ const PoweringUp = (() => {
         action.textContent = !plans ? (completed ? "Continue Engineering Workshop" : "Open Engineering Workshop")
             : placing ? "Cancel Placement" : message ? "Practice Python" : "Place Power Plant";
         action.onclick = !plans ? () => openWorkshop() : placing ? () => window.CityCanvas.setTool("select")
-            : message ? () => byId("hud-practice-btn").click() : placePlant;
+            : message ? () => Academy.fund(spec(), placePlant) : placePlant;
+        if (plans && !ready && !placing && owned && window.CityUI) {
+            const issue = CityUI.disconnected().find(item => item.id === "service_solar");
+            if (issue) {
+                action.textContent = "Reconnect Power Plant";
+                action.onclick = CityUI.services;
+                byId("power-instructions").textContent = issue.text;
+            }
+        }
         if (ready) byId("city-quest-claim-btn").textContent = "Claim Reward";
     }
 
@@ -222,6 +240,7 @@ const PoweringUp = (() => {
         manager.state.collapsed = false;
         manager.refresh();
         if (!approved(manager.state)) openWorkshop();
+        else window.CityUI?.expand(true);
     }
 
     return { quest, active, cleanProgress, init, refresh, observe, startObserving, openFromCrisis, isPuzzleId: id => puzzleIds.includes(id) };

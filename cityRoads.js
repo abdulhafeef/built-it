@@ -38,7 +38,13 @@ const CityRoads = (() => {
         const homes = [...sites.values()].filter(site => site.spec.toolId === "residential");
         const hospitals = [...sites.values()].filter(site => site.spec.id === "community_hospital");
         cached = { grid: city.grid, signature, roads, sites, homes, hospitals, routes: new Map() };
-        cached.cover = coverage(cached);
+        const visits = search(hospitals.flatMap(site => site.entrances));
+        cached.distances = new Map();
+        for (const home of homes) {
+            const distance = Math.min(...home.entrances.map(p => visits.get(p)?.distance ?? Infinity));
+            if (Number.isFinite(distance)) cached.distances.set(home.id, distance);
+        }
+        cached.cover = new Set(homes.filter(h => cached.distances.get(h.id) <= range).map(h => h.id));
         dirty = false;
         return cached;
     }

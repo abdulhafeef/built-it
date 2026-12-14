@@ -1,0 +1,272 @@
+/* City Reimagined · streets, paper & enamel */
+:root {
+    --ink:#18344d; --muted:#476278; --paper:#fffdf4; --sky:#dcf2ff;
+    --blue:#16689e; --green:#08795a; --gold:#ffc342; --coral:#a23724;
+    --lift:0 3px 0 #183d5226,0 8px 20px #163b4721;
+    --edge:clamp(10px,1.4vw,24px);
+}
+body.coc-body {font-family:"DM Sans","Trebuchet MS",sans-serif;color:var(--ink);margin:0}
+body [hidden] {display:none!important}
+body button,body input,body select {font-family:inherit}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #116ab2;outline-offset:2px}
+.map-panel {position:absolute;background:var(--paper);border:1px solid #fff;box-shadow:var(--lift);border-radius:19px;z-index:30}
+.map-panel button,#city-alerts button {border:0;background:none;font:inherit;font-weight:800;color:inherit;cursor:pointer}
+.map-panel svg {width:22px;height:22px;flex-shrink:0}
+#city-top-hud {top:var(--edge);left:var(--edge);display:grid;grid-template-columns:44px auto auto;align-items:center;gap:4px 9px;padding:9px 14px 9px 10px;text-align:left}
+#city-level-num {grid-row:1/3;grid-column:1;display:grid;place-items:center;height:44px;font-size:21px;background:#196eaa;color:white;border-radius:15px 15px 24px 24px;box-shadow:inset 0 -4px #064e863d}
+#city-level-text {grid-column:2;grid-row:1;font-size:14px;font-weight:900;text-transform:capitalize}
+#city-pop-text {grid-column:3;grid-row:1;font-size:13px;color:var(--blue);padding:1px}
+#city-xp-progress-label {font-size:11px;font-weight:bold;color:var(--muted)}
+.xp-track {height:7px;background:#d9e7ea;border-radius:6px;overflow:hidden}
+#city-xp-progress-fill {height:100%;background:#21af90;transition:width .25s}
+#resources {position:absolute;right:var(--edge);top:var(--edge);display:grid;justify-items:end;gap:9px;z-index:30}
+#hud-resources-group {position:static;display:flex;gap:4px;padding:6px}
+#hud-resources-group button {display:flex;align-items:center;gap:5px;min-height:40px;padding:6px 10px;border-radius:13px;font-size:15px}
+#hud-income-pill svg {color:#995e00;fill:var(--gold)}
+#hud-goods-status svg {color:#985a2d;fill:#ffd29a}
+#coc-health-pill svg {color:#16765d;fill:#adf1bd}
+#hud-resources-group #hud-new-game-btn {color:var(--blue);background:var(--sky)}
+#city-alerts {display:flex;gap:6px;align-items:end;flex-direction:column;max-width:300px}
+#city-alerts button {border-radius:12px;font-size:13px;line-height:1.3;padding:9px 13px;box-shadow:var(--lift);background:#ffefe5;color:var(--coral)}
+#city-alerts #hud-crisis-alert {background:#983929;color:white}
+#tracker {left:var(--edge);top:calc(var(--edge) + 76px);width:265px;max-height:calc(100dvh - 202px);overflow:auto;text-align:left;padding:13px;overscroll-behavior:contain}
+#city-quest-pill-btn {display:flex;align-items:center;width:100%;gap:8px;text-align:left;padding:0;line-height:1.16}
+#tracker-title {flex:1;font-size:16px}
+#city-quest-pill-badge {color:var(--blue);font-size:12px}
+.chevron {color:var(--blue);font-size:19px;line-height:1}
+#tracker-detail {font-size:14px;font-weight:550;line-height:1.35;margin:8px 0 12px;color:var(--muted)}
+#tracker.expanded {width:min(345px,calc(100vw - 20px))}
+#tracker.expanded > :not(#city-quest-card) {display:none}
+#tracker #city-quest-card,#tracker #city-quest-body {padding:0;width:100%;height:auto;max-width:none;max-height:none;overflow:visible;margin:0;background:none;border:0;box-shadow:none;color:var(--ink)}
+#tracker .city-quest-title,#tracker .city-quest-kicker,#tracker .city-quest-desc,#tracker .city-quest-reward {color:inherit;text-shadow:none;white-space:normal;line-height:1.4}
+#tracker .city-quest-icon {display:none}
+#tracker #city-quest-toggle {min-width:32px;height:32px;font-size:22px}
+#tracker #city-quest-desc {margin:8px 0;font-size:14px}
+#tracker .city-quest-footer {flex-wrap:wrap}
+#tracker .city-quest-body button:not([hidden]),#city-menu button,#city-menu summary,#city-contextual-inspector button,.living-dialog .living-actions button {
+    background:var(--sky);border:none;border-radius:11px;color:var(--blue);box-shadow:none;text-shadow:none;
+    padding:10px 12px;font:inherit;font-weight:750;font-size:14px;cursor:pointer;white-space:normal;height:auto
+}
+#tracker #tracker-action,#tracker .city-quest-body button.quest-claim-btn:not([hidden]),#city-menu .primary,
+body .quest-claim-btn,body #mission-check,body #workshop-place-from-dialog,#city-contextual-inspector #inspector-production-btn,
+body .production-start-btn:enabled,body .production-collect-btn,body .primary-btn {
+    font-family:inherit;font-weight:800;font-size:14px;background:var(--green);color:white;
+    border:none;box-shadow:inset 0 -3px #004b4538;text-shadow:none;border-radius:12px;padding:10px 14px;
+    min-height:39px;line-height:1.3;white-space:normal;cursor:pointer
+}
+#tracker-action {width:100%}
+#dock {left:50%;bottom:var(--edge);transform:translateX(-50%);display:flex;padding:6px;gap:4px;border-radius:24px}
+#dock button {width:clamp(70px,8vw,106px);display:grid;justify-items:center;gap:3px;color:var(--blue);padding:7px 4px;font-size:13px;border-radius:17px}
+#dock svg {width:26px;height:26px}
+#dock #hud-shop-btn {color:white;background:var(--green)}
+#dock #nav-python {color:#135a95}
+#dock #nav-missions {color:#935b0c}
+#dock #nav-city {color:#34536a}
+#camera-tools {right:var(--edge);bottom:var(--edge);padding:5px;display:grid;grid-template-columns:repeat(3,40px);border-radius:16px}
+#camera-tools button {color:var(--blue);display:grid;place-items:center;font-size:22px;height:36px;border-radius:10px}
+#camera-tools #cam-overview {grid-column:1/-1;height:19px;font-size:10px;color:var(--muted)}
+.map-panel button:hover,#city-menu button:hover {background:#e2f2fa;filter:brightness(.96)}
+body button:active:not(:disabled){filter:brightness(.91)}
+#city-viewport:has(#city-dock-subbar[style*="flex"]) :is(#dock,#tracker,#city-alerts),
+#city-viewport:has(#city-contextual-inspector[style*="block"]) :is(#camera-tools,#city-alerts) {display:none}
+#city-bottom-dock {width:min(660px,96vw);max-width:96vw;bottom:10px}
+#city-dock-subbar {max-height:42dvh;overflow:auto;justify-content:flex-start;background:var(--paper);border-radius:17px;padding:7px;box-shadow:var(--lift)}
+#city-dock-subbar .dock-subbar-pill {display:flex;justify-content:center;flex-wrap:wrap;background:none;box-shadow:none;border:0;padding:3px;gap:6px;min-width:0;white-space:normal}
+#city-dock-subbar .dock-subbar-btn {height:auto;min-height:33px;padding:5px 10px;text-shadow:none;white-space:normal}
+#construction-preview {box-shadow:none;background:#eef6ed;border:0;font-size:12px;white-space:normal}
+#city-contextual-inspector {top:86px;right:var(--edge);max-height:calc(100dvh - 188px);border-radius:18px;box-shadow:var(--lift)}
+#city-contextual-inspector .inspector-card {border:0;box-shadow:none}
+#city-contextual-inspector #inspector-remove-btn {background:#ffe9df!important;color:var(--coral)!important;border:none!important;box-shadow:none!important;text-shadow:none!important}
+#city-contextual-inspector .inspector-title-row {min-width:0}
+#city-contextual-inspector .inspector-stat-val {white-space:normal;overflow-wrap:anywhere}
+#city-viewport .toast-container {top:14px;left:50%;right:auto;transform:translateX(-50%);pointer-events:none}
+#city-viewport .toast-item {background:var(--paper);border:0;box-shadow:var(--lift);padding:10px}
+#city-viewport .toast-item * {text-shadow:none}
+#city-viewport .toast-item .toast-title {color:var(--ink)}
+/* Panels share paper, type and touch targets. */
+body :is(.review-modal-card,.modal-card,.living-dialog,#mission-dialog,#construction-warning,.challenge-modal-card,.inspector-card,.ts-shop-drawer) {
+    border:1px solid #fff;background:var(--paper);color:var(--ink);border-radius:20px;box-shadow:0 12px 45px #142f4940;
+    max-height:calc(100dvh - 28px);text-shadow:none;overscroll-behavior:contain
+}
+body .modal-overlay,#city-shop-modal {padding:12px;background:#1331495e;backdrop-filter:blur(4px)}
+body dialog::backdrop {background:#1331495e;backdrop-filter:blur(4px)}
+body .modal-overlay :is(.modal-header,.confirm-modal-footer,.challenge-modal-header,.production-hero-bar),
+body .ts-shop-header,#city-contextual-inspector .inspector-header {background:#e1f3fa;border:0;padding:12px 15px;gap:6px}
+body .modal-overlay .confirm-modal-footer {background:var(--paper);padding:9px 15px}
+body .modal-overlay .modal-badge,body .modal-overlay .challenge-header-icon {display:none}
+body .modal-overlay :is(.modal-title,.challenge-header-title),#city-shop-title,body .living-dialog h2 {font-weight:850;line-height:1.2;font-size:20px;color:var(--ink);text-shadow:none}
+body .review-modal-card {overflow:auto}
+#city-menu {width:min(465px,calc(100vw - 20px));padding:18px;overflow:auto}
+#city-menu header {margin-bottom:15px}
+#city-menu .menu-list,#request-list {display:grid;gap:7px}
+#city-menu .menu-list button,#city-menu summary {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:7px;width:100%;min-height:43px;padding:10px 14px}
+#city-menu small,#city-menu [data-achievement-count] {font-weight:600;font-size:12px}
+#city-menu p,#city-menu summary {margin:0;line-height:1.4;background:#f4f0e4;color:var(--ink);font-size:14px;border-radius:12px;padding:12px;white-space:pre-line}
+#city-menu summary::after {content:"+"}
+#city-menu details[open] summary::after {content:"−"}
+#city-menu details[open] {display:grid;gap:6px}
+#topic-list {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#topic-list button {font-size:13px}
+#city-menu #learning-total {background:none}
+#city-menu #workshop-replay {margin:4px 0}
+#city-menu .menu-list small {color:inherit}
+#city-menu #hud-daily-badge:empty {display:none}
+#budget-details {white-space:pre-line;line-height:1.8}
+#world-exit {position:fixed;z-index:302;right:12px;bottom:10px;background:var(--ink);color:white;border:0;border-radius:13px;padding:10px}
+#world-map-screen {position:fixed;inset:0;z-index:249;max-width:none;height:100dvh;background:var(--paper);overflow:auto;padding:20px 20px 74px;box-sizing:border-box}
+#world-map-screen :is(.map-brand-pill,#world-selector-nav,#future-worlds-section,.map-footer-actions) {display:none}
+#world-map-screen .world-map-header {text-align:center}
+#world-map-screen .world-map-journey {max-width:680px;margin-inline:auto}
+#city-challenge-modal .briefing-card-item.full-width {display:none}
+#daily-challenge-mount > p {line-height:1.5;margin-block:10px;color:var(--ink)}
+#daily-build-modal .daily-modal-body:has(.db-opt-btn) :is(.daily-streak-status-banner,.daily-card-body > p,.daily-run-tracker) {display:none}
+#daily-build-modal :is(.db-opt-btn,.daily-card-body,.question-card) {min-width:0;overflow-wrap:anywhere}
+#daily-build-modal .code-snippet-box pre {white-space:pre-wrap}
+#world-map-screen .map-title {-webkit-text-fill-color:var(--ink);font-size:24px;text-shadow:none}
+#world-map-screen .map-subtitle {color:var(--muted)}
+#world-map-screen :is(.map-node-card,.map-stats-ribbon,.map-mastery-section) {background:#203e57;box-shadow:var(--lift);opacity:1;filter:none;transform:none}
+#world-map-screen .map-node-card.state-locked {background:#405873}
+#world-map-screen :is(.node-header,.node-meta-row,.map-stats-ribbon,.map-mastery-header) {flex-wrap:wrap}
+#world-map-screen :is(.node-content,.map-node-wrapper,.map-node-card,.node-body) {min-width:0;max-width:100%;overflow-wrap:anywhere}
+#city-menu #workshop-practice {width:100%;margin:0;padding:0;border:0;background:none}
+#city-challenge-modal .challenge-modal-card {overflow:auto;max-height:calc(100dvh - 80px)}
+#city-challenge-modal .challenge-modal-body {overflow:visible;flex:none}
+#city-challenge-modal :is(.challenge-modal-header,.challenge-header-right,.question-meta-row) {flex-wrap:wrap;gap:6px}
+#city-challenge-modal :is(.challenge-header-title,.hint-button) {font-size:14px}
+#city-challenge-modal :is(.question-card,.state-card),#daily-build-modal .question-card {box-shadow:none;padding:12px;margin:0;background:#eef7fc;color:var(--ink)}
+#city-challenge-modal .state-card {background:#203e57;color:white}
+#city-challenge-modal .state-card :is(h3,p) {color:white}
+#city-challenge-modal #question-text {color:var(--ink)}
+#city-challenge-modal .ans-text {white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+#city-challenge-modal .challenge-modal-card {max-width:670px}
+#city-challenge-modal .challenge-modal-header {flex-shrink:0}
+#city-challenge-modal .challenge-orientation-bar,#city-challenge-modal .briefing-chips-row {display:none!important}
+#mistake-review-modal,#daily-build-modal {z-index:320}
+#daily-build-modal .daily-modal-body {overflow:auto;min-height:0}
+#daily-build-modal .db-opt-btn {height:auto;white-space:pre-wrap}
+#city-menu #topic-list {margin-top:6px}
+#hud-power-status,#hud-water-status {display:inline-block}
+#camera-tools #cam-overview {padding:0;text-align:center}
+#city-challenge-modal .answer-btn {white-space:normal;height:auto}
+#city-challenge-modal .challenge-header-subtitle,#city-challenge-modal .answer-letter {display:none}
+/* Construction, inspection and production */
+#city-shop-modal {align-items:center}
+#city-shop-modal .ts-shop-drawer {max-width:820px}
+#city-shop-tabs {display:flex;flex-wrap:wrap;gap:5px;overflow:auto;background:var(--paper);padding:10px 14px;border:none;max-height:24dvh;flex-shrink:0}
+#city-shop-tabs .coc-shop-tab {background:var(--sky);box-shadow:none;text-shadow:none;border:0;color:var(--blue);border-radius:10px;font-weight:700;font-size:13px;flex:none;min-width:0;padding:8px 11px}
+#city-shop-tabs .active {background:var(--blue);color:white}
+#city-shop-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:10px;padding:12px;overflow-y:auto;align-items:start;background:#f1eee1;min-height:0}
+.catalog-entry,#city-shop-grid .shop-advice {background:var(--paper);border-radius:15px;padding:6px 10px;min-width:0}
+#city-shop-grid .shop-advice {grid-column:1/-1;border:0;color:#984526;cursor:pointer;font-weight:750;padding:10px}
+.catalog-entry details {font-size:13px;color:var(--muted);line-height:1.55}
+.catalog-entry summary {cursor:pointer;color:var(--blue);padding:5px;font-weight:700}
+#city-shop-grid .ts-shop-card {width:100%;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;background:var(--paper);box-shadow:none;padding:6px 0;border:0;min-height:85px;white-space:normal;opacity:1;color:var(--ink);transform:none}
+#city-shop-grid .coc-shop-card-body {flex:1;min-width:0}
+#city-shop-grid .ts-shop-thumb-box {width:62px;height:65px;min-width:0;background:#e2f3db;border:0;box-shadow:none}
+#city-shop-grid .ts-shop-title-row,#city-shop-grid .ts-shop-meta-badges {display:flex;flex-wrap:wrap;gap:3px}
+#city-shop-grid :is(.coc-shop-card-title,.coc-shop-card-effect,.ts-shop-buy-btn,.coc-shop-quota-chip,.coc-shop-level-pill,.permit-status) {white-space:normal;overflow:visible;display:block;color:var(--ink);height:auto;max-height:none;background:none;text-shadow:none;box-shadow:none;border:none;padding:0}
+#city-shop-grid .coc-shop-level-pill.unlocked {display:none}
+#city-shop-grid .ts-shop-buy-btn {font-size:13px;padding:7px;background:#ffe297;border-radius:9px}
+#city-shop-grid .ts-shop-cta-col {min-width:0;max-width:85px}
+#city-shop-grid .locked .ts-shop-buy-btn {background:#e2e9eb}
+#city-production-body {overflow:auto;min-height:0;padding:12px}
+#city-production-body :is(.production-catalog-grid,.production-queue-grid) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,196px),1fr));gap:7px}
+#city-production-body :is(.production-item-card,.overview-section-box,.production-slot-card) {height:auto;min-width:0;max-height:none;overflow:visible;border:1px solid #dedfce;background:white}
+#city-production-body :is(.production-item-actions,.production-req-row,.overview-section-title,.production-item-top) {flex-wrap:wrap;height:auto;gap:6px;white-space:normal}
+#city-production-body button {height:auto;min-height:35px;white-space:normal;line-height:1.3;cursor:pointer}
+#city-production-body .missing {color:var(--coral)}
+#mission-dialog {width:min(490px,calc(100vw - 20px));margin:auto;overflow:auto}
+#mission-dialog .mission-sky {padding:16px 132px 24px 18px}
+#mission-dialog #mission-title {font-size:21px;color:var(--ink)}
+#mission-sprite {width:85px;height:auto}
+#mission-dialog .mission-content {padding:16px}
+#mission-form #mission-code {font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+#mission-code > span::before {margin-right:10px}
+#mission-dialog #workshop-controls fieldset {min-width:0;padding:9px;border-color:#c7d9db}
+#mission-dialog #workshop-controls label {padding:8px;background:#e8f5fa;border-radius:10px;overflow-wrap:anywhere;font-size:14px;font-weight:650}
+#mission-dialog #workshop-controls label:has(:checked) {background:#cbedda;box-shadow:inset 0 0 0 2px var(--green)}
+.workshop-lines code {white-space:pre-wrap;overflow-wrap:anywhere}
+#mission-form :is(.mission-entry,.mission-foot) {flex-wrap:wrap}
+#mission-dialog #mission-check:disabled {opacity:.55}
+#mission-form:has(#workshop-next:not([hidden])) .mission-entry {display:none}
+#mission-dialog #workshop-completion {background:#e0f5e5;color:#16543f;border:0}
+body .living-dialog,body .review-modal-card {font-family:inherit}
+@media(max-width:990px){
+    #city-viewport .toast-container {top:auto!important;bottom:100px;left:14px;transform:none}
+    #city-viewport:has(#city-dock-subbar[style*="flex"]) #camera-tools {display:none}
+}
+@media(max-width:720px){
+    :root {--edge:7px}
+    #world-map-screen {padding:12px 10px 80px}
+    #world-map-screen :is(.map-node-card,.map-stats-ribbon,#world-map-mastery-section) {padding:10px}
+    #world-map-screen .node-icon-wrap {display:none}
+    #city-challenge-modal .challenge-modal-body {padding:6px}
+    #city-challenge-modal .challenge-header-right {width:100%;justify-content:space-between}
+    #city-challenge-modal .challenge-header-right .stat-label {display:none}
+    #city-challenge-modal .challenge-modal-header {padding:8px}
+    #city-challenge-modal .answers-grid,#daily-build-modal .answers-grid {grid-template-columns:minmax(0,1fr)}
+    #city-challenge-modal .challenge-modal-card {margin-bottom:50px;max-height:calc(100dvh - 70px)}
+    #city-production-modal .modal-title {font-size:16px}
+    #city-top-hud {grid-template-columns:32px 1fr;padding:6px;gap:2px 6px;min-width:120px;border-radius:14px}
+    #city-level-num {height:32px;font-size:16px}
+    #city-level-text {display:none}
+    #city-pop-text {grid-column:2;font-size:12px}
+    #city-xp-progress-label {font-size:10px}
+    .xp-track {display:none}
+    #hud-resources-group {display:grid;grid-template-columns:1fr auto;gap:0;padding:2px 6px;border-radius:14px}
+    #hud-resources-group button {font-size:12px;padding:2px 5px;min-height:28px;gap:4px}
+    #hud-resources-group svg {width:17px;height:17px}
+    #city-alerts {position:fixed;top:73px;left:7px;right:7px;flex-direction:row;align-items:stretch;justify-content:end}
+    #city-alerts button {font-size:11px;padding:6px;flex-shrink:1}
+    #city-alerts #hud-crisis-alert {align-items:center}
+    #tracker,#tracker.expanded {top:77px;width:min(305px,calc(100vw - 14px));padding:10px;max-height:calc(100dvh - 166px);border-radius:15px}
+    #city-viewport:has(#city-alerts button:not([hidden]):not([style*="none"])) #tracker {top:130px;max-height:calc(100dvh - 216px)}
+    #tracker-title {font-size:14px}
+    #tracker-detail {font-size:12px;margin:4px 0 6px}
+    #tracker #tracker-action {font-size:13px;min-height:34px;padding:7px}
+    #camera-tools {bottom:88px;grid-template-columns:36px;padding:3px}
+    #camera-tools #cam-overview {width:36px;overflow:hidden;font-size:10px}
+    #cam-zoom-badge {width:100%;white-space:nowrap;overflow:hidden;text-align:center}
+    #camera-tools button {height:34px}
+    #dock {width:min(390px,96vw);gap:0;padding:4px;justify-content:space-evenly}
+    #dock button {flex:1;font-size:12px;padding:6px 2px}
+    #city-bottom-dock {bottom:5px}
+    #city-dock-subbar {width:96vw;padding:4px}
+    #city-dock-subbar .coc-placing-text,#city-dock-subbar label {font-size:12px}
+    #construction-preview {font-size:11px;padding:4px}
+    #city-viewport:has(#city-contextual-inspector[style*="block"]) :is(#tracker,#dock) {display:none}
+    #city-viewport #city-contextual-inspector {top:auto;bottom:7px;right:7px;max-width:none;width:calc(100vw - 14px);max-height:65dvh}
+    body .modal-overlay,#city-shop-modal {padding:5px;align-items:end}
+    body :is(.review-modal-card,.modal-card,.living-dialog,#mission-dialog,#construction-warning,.challenge-modal-card,.ts-shop-drawer) {max-height:calc(100dvh - 12px);border-radius:18px;width:calc(100vw - 10px)}
+    body :is(#city-menu,#mission-dialog,.living-dialog) {margin:auto auto 5px}
+    #city-shop-tabs {flex-wrap:nowrap;padding:8px;justify-content:start}
+    #city-shop-grid {grid-template-columns:minmax(0,1fr);padding:6px}
+    #city-shop-grid .ts-shop-thumb-box {width:48px;height:50px}
+    #city-shop-grid .ts-shop-cta-col {max-width:68px}
+    #city-shop-grid .ts-shop-buy-btn,#city-shop-grid .coc-shop-card-effect {font-size:12px}
+    #city-shop-modal .coc-shop-subtitle,#city-production-body .production-hero-bar {display:none}
+    #city-shop-modal .ts-shop-header {padding:8px}
+    .mission-editor pre {padding:9px!important}
+    #mission-dialog .mission-sky {padding:12px 48px 20px 14px}
+    #mission-dialog #mission-sprite {display:none}
+    #mission-dialog #mission-title {font-size:19px}
+    #mission-dialog .mission-content {padding:11px;font-size:14px}
+    #mission-form #mission-code {font-size:12px}
+    #mission-form #mission-answer {padding:9px 7px;font-size:14px}
+    #daily-build-modal .daily-modal-body {padding:10px}
+    #daily-build-modal .db-opt-btn {padding:9px 12px;font-size:14px}
+    #city-viewport .toast-container {bottom:82px;width:min(280px,calc(100vw - 75px))}
+    #city-viewport:has(.expanded) .toast-container,#city-viewport:has(#city-contextual-inspector[style*="block"]) .toast-container {display:none}
+    #city-menu {padding:12px}
+    #city-menu #topic-list button {padding:7px;font-size:12px}
+}
+@media(max-height:520px) and (max-width:720px){
+    #tracker:not(.expanded) #tracker-detail {display:none}
+    #tracker:not(.expanded) {width:calc(100vw - 66px)}
+    #tracker.expanded {z-index:34}
+    #tracker:not(.expanded) #tracker-action {margin-top:5px}
+    #city-viewport:has(.expanded) #camera-tools {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+    *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important;animation-iteration-count:1!important}
+}

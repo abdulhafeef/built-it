@@ -114,7 +114,7 @@ const Neighborhood = (() => {
         const city = window.CityCanvas;
         const spec = city.CATALOG[variant];
         if (window.CityEngine.getCodeCoins() < spec.cost) {
-            return action(desc + " Earn more coins with Python.", "Practice Python", () => byId("hud-practice-btn").click());
+            return action(desc + " Earn more coins with Python.", "Practice Python", () => Academy.fund(spec, () => cityPlacement(variant)));
         }
         if (city.guidedPlacement && city.getActiveVariantForTool(city.selectedTool) === variant) {
             return action(variant === "house_small" ? "Place cottages on gold tiles beside a road. You need three connected homes in all."
@@ -234,6 +234,8 @@ const Neighborhood = (() => {
         const q = manager.getActiveQuest();
         if (!canPlaceWorkshopBungalow(q, manager.state, manager.getActiveProgress(q) >= (q?.target || 1))) return;
         PythonWorkshop.close();
+        const spec = window.CityCanvas.CATALOG.house_medium;
+        if (!window.CityCanvas.canSpendCoins(spec.cost)) return Academy.fund(spec, placeWorkshopBungalow);
         cityPlacement("house_medium");
         manager.refresh();
     }
@@ -251,10 +253,12 @@ const Neighborhood = (() => {
                 if (q.wood) window.CityEngine.getRawInventory().wood += q.wood;
                 manager.recordCorrectAnswer();
                 PythonWorkshop.close();
-                const reward = window.applyPythonChallengeRewards({ baseCoins: q.grant || 0, baseXp: 10 });
+                const reward = window.applyPythonChallengeRewards({ baseCoins: q.grant || 0, baseXp: 10, quiet:true });
                 window.AudioManager?.playSound("correct");
                 showToast("reward", "Python solved", q.prize + "  •  +" + reward.earnedXp + " XP",
-                    q.id === "road_planner" ? "Choose gold plots next to the road." : "Return to your assignment to claim your reward.", "✓");
+                    q.id === "road_planner" ? "2 × 50 gives 100 coins. Choose gold roadside plots."
+                        : q.id === "first_shift" ? "Two loop passes add one log each. Claim the store funds."
+                        : "One packed batch meets the minimum, so the order can go.", "✓");
                 if (q.id === "road_planner" && homes() < 3) {
                     cityPlacement(q.variant);
                     manager.refresh();
@@ -279,7 +283,7 @@ const Neighborhood = (() => {
                 if (first) {
                     manager.state.solvedMissions.push(q.id);
                     manager.recordCorrectAnswer();
-                    window.applyPythonChallengeRewards({ baseXp: 10, baseCoins: 0, fixedXp: true });
+                    window.applyPythonChallengeRewards({ baseXp: 10, baseCoins: 0, fixedXp: true, quiet:true });
                     MayorLegacy.evaluate();
                 }
                 const active = manager.getActiveQuest();

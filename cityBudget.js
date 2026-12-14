@@ -1,7 +1,11 @@
 // The existing production heartbeat also settles the municipal account.
 const CityBudget = (() => {
-    const cycle = 120000;
-    const maintenance = { factory: 5, service_solar: 10, service_water: 10, community_hospital: 10 };
+    const rules = Object.freeze({
+        cycleMs: 120000,
+        maintenance: Object.freeze({ factory: 5, service_solar: 10, service_water: 10, community_hospital: 10 })
+    });
+    const cycle = rules.cycleMs;
+    const maintenance = rules.maintenance;
     let elapsed = 0;
     let since = null;
     let visible = true;
@@ -55,6 +59,14 @@ const CityBudget = (() => {
         return active() ? " / cycle gross" : " / 10s";
     }
 
+    function countdown() {
+        const clock = document.getElementById("budget-time");
+        if (clock && document.getElementById("city-budget")?.open) {
+            const remaining = active() ? cycle - elapsed : window.CityEngine.nextGoodsAt - performance.now();
+            clock.textContent = "Next collection in " + Math.ceil(Math.max(0, remaining) / 1000) + "s of active play";
+        }
+    }
+
     function render(stats) {
         const panel = document.getElementById("city-budget");
         if (!panel?.open) return;
@@ -66,9 +78,10 @@ const CityBudget = (() => {
                     " · Factories " + data.revenue.industry + " · Other " + data.revenue.other,
                 "Happiness: " + data.happiness + "% · Revenue collected before expenses: " + data.collected,
                 "Maintenance: " + data.expenses + " coins · Net income: " + data.net,
-                "Next collection: " + Math.max(0, Math.ceil((cycle - elapsed) / 1000)) + " active seconds (settled on the production tick)"
+                "Happiness adjustment: " + (data.collected - data.gross) + " coins"
             ].join("\n")
             : "Opening chapters collect " + data.gross + " coins every 10 seconds. The municipal budget starts after Powering Up.";
+        countdown();
     }
 
     function open() {
@@ -87,13 +100,13 @@ const CityBudget = (() => {
             if (!visible && active()) saveGameProgress();
         });
         window.addEventListener("pagehide", () => {
-            if (!active() || !window.CityCanvas) return;
+            if (!window.CityCanvas?.canvas) return;
             sample();
             saveGameProgress();
         });
     }
 
-    return { active, validate, payout, breakdown, display, unit, render, open, init, sample,
+    return { countdown, due: () => active() && elapsed >= cycle, rules, active, validate, payout, breakdown, display, unit, render, open, init, sample,
         getData: () => { sample(); return elapsed; },
         setData: value => { elapsed = validate(value); since = null; } };
 })();

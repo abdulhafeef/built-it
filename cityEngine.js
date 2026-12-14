@@ -1391,7 +1391,7 @@
             this.startEconomyTick();
 
             // Center on District 1 initially
-            this.centerOnDistrict("d1");
+            if (!window.CityCanvas?.canvas) this.centerOnDistrict("d1");
 
             // City Overview Modal triggers (Population chip, Health/Utilities pill, Income pill, Bottom-left Overview icon)
             const openOverview = () => this.openCityOverviewModal();
@@ -1406,7 +1406,7 @@
             }
             const healthPill = document.getElementById("coc-health-pill");
             if (healthPill) {
-                healthPill.addEventListener("click", openOverview);
+                healthPill.addEventListener("click", () => window.CityUI ? CityUI.services() : openOverview());
             }
             const popChip = document.getElementById("city-pop-text");
             if (popChip) {
@@ -1436,10 +1436,8 @@
 
             // Production Modal Listeners
             const prodClose = document.getElementById("city-production-close");
-            const prodReturn = document.getElementById("city-production-return-btn");
             const prodModal = document.getElementById("city-production-modal");
             if (prodClose) prodClose.addEventListener("click", () => this.closeProductionPanel());
-            if (prodReturn) prodReturn.addEventListener("click", () => this.closeProductionPanel());
             if (prodModal) {
                 prodModal.addEventListener("click", (e) => {
                     if (e.target === prodModal) this.closeProductionPanel();
@@ -1878,6 +1876,8 @@
         },
 
         bindEvents() {
+            // Only the legacy SVG viewport needs these pan, pinch and button handlers.
+            if (window.CityCanvas?.canvas) return;
             // Camera Mouse Drag
             this.viewport.addEventListener("mousedown", (e) => {
                 if (e.target.closest(".camera-controls-panel, .district-jump-nav, .building-inspect-panel, #city-canvas, .city-contextual-inspector, .city-bottom-dock, .city-dock-subbar")) return;
@@ -2013,6 +2013,7 @@
         },
 
         updateCameraTransform() {
+            if (window.CityCanvas?.canvas) return;
             if (!this.svg || !this.cameraRoot) return;
 
             const rect = this.viewport.getBoundingClientRect();
@@ -2028,6 +2029,7 @@
         },
 
         updateCameraHUD() {
+            if (window.CityCanvas?.canvas) return window.CityCanvas.updateZoomBadge();
             const zoomBadge = document.getElementById("cam-zoom-badge");
             if (zoomBadge) {
                 zoomBadge.textContent = Camera.getZoomLabel();
@@ -2035,10 +2037,12 @@
         },
 
         recenterCamera() {
+            if (window.CityCanvas?.canvas) return window.CityCanvas.recenter();
             this.centerOnDistrict("civic");
         },
 
         viewCityOverview() {
+            if (window.CityCanvas?.canvas) return window.CityCanvas.overview();
             Camera.x = 0;
             Camera.y = 480;
             Camera.zoom = 0.65;
@@ -2047,6 +2051,7 @@
         },
 
         centerOnDistrict(districtId) {
+            if (window.CityCanvas?.canvas) return window.CityCanvas.recenter();
             const district = this.districts.find(d => d.id === districtId);
             if (!district) return;
 
@@ -2059,6 +2064,7 @@
         },
 
         centerOnCoord(col, row, zoomLevel = 1.25) {
+            if (window.CityCanvas?.canvas) return window.CityCanvas.recenter(zoomLevel, {x:col,y:row});
             const tilePos = isoToScreen(col, row, 30);
             Camera.x = tilePos.x;
             Camera.y = tilePos.y;
@@ -2171,10 +2177,25 @@
 
         startEconomyTick() {
             if (this.economyTickTimer) clearInterval(this.economyTickTimer);
+            this.nextGoodsAt = performance.now() + 10000;
             this.economyTickTimer = setInterval(() => {
-                if (typeof document !== "undefined" && document.hidden) return;
-                this.processEconomyTick();
-            }, 10000);
+                const now = performance.now();
+                if (document.hidden) {
+                    this.nextGoodsAt += 1000;
+                    return;
+                }
+                CityBudget.sample(now);
+                if (now >= this.nextGoodsAt) {
+                    this.nextGoodsAt = now + 10000;
+                    this.processEconomyTick();
+                } else if (CityBudget.due()) {
+                    const coins = CityBudget.payout(window.CityCanvas.getCityStats());
+                    this.economy.codeCoins = this.getCodeCoins() + coins;
+                    this.updateHUD();
+                    window.saveGameProgress();
+                }
+                CityBudget.countdown();
+            }, 1000);
         },
 
         processEconomyTick() {
@@ -2186,15 +2207,6 @@
             Object.assign(this.services, city.services);
             const { goodsPerTick: goodsProduced, goodsConsumedPerTick: goodsConsumed } = city;
             const coinsEarned = CityBudget.payout(city);
-            for (const { x, y, stats, goodsProduced: quantity } of city.rates) {
-                if (quantity) window.CityCanvas.spawnFloatingPopup(x, y, `+${quantity} 📦`, "#0284c7");
-                if (!CityBudget.active() && !quantity && stats.coinsPerTick) {
-                    const bonus = stats.adjacencyBonusPct ? " ★" : "";
-                    window.CityCanvas.spawnFloatingPopup(x, y, `+${stats.coinsPerTick} 🪙${bonus}`,
-                        stats.goodsDeltaPerTick < 0 ? "#b45309" : "#047857");
-                }
-            }
-
             if (coinsEarned > 0) {
                 this.economy.codeCoins = this.getCodeCoins() + coinsEarned;
             }
@@ -2820,23 +2832,7 @@
         },
 
         spawnFloatingToast(text, building = null) {
-            let container = document.getElementById("toast-container");
-            if (!container) {
-                container = document.createElement("div");
-                container.id = "toast-container";
-                container.className = "toast-container";
-                document.body.appendChild(container);
-            }
-
-            const toast = document.createElement("div");
-            toast.className = "city-floating-pill";
-            toast.textContent = text;
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.classList.add("fade-out");
-                setTimeout(() => toast.remove(), 400);
-            }, 2500);
+            CityNotifications.enqueue(text.startsWith("⚠") ? "warning" : "info", building?.name || "City", text);
         },
 
         // --------------------------------------------------------------------
@@ -2879,7 +2875,7 @@
             const xpBarLabelEl = document.getElementById("city-xp-progress-label");
             const popTextEl = document.getElementById("city-pop-text");
 
-            if (levelTextEl) levelTextEl.textContent = levelInfo.label;
+            if (levelTextEl) levelTextEl.textContent = levelInfo.label.replace(/^LEVEL\s*\d+\s*[•·–—-]?\s*/i,"");
             if (levelNumEl) levelNumEl.textContent = String(levelInfo.level);
             if (xpBarFillEl || xpBarLabelEl) {
                 const curFloor = CITY_LEVEL_THRESHOLDS[Math.min(CITY_LEVEL_THRESHOLDS.length - 1, levelInfo.level - 1)] || 0;
@@ -2895,7 +2891,7 @@
                 }
             }
             if (popTextEl) {
-                popTextEl.textContent = `👥 POP: ${population.toLocaleString()}`;
+                popTextEl.textContent = `${population.toLocaleString()} residents`;
                 if (cStats.maxPopulation) {
                     popTextEl.title = `Citizens: ${population.toLocaleString()} • Community Pop Cap: ${cStats.maxPopulation.toLocaleString()}`;
                 }
@@ -2945,6 +2941,7 @@
                     (cStats.goodsPerTick ? ` · +${cStats.goodsPerTick} 📦/10s` : "");
             }
             CityBudget.render(cStats);
+            window.CityUI?.refreshDetails(cStats);
 
             // Update Industrial Resources & Utilities in Top HUD
             const elSil = document.getElementById("res-silicon");
@@ -3705,8 +3702,9 @@
         },
 
         _awardProductionXp(baseXp, label) {
+            let earned = baseXp;
             if (typeof window.applyPythonChallengeRewards === "function") {
-                window.applyPythonChallengeRewards({ baseXp, baseCoins: 0 });
+                earned = window.applyPythonChallengeRewards({ baseXp, baseCoins: 0, quiet:true }).earnedXp;
             } else {
                 window.totalXp = (window.totalXp || 0) + baseXp;
                 window.checkpointXp = Math.max(window.checkpointXp || 0, window.totalXp);
@@ -3714,7 +3712,7 @@
             }
             if (window.AudioManager) window.AudioManager.playSound("build");
             if (!(window.CityPrefs && window.CityPrefs.floatingPopups === false)) {
-                this.spawnFloatingToast(`📦 Collected ${label} (+${baseXp} XP)`);
+                this.spawnFloatingToast(`Collected ${label} (+${earned} XP)`);
             }
         },
 
@@ -3726,12 +3724,13 @@
                 ? window.CityCanvas.getBuildingQueueKey(building, x, y)
                 : String(building.id || `${building.type}_${x}_${y}`);
 
+            const spec = window.CityCanvas?.CATALOG[building.variantId];
             this._activeProductionContext = {
                 queueKey,
                 variantId: building.variantId || building.type || "factory_small",
                 tier: building.tier || building.level || 1,
-                toolId: building.toolId || "industry",
-                name: building.name || "Production Building",
+                toolId: spec?.toolId || building.toolId || "industry",
+                name: spec?.name || building.name || "Production Building",
                 x,
                 y
             };
@@ -3747,7 +3746,7 @@
                     this._productionTimer = null;
                     return;
                 }
-                this.renderProductionPanel();
+                this.renderProductionPanel(true);
             }, 1000);
         },
 
@@ -3761,7 +3760,7 @@
             this._activeProductionContext = null;
         },
 
-        renderProductionPanel() {
+        renderProductionPanel(tick = false) {
             const ctxObj = this._activeProductionContext;
             const body = document.getElementById("city-production-body");
             const badgeEl = document.getElementById("city-production-badge");
@@ -3777,6 +3776,20 @@
             const finInv = this.getFinishedInventory();
             const cityLevel = this.getCityLevel();
 
+            // Keep focused controls and scroll position while only countdowns change.
+            const signature = JSON.stringify([summary.slots.map(s => [s.uid,s.ready]),rawInv,finInv,cityLevel,this.getCodeCoins(),this.getGoods()]);
+            if (tick && ctxObj.signature === signature) {
+                const cards = body.querySelectorAll(".production-slot-card");
+                summary.slots.forEach((slot,i) => {
+                    if (slot.ready) return;
+                    const duration = this.formatDurationSec(slot.remainingSec);
+                    cards[i].querySelector(".production-slot-timer").textContent = slot.started ? duration : "Queued (" + duration + ")";
+                    cards[i].querySelector(".production-slot-progress-fill").style.width = slot.progressPct + "%";
+                });
+                return;
+            }
+            ctxObj.signature = signature;
+            const focus = tick && body.contains(document.activeElement) ? document.activeElement : null;
             if (badgeEl) {
                 badgeEl.textContent = isCommercial
                     ? `${storeProfile ? storeProfile.icon : "🛍️"} COMMERCIAL CRAFTING • SEQUENTIAL QUEUE`
@@ -3834,7 +3847,9 @@
                     const reqBadges = ingEntries.map(([mId, qty]) => {
                         const mat = RAW_MATERIALS[mId];
                         const have = rawInv[mId] || 0;
-                        return `<span class="req-badge ${have < qty ? "missing" : ""}">${mat ? mat.icon : ""} ${have}/${qty} ${mat ? mat.name : mId}</span>`;
+                        const label = `${have}/${qty} ${mat ? mat.name : mId}`;
+                        return have < qty && unlocked ? `<button class="req-badge missing" data-source="${mId}">${label} · Find factory</button>`
+                            : `<span class="req-badge">${label}</span>`;
                     }).join("");
 
                     return `
@@ -3849,7 +3864,7 @@
                             <div class="production-req-row">${reqBadges}</div>
                             <div class="production-item-actions">
                                 <button type="button" class="production-start-btn" data-craft-id="${rec.id}" ${(!unlocked || !hasAll || queueFull) ? "disabled" : ""}>
-                                    ${!unlocked ? `🔒 LVL ${rec.unlockLevel}` : (queueFull ? "Queue Full" : (hasAll ? "Craft ➔" : "Need Mats"))}
+                                    ${!unlocked ? `🔒 LVL ${rec.unlockLevel}` : (queueFull ? "Queue Full" : (hasAll ? "Craft ➔" : "Missing ingredients"))}
                                 </button>
                                 ${inStock > 0
                                     ? `<button type="button" class="production-sell-btn" data-sell-id="${rec.id}">Sell (${inStock}) +${rec.coinValue} 🪙</button>`
@@ -3923,11 +3938,18 @@
                 </div>
             `;
 
+            if (focus) {
+                const key = focus.getAttributeNames().find(name => name.startsWith("data-"));
+                if (key) [...body.querySelectorAll("[" + key + "]")].find(b => b.getAttribute(key) === focus.getAttribute(key))?.focus({preventScroll:true});
+            }
             const thumb = document.getElementById("production-hero-thumb");
             if (thumb && window.CityCanvas && typeof window.CityCanvas.renderShopSpriteThumb === "function") {
                 window.CityCanvas.renderShopSpriteThumb(thumb, ctxObj.variantId);
             }
 
+            body.querySelectorAll("[data-source]").forEach(btn => {
+                btn.onclick = () => { this.closeProductionPanel(); CityUI.source(btn.dataset.source); };
+            });
             body.querySelectorAll("[data-produce-id]").forEach(btn => {
                 btn.addEventListener("click", () => {
                     const res = this.startFactoryProduction(ctxObj.queueKey, ctxObj.variantId, btn.getAttribute("data-produce-id"), ctxObj.tier);

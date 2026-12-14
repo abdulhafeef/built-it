@@ -73,6 +73,7 @@ const LivingChapterView = (() => {
                 byId("chapter-map").close();
                 manager.state.collapsed = false;
                 manager.refresh();
+                window.CityUI?.expand(true);
             }), true));
             return card;
         }));
@@ -122,7 +123,8 @@ const LivingChapterView = (() => {
             else actions.push(action("Connect Store and Customer", reopen(LivingChapters.roads)));
         }
         if (order.state === "dispatched") {
-            if (CityTrade.plan()) actions.push(
+            if (CityLife.inJourney()) actions.push(action("Finish Delivery", CityLife.finish));
+            else if (CityTrade.plan()) actions.push(
                 action(CityLife.enabled() ? "Resume Truck Journey" : "Finish Journey", reopen(() => {
                     previewDelivery();
                     CityTrade.launch();

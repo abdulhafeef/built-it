@@ -58,7 +58,7 @@ const ConstructionPermits = (() => {
             return;
         }
         city.closeShop();
-        const puzzle = exercise(spec);
+        const puzzle = { ...exercise(spec), id: "permit_" + spec.id };
         PythonWorkshop.open({
             title: spec.name + " Permit", variant: spec.id, puzzle,
             prize: () => "Permit review · 0/1",

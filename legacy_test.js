@@ -9,6 +9,9 @@ function countAt(game, id) {
 }
 
 function openTrophies(game) {
+    const dock = game.get("nav-city");
+    dock.focus();
+    dock.click();
     const opener = game.get("hud-achievements-btn");
     opener.focus();
     opener.click();
@@ -59,6 +62,7 @@ async function testFreshCity() {
 }
 
 async function makeExistingSave() {
+    frame?.remove(); // Finish pagehide autosave before creating a new isolated city.
     saves.clear();
     const fresh = await loadCity();
     fresh.win.saveGameProgress();
@@ -128,8 +132,8 @@ async function testExistingCity(save) {
         !game.get("ach-card-secret_last_spark"),
         "Category and lock-state filters work together");
     room.dispatchEvent(new game.win.Event("cancel", { cancelable: true }));
-    assert(!room.open && game.win.document.activeElement === game.get("hud-achievements-btn"),
-        "Escape closes the room and restores focus to the opener");
+    assert(!room.open && !game.get("city-menu").open && game.win.document.activeElement === game.get("nav-city"),
+        "Escape closes the room and restores focus to the visible City dock opener");
     game.win.openHallOfRecords();
     assert(game.get("hall-of-records-modal").querySelector("[data-achievement-count]").textContent === label,
         "Hall of Records uses the same dynamic count");
@@ -185,7 +189,9 @@ async function testGoals(game) {
     pin(game, "green_neighborhood");
     assert(countAt(game, "standalone-goal-progress").startsWith("1 / 3"), "Goal switching retains prior progress");
     game.get("living-goals").close();
-    assert(build(game, "decor_fir") && build(game, "decor_wildflowers") &&
+    const decorated = build(game, "decor_fir") && build(game, "decor_wildflowers");
+    openGoals();
+    assert(decorated &&
         countAt(game, "mayor-goal-feedback").includes("Green City Ribbon"), "Goal completion awards its cosmetic citation");
     assert(currentSave().mayorLegacy.completedGoals.includes("green_neighborhood"), "Goal completion is saved");
     openGoals();
@@ -203,7 +209,9 @@ async function testGoals(game) {
     await new Promise(resolve => setTimeout(resolve, 30));
     openGoals();
     game.get("living-goals").close();
-    assert(build(game, "service_water") && currentSave().mayorLegacy.completedGoals.includes("reliable_grid") &&
+    const supplied = build(game, "service_water");
+    openGoals();
+    assert(supplied && currentSave().mayorLegacy.completedGoals.includes("reliable_grid") &&
         countAt(game, "mayor-goal-feedback").includes("Utility Service Seal"),
         "Reliable Grid completes when both utilities meet demand");
     game.get("living-goals").close();

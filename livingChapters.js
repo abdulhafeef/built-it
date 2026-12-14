@@ -51,9 +51,9 @@ const LivingChapters = (() => {
         return true;
     }
 
-    function practice() { byId("hud-practice-btn")?.click(); }
+
     function roads() {
-        if (!city().canSpendCoins(city().ROAD_COST)) { practice(); return; }
+        if (!city().canSpendCoins(city().ROAD_COST)) { Academy.fund({cost:city().ROAD_COST, name:"Road"}, roads); return; }
         city().setTool("road");
         city().setRoadSubMode("build");
         if (window.innerWidth < 760) manager().state.collapsed = true;
@@ -70,7 +70,7 @@ const LivingChapters = (() => {
                 city().handleTileClick(existing.x, existing.y);
                 return;
             }
-            practice();
+            Academy.fund(spec, () => place(variant));
             return;
         }
         if (window.innerWidth < 760 || window.innerHeight < 510) manager().state.collapsed = true;
@@ -118,7 +118,9 @@ const LivingChapters = (() => {
         const utilities = [];
         if (engine().services.waterShortage) utilities.push("service_water");
         if (engine().services.powerShortage) utilities.push("service_solar");
-        return [...utilities.map(id => {
+        const access = CityUI.disconnected().filter(item => utilities.includes(item.id));
+        return [...access.map(item => action("Reconnect " + item.site.spec.name, CityUI.services)),
+            ...utilities.filter(id => !access.some(item => item.id === id)).map(id => {
             const spec = city().CATALOG[id];
             const issue = Construction.eligibility(city(), spec);
             return action(!city().canSpendCoins(spec.cost) ? "Earn Coins for " + spec.name
@@ -146,6 +148,7 @@ const LivingChapters = (() => {
             const now = utility();
             quiz(chapter, step, LivingLessons.shortage(now.waterDemand, now.waterCapacity), "service_water");
         })] };
+        notes.push(...CityUI.disconnected().map(r => r.text));
         if (data.waterBefore) notes.push("Before: " + utilityReport(data.waterBefore));
         if (step === 2) {
             notes.push("Roadside Water Tower: +" + city().CATALOG.service_water.waterOutput[0] + " kL, uses " +
@@ -193,10 +196,11 @@ const LivingChapters = (() => {
         if (!path.length) return { notes: [...notes, "The selected buildings need a shared road network."],
             actions: [action("Repair Roads", roads), action("Choose Another Route", () => LivingChapterView.openRoute(chapter))] };
         const finish = () => { if (routePath().length) next(); };
+        if (CityLife.inJourney()) return { notes: [...notes, "Test van in transit."], actions: [action("Finish Test Journey", CityLife.finish)] };
         return { notes: [...notes, "Test route: " + path.length + " road tiles."], actions: [
             action(CityLife.enabled() ? "Start Test Journey" : "Confirm Journey", () => {
                 if (!CityLife.enabled()) finish();
-                else if (!CityLife.inJourney()) CityLife.launch(routePath(), finish, () => manager().refresh());
+                else if (CityLife.launch(routePath(), finish, () => manager().refresh())) manager().refresh();
             }),
             action("Complete Without Animation", () => { if (!CityLife.finish()) finish(); }),
             action("Change Route", () => LivingChapterView.openRoute(chapter))
@@ -283,10 +287,12 @@ const LivingChapters = (() => {
         }));
         if (step === 2) {
             const production = CityTrade.productionAction();
-            if (production) actions.push(production);
+            const queued = production?.queued;
+            if (production && !queued) actions.push(production);
             if (order && !order.loadingChecked) actions.push(action("Check the Loading Script", () =>
                 quiz(chapter, step, LivingLessons.loading(order.items.reduce((sum, item) => sum + item.qty, 0)), "shop_supplies",
                     () => CityTrade.loadingCheck())));
+            if (queued) actions.push(production);
             if (!production && order?.loadingChecked) actions.push(action("Check Finished Stock", () => advance(chapter.id, step)));
         }
         if (step === 3) {
@@ -315,7 +321,9 @@ const LivingChapters = (() => {
             : engine().services.waterShortage ? "Can you help improve our water supply?"
             : !covered ? "Could we have a shorter road route to a hospital?"
             : "Thanks for giving our neighborhood road access and nearby care.";
-        return resident + " · " + request;
+        const distance = graph?.distances.get(home?.id);
+        return resident + " · " + request + (distance == null ? " No hospital route." :
+            " Hospital distance " + distance + " / " + CityRoads.range + " road steps.");
     }
 
     function festivalEligible() {

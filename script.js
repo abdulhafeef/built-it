@@ -5,7 +5,7 @@
 
 // DOM Element References
 
-const hudPracticeBtn = document.getElementById("hud-practice-btn");
+
 const hudDailyBtn = document.getElementById("hud-daily-btn");
 const hudAchievementsBtn = document.getElementById("hud-achievements-btn");
 const hudReviewBtn = document.getElementById("hud-review-btn");
@@ -4132,7 +4132,7 @@ const DailyBuildManager = {
                 '</div>' +
                 '<div id="daily-challenge-mount"></div>' +
                 '<div style="text-align: center; margin-top: 18px;" id="daily-action-mount">' +
-                '<button id="start-daily-run-btn" class="btn-action primary-btn" type="button">START 3-CHALLENGE RUN (+25 XP) ➔</button>' +
+                '<button id="start-daily-run-btn" class="btn-action primary-btn" type="button">Start · 100 coins and 25 base XP</button>' +
                 '</div>' +
                 '</div>';
         }
@@ -4163,6 +4163,7 @@ const DailyBuildManager = {
     },
 
     closeModal() {
+        this.isRunActive = false;
         if (dailyBuildModal) dailyBuildModal.style.display = "none";
         this.updateUI();
     },
@@ -4170,7 +4171,7 @@ const DailyBuildManager = {
     startRun(isReplay) {
         const today = DailyStreakManager.getTodayDateString();
         this.currentQuestions = getDailyQuestionsForDate(today);
-        this.isReplayMode = !!isReplay;
+        this.isReplayMode = !!isReplay || this.isCompletedToday();
         this.activeRunIndex = 0;
         this.activeRunScore = 0;
         this.isRunActive = true;
@@ -4216,6 +4217,7 @@ const DailyBuildManager = {
             return;
         }
 
+        dailyModalBody.scrollTop = 0;
         const q = this.currentQuestions[this.activeRunIndex];
         let codeHtml = "";
         if (q.code) {
@@ -4236,7 +4238,7 @@ const DailyBuildManager = {
             '<span class="question-badge">QUESTION ' + (this.activeRunIndex + 1) + ' OF 3</span>' +
             modeBadge +
             '</div>' +
-            '<p style="font-weight: 700; color: #0f172a; margin-top: 8px;">' + escapeHtml(q.question) + '</p>' +
+            '<p style="font-weight: 700; color: #0f172a; margin-top: 8px;">' + escapeHtml(q.question.replace(/^.*DAILY CHALLENGE: /, "")) + '</p>' +
             codeHtml +
             optsHtml +
             '</div>';
@@ -4245,14 +4247,17 @@ const DailyBuildManager = {
         btns.forEach(function (b) {
             b.addEventListener("click", function () {
                 const sel = parseInt(b.getAttribute("data-idx"), 10);
+                if (b.disabled || !DailyBuildManager.isRunActive) return;
                 const isCorrect = (sel === q.correct);
+                const seen = ChallengeCredit.hasSolved(q.id);
+                ChallengeCredit.record(q.id, q.type, isCorrect);
                 btns.forEach(function (btn) { btn.disabled = true; });
 
                 if (isCorrect) {
                     b.classList.add("btn-correct");
                     AudioManager.playSound("correct");
                     DailyBuildManager.activeRunScore += 1;
-                    if (window.CityQuestManager && typeof window.CityQuestManager.recordCorrectAnswer === "function") {
+                    if (!seen && window.CityQuestManager && typeof window.CityQuestManager.recordCorrectAnswer === "function") {
                         window.CityQuestManager.recordCorrectAnswer();
                     }
                 } else {
@@ -4261,15 +4266,28 @@ const DailyBuildManager = {
                     AudioManager.playSound("wrong");
                 }
 
-                setTimeout(function () {
+                const note = document.createElement("p");
+                note.textContent = q.optionNotes?.[sel] || q.explanation;
+                note.setAttribute("role","status");
+                const next = document.createElement("button");
+                next.type = "button";
+                next.id = "daily-next";
+                next.className = "primary-btn";
+                next.textContent = DailyBuildManager.activeRunIndex === 2 ? "Show results" : "Next Challenge";
+                mount.append(note,next);
+                next.focus();
+                next.onclick = () => {
+                    if (!next.isConnected || !DailyBuildManager.isRunActive) return;
                     DailyBuildManager.activeRunIndex += 1;
                     DailyBuildManager.renderChallengeStep();
-                }, 1100);
+                };
             });
         });
     },
 
     finishRun() {
+        if (!this.isRunActive) return;
+        this.isRunActive = false;
         const mount = document.getElementById("daily-challenge-mount");
         const today = DailyStreakManager.getTodayDateString();
         const yesterday = DailyStreakManager.getYesterdayDateString();
@@ -4287,7 +4305,7 @@ const DailyBuildManager = {
             this.dailyData.lastCompletedDate = today;
 
             const reward = (typeof applyPythonChallengeRewards === "function")
-                ? applyPythonChallengeRewards({ baseXp: 25, baseCoins: 100 })
+                ? applyPythonChallengeRewards({ baseXp: 25, baseCoins: 100, quiet:true })
                 : { earnedXp: 25, earnedCoins: 100 };
 
             DailyStreakManager.recordActivity();
@@ -4646,6 +4664,7 @@ function handleCodeBuilderAnswer(isCorrect, assembledCode, expectedCode, questio
     const resultPieceTag = document.getElementById("result-piece-tag");
 
     totalQuestionsAttempted++;
+    ChallengeCredit.record(question.id,"code-builder",isCorrect,true);
     attemptsByType["code-builder"] = (attemptsByType["code-builder"] || 0) + 1;
     levelAttemptsByType["code-builder"] = (levelAttemptsByType["code-builder"] || 0) + 1;
 
@@ -5416,6 +5435,10 @@ function selectLevelFromMap(targetIndex) {
         return;
     }
 
+    if (worldMapOrigin === "city") {
+        cityChallengeModal.style.display = "flex";
+        document.getElementById("challenge-building-title").textContent = "Original Python World";
+    }
     // If all levels are already completed, show final victory screen
     if (completedLevels.every(Boolean)) {
         if (worldMapScreen) worldMapScreen.style.display = "none";
@@ -5506,6 +5529,7 @@ let worldMapOrigin = "title"; // "game" or "title"
 
 function updateMapBackButton() {
     if (!mapBackBtn) return;
+    if (worldMapOrigin === "city") { mapBackBtn.textContent = "Return to City"; return; }
     if (worldMapOrigin === "game") {
         mapBackBtn.innerHTML = "<span>← BACK TO GAME</span>";
     } else {
@@ -5561,9 +5585,9 @@ function resetLevelForRetry(levelIndex) {
     // Reset level challenge stats and clear mistakes from this failed attempt
     Object.keys(levelAttemptsByType).forEach(function (k) { levelAttemptsByType[k] = 0; });
     Object.keys(levelCorrectByType).forEach(function (k) { levelCorrectByType[k] = 0; });
-    runMistakes = runMistakes.filter(function (m) {
-        return m.levelIndex !== currentBuildIndex;
-    });
+    for (let i = runMistakes.length - 1; i >= 0; i--) {
+        if (runMistakes[i].levelIndex === currentBuildIndex) runMistakes.splice(i, 1);
+    }
 
     // Update displays
     scoreDisplay.textContent = "⭐ " + totalXp + " XP";
@@ -5784,7 +5808,6 @@ function updateOrientationBar() {
 
 function renderStandardOptionButtons(question, isTerminalStyle) {
     const prefixes = ["A", "B", "C", "D"];
-    const nums = ["1", "2", "3", "4"];
     const isCodeChoice = (question.type === "code-choice");
     answerButtons.forEach(function (button, index) {
         if (!question.options || question.options[index] === undefined) {
@@ -5795,7 +5818,6 @@ function renderStandardOptionButtons(question, isTerminalStyle) {
         button.disabled = false;
 
         const badgeHtml = '<span class="ans-badge">' +
-            '<span class="keycap-num">[' + nums[index] + ']</span> ' +
             '<span class="keycap-letter">[' + prefixes[index] + ']</span>' +
             '</span>';
 
@@ -6007,12 +6029,6 @@ function loadQuestion(forceNew) {
 
 function handleAnswer(selectedIndex) {
     if (isAnswerLocked) {
-        return;
-    }
-
-    // Intercept Practice Python (+Coins) & Building Upgrade Check modal sessions
-    if (window.CityChallengeSession) {
-        handleCityChallengeModalAnswer(selectedIndex);
         return;
     }
 
@@ -6370,39 +6386,6 @@ function handleAnswer(selectedIndex) {
 
 continueButton.addEventListener("click", function () {
     AudioManager.playSound("click");
-
-    // Practice Python (+Coins), Crisis Rescue Sprint & legacy Upgrade Check session continuation
-    if (window.CityChallengeSession) {
-        const sess = window.CityChallengeSession;
-        if (sess.mode === "crisis" && sess.completed) {
-            window.CityChallengeSession = null;
-            if (cityChallengeModal) {
-                const cardEl = cityChallengeModal.querySelector(".challenge-modal-card");
-                if (cardEl) cardEl.classList.remove("crisis-modal-theme");
-                cityChallengeModal.style.display = "none";
-            }
-            if (window.CityEngine) window.CityEngine.updateHUD();
-            return;
-        }
-        if (sess.mode === "upgrade" && sess.completed) {
-            const tx = sess.x;
-            const ty = sess.y;
-            window.CityChallengeSession = null;
-            if (cityChallengeModal) cityChallengeModal.style.display = "none";
-            if (window.CityCanvas && window.CityCanvas.grid && window.CityCanvas.grid[ty] && window.CityCanvas.grid[ty][tx]) {
-                const upgradedTile = window.CityCanvas.grid[ty][tx];
-                if (upgradedTile.building) {
-                    window.CityCanvas.setTool("select");
-                    window.CityCanvas.selectedTile = { x: tx, y: ty };
-                    window.CityCanvas.selectedBuilding = upgradedTile.building;
-                    window.CityCanvas.showInspector(upgradedTile.building, tx, ty);
-                }
-            }
-            return;
-        }
-        loadNextCityChallengeSessionQuestion();
-        return;
-    }
 
     // If lives hit 0, trigger Level Failed
     if (lives === 0) {
@@ -7159,6 +7142,10 @@ function showGameComplete() {
 // Bind Play Again Button for Game Complete Screen
 if (playAgainButton) {
     playAgainButton.addEventListener("click", function () {
+        if (worldMapOrigin === "city") {
+            document.getElementById("world-exit").click();
+            return;
+        }
         AudioManager.playSound("click");
         if (gameScreen) gameScreen.style.display = "none";
         if (startScreen) startScreen.style.display = "none";
@@ -7438,8 +7425,8 @@ function renderMistakeReview() {
         learnMoreHtml +
         '<div id="review-retry-section" class="review-retry-section">' +
         (mistake.rewarded
-            ? '<div class="review-retry-done">✅ Practiced &amp; Mastered! Earned +50 🪙 CodeCoins</div>'
-            : '<button type="button" id="review-retry-btn" class="btn-action primary-btn review-retry-btn">🎯 Practice This Mistake (+10 XP • +50 🪙)</button><div id="review-retry-mount" class="review-retry-mount" style="display:none;"></div>') +
+            ? '<div class="review-retry-done">Practiced &amp; mastered</div>'
+            : '<button type="button" id="review-retry-btn" class="btn-action primary-btn review-retry-btn">Retry this exercise</button><div id="review-retry-mount" class="review-retry-mount" style="display:none;"></div>') +
         '</div>' +
         '</div>';
 
@@ -7525,6 +7512,17 @@ document.addEventListener("keydown", function (e) {
         return;
     }
 
+    if (document.querySelector("dialog[open]")) return;
+    if (dailyBuildModal?.style.display === "flex") {
+        if (e.key === "Escape") DailyBuildManager.closeModal();
+        return;
+    }
+    if (e.key === "Escape" && worldMapOrigin === "city" && !document.getElementById("world-exit")?.hidden &&
+        mistakeReviewModal?.style.display !== "flex") {
+        document.getElementById("world-exit").click();
+        return;
+    }
+
     // Mistake Review Navigation (Modal is open)
     if (mistakeReviewModal && mistakeReviewModal.style.display !== "none" && mistakeReviewModal.style.display !== "") {
         if (e.key === "Escape") {
@@ -7586,6 +7584,7 @@ document.addEventListener("keydown", function (e) {
         return; // Don't trigger actions behind confirm modal
     }
 
+    if (document.getElementById("dock") && cityChallengeModal.style.display !== "flex" && worldMapScreen.style.display !== "block") return;
     // Primary Actions (Enter or Space)
     if (e.key === "Enter" || e.key === " " || e.code === "Space") {
         // If an enabled button already has keyboard focus, let native browser activation proceed
@@ -7649,7 +7648,7 @@ document.addEventListener("keydown", function (e) {
 
         // Contextual Primary Action 7: World Map Screen (enter first active/unlocked node)
         if (worldMapScreen && worldMapScreen.style.display !== "none") {
-            const activeNodeBtn = document.querySelector(".map-node-card.active .btn-node-action, .map-node-card.unlocked .btn-node-action");
+            const activeNodeBtn = document.querySelector(".map-node-card.state-current .node-action-btn");
             if (activeNodeBtn && !activeNodeBtn.disabled) {
                 e.preventDefault();
                 activeNodeBtn.click();
@@ -7746,6 +7745,7 @@ if (newGameCancelBtn) {
 if (newGameConfirmBtn) {
     newGameConfirmBtn.addEventListener("click", function () {
         AudioManager.playSound("click");
+        if (!window.confirm("Permanently reset this city, its buildings and progress? This cannot be undone.")) return;
         closeNewGameModal();
         resetWorldProgressForNewRun();
     });
@@ -7819,6 +7819,7 @@ document.querySelectorAll("#city-overview-modal, #city-production-modal, #new-ga
 if (mapBackBtn) {
     mapBackBtn.addEventListener("click", function () {
         AudioManager.playSound("click");
+        if (worldMapOrigin === "city") { document.getElementById("world-exit").click(); return; }
         if (worldMapOrigin === "game") {
             worldMapScreen.style.display = "none";
             gameScreen.style.display = "block";
@@ -8243,7 +8244,7 @@ window.loadQuestionForCity = function (building, question) {
 window.CityChallengeSession = null;
 
 function applyPythonChallengeRewards(opts) {
-    const baseXp = (opts && opts.baseXp) ? opts.baseXp : 10;
+    const baseXp = opts?.baseXp ?? 10;
     const baseCoins = (opts && opts.baseCoins !== undefined) ? opts.baseCoins : 50;
     const triggerEl = opts ? opts.triggerEl : null;
 
@@ -8262,7 +8263,7 @@ function applyPythonChallengeRewards(opts) {
     if (scoreDisplay) {
         scoreDisplay.textContent = "⭐ " + totalXp + " XP";
     }
-    if (triggerEl || scoreDisplay) {
+    if (!opts?.quiet && (triggerEl || scoreDisplay)) {
         const pillText = earnedCoins > 0 ? ("+" + earnedXp + " XP • +" + earnedCoins + " 🪙") : ("+" + earnedXp + " XP");
         showFloatingXp(triggerEl || scoreDisplay, pillText);
     }
@@ -8278,450 +8279,34 @@ function applyPythonChallengeRewards(opts) {
 }
 window.applyPythonChallengeRewards = applyPythonChallengeRewards;
 
-const cityPracticeSeenIds = new Set();
-
-function pickCityPythonQuestion(preferredDifficulty) {
-    const pools = [];
-    if (typeof houseQuestions !== "undefined") pools.push.apply(pools, houseQuestions);
-    if (typeof rocketQuestions !== "undefined") pools.push.apply(pools, rocketQuestions);
-    if (typeof robotQuestions !== "undefined") pools.push.apply(pools, robotQuestions);
-
-    const mcqCandidates = pools.filter(function (q) {
-        return q && Array.isArray(q.options) && q.options.length >= 2 && Number.isInteger(q.correct);
-    });
-    if (mcqCandidates.length === 0) return null;
-
-    let filtered = mcqCandidates.filter(function (q) {
-        return !cityPracticeSeenIds.has(q.id);
-    });
-    if (filtered.length === 0) {
-        cityPracticeSeenIds.clear();
-        filtered = mcqCandidates.slice();
-    }
-
-    if (preferredDifficulty) {
-        const levelMatched = filtered.filter(function (q) {
-            return q.difficulty === preferredDifficulty;
-        });
-        if (levelMatched.length > 0) filtered = levelMatched;
-    }
-
-    const picked = filtered[Math.floor(Math.random() * filtered.length)];
-    if (picked && picked.id) cityPracticeSeenIds.add(picked.id);
-    return picked;
+// All city formats use the same editor and validation as the workshops.
+function presentCityModalQuestion(session, question) {
+    Academy.present(session, question);
 }
 
-function pickCrisisPythonQuestion() {
-    const pools = [];
-    if (typeof houseQuestions !== "undefined") pools.push.apply(pools, houseQuestions);
-    if (typeof rocketQuestions !== "undefined") pools.push.apply(pools, rocketQuestions);
-    if (typeof robotQuestions !== "undefined") pools.push.apply(pools, robotQuestions);
-
-    const validMcq = pools.filter(function (q) {
-        return q && Array.isArray(q.options) && q.options.length >= 2 && Number.isInteger(q.correct);
-    });
-    if (validMcq.length === 0) return null;
-
-    const debugCandidates = validMcq.filter(function (q) {
-        return q.type === "bug" || q.type === "output";
-    });
-    const sourcePool = debugCandidates.length > 0 ? debugCandidates : validMcq;
-
-    let unseen = sourcePool.filter(function (q) {
-        return !cityPracticeSeenIds.has(q.id);
-    });
-    if (unseen.length === 0) {
-        unseen = sourcePool.slice();
-    }
-    const picked = unseen[Math.floor(Math.random() * unseen.length)];
-    if (picked && picked.id) cityPracticeSeenIds.add(picked.id);
-    return picked;
-}
-
-function presentCityModalQuestion(meta, question) {
-    currentQuestion = question;
-    isAnswerLocked = false;
-    hintUsedForCurrentQuestion = false;
-
-    if (cityChallengeModal) {
-        const cardEl = cityChallengeModal.querySelector(".challenge-modal-card");
-        if (cardEl) {
-            if (meta && meta.isCrisis) cardEl.classList.add("crisis-modal-theme");
-            else cardEl.classList.remove("crisis-modal-theme");
-        }
-    }
-
-    const bIconEl = document.getElementById("challenge-building-icon");
-    const bTitleEl = document.getElementById("challenge-building-title");
-    const distSubEl = document.getElementById("challenge-district-subtitle");
-    const oWorld = document.getElementById("orientation-world-tag");
-    const oStage = document.getElementById("orientation-stage-tag");
-    const oMission = document.getElementById("orientation-mission-tag");
-
-    if (bIconEl) bIconEl.textContent = meta.icon || "🐍";
-    if (bTitleEl) bTitleEl.textContent = meta.title || "PYTHON PRACTICE STUDIO";
-    if (distSubEl) distSubEl.textContent = meta.subtitle || "EARN XP & CODECOINS";
-    if (oWorld) oWorld.textContent = "🐍 PYTHON WORLD";
-    if (oStage) oStage.textContent = meta.stageTag || "PRACTICE CHALLENGE";
-    if (oMission) oMission.textContent = meta.missionTag || "+50 CodeCoins per Answer";
-
-    if (questionNumber) {
-        questionNumber.textContent = meta.badgeText || "🐍 PRACTICE • +50 🪙";
-    }
-    if (difficultyBadge) {
-        difficultyBadge.textContent = question.difficulty || "PRACTICE";
-        difficultyBadge.className = "difficulty-badge " + (
-            question.difficulty === "VERY EASY" ? "badge-very-easy" :
-            question.difficulty === "EASY" ? "badge-easy" : "badge-medium"
-        );
-    }
-    if (challengeTypeBadge) {
-        const qType = question.type || "mcq";
-        challengeTypeBadge.textContent = qType === "output" ? "⚡ OUTPUT" : qType === "bug" ? "🐛 BUG HUNT" : "🎯 MCQ";
-        challengeTypeBadge.className = "challenge-type-badge type-" + qType;
-    }
-    if (revengeBanner) revengeBanner.style.display = "none";
-    if (questionCard) {
-        questionCard.classList.remove("boss-card-active");
-        questionCard.style.display = "block";
-    }
-    if (questionText) questionText.textContent = question.question;
-
-    if (codeSnippetBox && codeSnippetText) {
-        if (question.code) {
-            codeSnippetText.textContent = question.code;
-            codeSnippetBox.style.display = "block";
-        } else {
-            codeSnippetBox.style.display = "none";
-        }
-    }
-
-    if (outputChallengeContainer) outputChallengeContainer.style.display = "none";
-    if (debugChallengeContainer) debugChallengeContainer.style.display = "none";
-    if (codeBuilderContainer) codeBuilderContainer.style.display = "none";
-    const answersGrid = document.querySelector(".answers-grid");
-    if (answersGrid) {
-        answersGrid.style.display = "grid";
-        answersGrid.className = "answers-grid mode-mcq";
-    }
-    renderStandardOptionButtons(question, false);
-
-    if (hintBox) { hintBox.textContent = ""; hintBox.style.display = "none"; }
-    if (hintsRemaining <= 0) hintsRemaining = 1;
-    updateHintDisplay();
-
-    if (resultBox) { resultBox.style.display = "none"; resultBox.className = "result-box"; }
-    if (feedback) feedback.style.display = "none";
-    if (gameOverCard) gameOverCard.style.display = "none";
-    if (levelCompleteCard) levelCompleteCard.style.display = "none";
-
-    if (lives <= 0) lives = 3;
-    updateLivesDisplay();
-}
-
-function loadNextCityChallengeSessionQuestion() {
-    const sess = window.CityChallengeSession;
-    if (!sess) return;
-    if (window.CityEngine) window.CityEngine.activeChallengeBuildingId = null;
-
-    if (sess.mode === "crisis") {
-        const crisis = sess.crisis || {
-            id: sess.crisisId || "grid_overload",
-            icon: "⚠️",
-            badge: "⚠️ CITY CRISIS",
-            title: "CITY EMERGENCY DISPATCH",
-            subtitle: "SOLVE 2 PYTHON FIXES TO STABILIZE CITY (+200 🪙, +100 XP)"
-        };
-        const stepNum = Math.min(sess.totalRequired || 2, (sess.solvedCount || 0) + 1);
-        const totalSteps = sess.totalRequired || 2;
-        const cq = pickCrisisPythonQuestion() || pickCityPythonQuestion(null);
-        if (!cq) return;
-
-        presentCityModalQuestion({
-            isCrisis: true,
-            icon: crisis.icon || "⚠️",
-            title: "CRISIS RESCUE: " + crisis.title,
-            subtitle: crisis.subtitle || "SOLVE 2 PYTHON DEBUGGING CHECKS (+200 🪙, +100 XP)",
-            stageTag: "EMERGENCY DISPATCH",
-            missionTag: "Rescue Fix " + stepNum + " of " + totalSteps + " • +200 🪙, +100 XP",
-            badgeText: "🚨 FIX " + stepNum + " / " + totalSteps
-        }, cq);
-        return;
-    }
-
-    const cityLevel = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function") ? window.CityEngine.getCityLevel() : 1;
-    const prefDiff = cityLevel >= 4 ? null : (cityLevel >= 2 ? "EASY" : "VERY EASY");
-    const q = pickCityPythonQuestion(prefDiff) || pickCityPythonQuestion(null);
-    if (!q) return;
-
-    if (sess.mode === "upgrade") {
-        presentCityModalQuestion({
-            isCrisis: false,
-            icon: "⬆️",
-            title: "UPGRADE CHECK: " + (sess.buildingName || "BUILDING").toUpperCase(),
-            subtitle: "TIER " + (sess.targetTier - 1) + " ➔ TIER " + sess.targetTier + " • UPGRADE COST: " + sess.cost + " 🪙",
-            stageTag: "BUILDING UPGRADE",
-            missionTag: "Answer correctly to unlock Tier " + sess.targetTier,
-            badgeText: "🔧 TIER " + sess.targetTier + " CHECK"
-        }, q);
-    } else {
-        sess.questionsDone = sess.questionsDone || 0;
-        presentCityModalQuestion({
-            isCrisis: false,
-            icon: "🐍",
-            title: "PRACTICE PYTHON (+COINS)",
-            subtitle: "EARN +10 XP (+ACADEMY BONUS) & +50 CODECOINS PER CORRECT ANSWER",
-            stageTag: "OPEN PRACTICE",
-            missionTag: "Solved this session: " + sess.questionsDone,
-            badgeText: "🪙 +50 CODECOINS"
-        }, q);
-    }
-}
-
-function openPythonPracticeModal() {
-    if (!cityChallengeModal) return;
-    if (window.CityEngine) window.CityEngine.activeChallengeBuildingId = null;
-    window.CityChallengeSession = { mode: "practice", questionsDone: 0, coinsEarned: 0 };
-    loadNextCityChallengeSessionQuestion();
-    cityChallengeModal.style.display = "flex";
-}
+function openPythonPracticeModal() { Academy.start(); }
 window.openPythonPracticeModal = openPythonPracticeModal;
 
 window.startBuildingUpgradeCheck = function (x, y, building, cost, targetTier) {
-    if (!cityChallengeModal || !building) return;
-    const curCoins = (window.CityEngine && typeof window.CityEngine.getCodeCoins === "function") ? window.CityEngine.getCodeCoins() : 0;
-    if (curCoins < cost) {
-        if (window.showToast) {
-            window.showToast("", "Need More CodeCoins!", "Upgrade costs " + cost + " 🪙 (You have " + curCoins + " 🪙). Click Practice Python (+Coins)!", "", "🪙");
-        }
-        if (window.AudioManager) AudioManager.playSound("wrong");
+    if (!building) return;
+    if (window.CityEngine.getCodeCoins() < cost) {
+        Academy.fund({name:"Upgrade", cost}, () => window.startBuildingUpgradeCheck(x,y,building,cost,targetTier));
         return;
     }
-
-    if (window.CityEngine) window.CityEngine.activeChallengeBuildingId = null;
-    window.CityChallengeSession = {
-        mode: "upgrade",
-        x: x,
-        y: y,
-        buildingId: building.id,
-        buildingName: building.name || "Building",
-        cost: cost,
-        targetTier: targetTier,
-        completed: false
-    };
-    loadNextCityChallengeSessionQuestion();
-    cityChallengeModal.style.display = "flex";
+    window.CityChallengeSession = {mode:"upgrade", x, y, buildingId:building.id, cost, targetTier};
+    Academy.next();
 };
-
-function handleCityChallengeModalAnswer(selectedIndex) {
-    const sess = window.CityChallengeSession;
-    const question = currentQuestion;
-    if (!sess || !question || isAnswerLocked) return;
-    if (sess.mode === "crisis" && (sess.completed ||
-        window.CityCrisisManager.state.activeCrisisId !== sess.crisisId ||
-        (sess.crisisId === "grid_overload" && PoweringUp.active()))) return;
-
-    isAnswerLocked = true;
-    answerButtons.forEach(function (btn) { btn.disabled = true; });
-
-    const isCorrect = (selectedIndex === question.correct);
-    const resultLifeTag = document.getElementById("result-life-tag");
-    const resultPieceTag = document.getElementById("result-piece-tag");
-
-    totalQuestionsAttempted++;
-    const qType = question.type || "mcq";
-    attemptsByType[qType] = (attemptsByType[qType] || 0) + 1;
-    ChallengeCredit.record(question.id, qType, isCorrect);
-
-    if (isCorrect) {
-        totalCorrectAnswers++;
-        answerButtons[selectedIndex].classList.add("btn-correct", "btn-pop");
-        streak += 1;
-        if (streak > bestStreak) bestStreak = streak;
-        if (streakDisplay) streakDisplay.textContent = "🔥 " + streak;
-
-        if (question.concept) {
-            ConceptMasteryManager.recordAttempt(question.concept, true);
-        }
-        if (window.CityQuestManager && typeof window.CityQuestManager.recordCorrectAnswer === "function") {
-            window.CityQuestManager.recordCorrectAnswer();
-        }
-
-        if (sess.mode === "crisis") {
-            sess.solvedCount = (sess.solvedCount || 0) + 1;
-            const totalReq = sess.totalRequired || 2;
-            const isComplete = sess.solvedCount >= totalReq;
-
-            if (isComplete) {
-                sess.completed = true;
-                const resolvedCrisis = (window.CityCrisisManager && typeof window.CityCrisisManager.resolveActiveCrisis === "function")
-                    ? window.CityCrisisManager.resolveActiveCrisis(sess.crisisId)
-                    : sess.crisis;
-                const rescueReward = applyPythonChallengeRewards({
-                    baseXp: 100,
-                    baseCoins: 200,
-                    triggerEl: answerButtons[selectedIndex]
-                });
-                AudioManager.playSound("levelCompleted");
-
-                const crisisTitle = (resolvedCrisis && resolvedCrisis.title) || (sess.crisis && sess.crisis.title) || "CITY CRISIS";
-                showToast("achievement", "🚨 CRISIS RESOLVED!", crisisTitle + " Stabilized!", "Awarded +" + rescueReward.earnedCoins + " CodeCoins & +" + rescueReward.earnedXp + " XP!", "🛡️");
-
-                resultBox.className = "result-box result-correct";
-                resultStatus.textContent = "✅ CRISIS STABILIZED! (" + sess.solvedCount + "/" + totalReq + ")";
-                resultXpTag.textContent = "+" + rescueReward.earnedXp + " XP • +" + rescueReward.earnedCoins + " 🪙";
-                resultXpTag.className = "result-pill xp-pill xp-earned";
-                if (resultLifeTag) resultLifeTag.style.display = "none";
-                if (resultPieceTag) {
-                    resultPieceTag.textContent = "🛡️ Rescue Bonus Claimed!";
-                    resultPieceTag.style.display = "inline-flex";
-                }
-                continueButton.textContent = "RETURN TO CITY ➔";
-            } else {
-                AudioManager.playSound("correct");
-                resultBox.className = "result-box result-correct";
-                resultStatus.textContent = "✅ PATCH 1 OF " + totalReq + " APPLIED!";
-                resultXpTag.textContent = "1 MORE FIX TO CLEAR CRISIS";
-                resultXpTag.className = "result-pill xp-pill xp-earned";
-                if (resultLifeTag) resultLifeTag.style.display = "none";
-                if (resultPieceTag) {
-                    resultPieceTag.textContent = "🚨 Complete Fix 2 for +200 🪙 & +100 XP!";
-                    resultPieceTag.style.display = "inline-flex";
-                }
-                continueButton.textContent = "RESCUE STEP " + (sess.solvedCount + 1) + " OF " + totalReq + " ➔";
-            }
-        } else if (sess.mode === "upgrade") {
-            let upgraded = false;
-            if (window.CityEngine && window.CityEngine.spendCodeCoins(sess.cost)) {
-                if (window.CityCanvas && typeof window.CityCanvas.upgradeBuildingAt === "function") {
-                    upgraded = window.CityCanvas.upgradeBuildingAt(sess.x, sess.y);
-                }
-            }
-            const xpReward = applyPythonChallengeRewards({
-                baseXp: 15,
-                baseCoins: 0,
-                triggerEl: answerButtons[selectedIndex]
-            });
-            AudioManager.playSound("levelCompleted");
-            sess.completed = true;
-
-            if (upgraded) {
-                showToast("achievement", "⬆️ BUILDING UPGRADED!", sess.buildingName + " ➔ Tier " + sess.targetTier, "Output boosted! Spent " + sess.cost + " 🪙.", "🏗️");
-            }
-
-            resultBox.className = "result-box result-correct";
-            resultStatus.textContent = upgraded ? ("✅ UPGRADED TO TIER " + sess.targetTier + "!") : "✅ CORRECT ANSWER!";
-            resultXpTag.textContent = "+" + xpReward.earnedXp + " XP";
-            resultXpTag.className = "result-pill xp-pill xp-earned";
-            if (resultLifeTag) resultLifeTag.style.display = "none";
-            if (resultPieceTag) {
-                resultPieceTag.textContent = "⬆️ " + sess.buildingName + " is now Tier " + sess.targetTier + " (-" + sess.cost + " 🪙)";
-                resultPieceTag.style.display = "inline-flex";
-            }
-            continueButton.textContent = "RETURN TO CITY ➔";
-        } else {
-            // Practice Python (+Coins)
-            sess.questionsDone = (sess.questionsDone || 0) + 1;
-            const reward = applyPythonChallengeRewards({
-                baseXp: 10,
-                baseCoins: 50,
-                triggerEl: answerButtons[selectedIndex]
-            });
-            sess.coinsEarned = (sess.coinsEarned || 0) + reward.earnedCoins;
-            AudioManager.playSound("correct");
-
-            resultBox.className = "result-box result-correct";
-            resultStatus.textContent = "✅ GREAT JOB!";
-            resultXpTag.textContent = "+" + reward.earnedXp + " XP • +" + reward.earnedCoins + " 🪙";
-            resultXpTag.className = "result-pill xp-pill xp-earned";
-            if (resultLifeTag) resultLifeTag.style.display = "none";
-            if (resultPieceTag) {
-                resultPieceTag.textContent = "🪙 Earned +" + reward.earnedCoins + " CodeCoins!";
-                resultPieceTag.style.display = "inline-flex";
-            }
-            continueButton.textContent = "NEXT PRACTICE QUESTION ➔";
-        }
-
-        if (resultStreakTag) {
-            resultStreakTag.textContent = "🔥 Streak: " + streak;
-            resultStreakTag.style.display = "inline-flex";
-        }
-        resultCorrectAnswer.style.display = "none";
-        if (resultWrongChoiceNote) resultWrongChoiceNote.style.display = "none";
-    } else {
-        // Wrong answer in Practice or Upgrade Check: 0 CodeCoins spent, no permanent penalty
-        streak = 0;
-        if (streakDisplay) streakDisplay.textContent = "🔥 0";
-        if (question.concept) {
-            ConceptMasteryManager.recordAttempt(question.concept, false);
-        }
-        runMistakes.push({
-            levelIndex: currentBuildIndex,
-            levelNumber: (window.CityEngine ? window.CityEngine.getCityLevel() : 1),
-            levelName: sess.mode === "upgrade" ? "Upgrade Check" : "Python Practice",
-            questionText: question.question,
-            code: question.code || null,
-            type: qType,
-            concept: question.concept || "Python Fundamentals",
-            options: question.options ? question.options.slice() : null,
-            correctIndex: question.correct,
-            userAnswer: question.options[selectedIndex],
-            correctAnswer: question.options[question.correct],
-            explanation: question.explanation,
-            takeaway: question.takeaway || "",
-            learnMore: question.learnMore || ""
-        });
-        if (window.CityEngine) window.CityEngine.updateHUD();
-
-        AudioManager.playSound("wrong");
-        answerButtons[selectedIndex].classList.add("btn-wrong", "is-wrong-shake");
-        answerButtons[question.correct].classList.add("btn-correct");
-
-        resultBox.className = "result-box result-wrong";
-        resultStatus.textContent = sess.mode === "crisis" ? "❌ PATCH FAILED — TRY NEXT DIAGNOSTIC" : (sess.mode === "upgrade" ? "❌ UPGRADE PAUSED (0 🪙 SPENT)" : "❌ INCORRECT");
-        resultXpTag.textContent = "+0 XP";
-        resultXpTag.className = "result-pill xp-pill xp-zero";
-        if (resultLifeTag) resultLifeTag.style.display = "none";
-        if (resultPieceTag) resultPieceTag.style.display = "none";
-        if (resultStreakTag) {
-            resultStreakTag.textContent = "💡 Review & Try Next Question";
-            resultStreakTag.style.display = "inline-flex";
-        }
-        resultCorrectAnswer.innerHTML = '<span class="correct-label">Correct answer:</span> <span class="correct-val">' + escapeHtml(question.options[question.correct]) + '</span>';
-        resultCorrectAnswer.style.display = "block";
-        if (resultWrongChoiceNote) resultWrongChoiceNote.style.display = "none";
-        continueButton.textContent = sess.mode === "crisis" ? "NEXT DIAGNOSTIC CHECK ➔" : (sess.mode === "upgrade" ? "TRY ANOTHER CHECK ➔" : "TRY ANOTHER QUESTION ➔");
-    }
-
-    if (resultConceptBar && question.concept) {
-        resultConceptText.textContent = question.concept;
-        resultConceptBar.style.display = "inline-flex";
-    } else if (resultConceptBar) {
-        resultConceptBar.style.display = "none";
-    }
-    if (resultExplanationHeading) resultExplanationHeading.textContent = "WHY IT WORKS";
-    resultExplanation.textContent = question.explanation || "";
-    if (resultTakeawayBox && question.takeaway) {
-        resultTakeawayText.textContent = question.takeaway;
-        resultTakeawayBox.style.display = "flex";
-    } else if (resultTakeawayBox) {
-        resultTakeawayBox.style.display = "none";
-    }
-    if (resultLearnMoreWrap && question.learnMore) {
-        resultLearnMoreText.textContent = question.learnMore;
-        resultLearnMoreDrawer.style.display = "none";
-        resultLearnMoreWrap.style.display = "block";
-    } else if (resultLearnMoreWrap) {
-        resultLearnMoreWrap.style.display = "none";
-    }
-
-    resultBox.style.display = "block";
-}
 
 function startMistakeReviewRetry(mistake) {
     const mount = document.getElementById("review-retry-mount");
     const retryBtn = document.getElementById("review-retry-btn");
     if (!mount || !mistake) return;
+    if (mistake.puzzle) {
+        closeMistakeReview();
+        window.CityChallengeSession = {mode:"practice",done:0,first:0,coins:0,seen:new Set([mistake.puzzle.id])};
+        presentCityModalQuestion(window.CityChallengeSession,mistake.puzzle);
+        return;
+    }
 
     let options = Array.isArray(mistake.options) ? mistake.options.slice() : null;
     let correctIdx = Number.isInteger(mistake.correctIndex) ? mistake.correctIndex : -1;
@@ -8765,16 +8350,8 @@ function startMistakeReviewRetry(mistake) {
             if (sel === correctIdx) {
                 btn.classList.add("btn-correct");
                 AudioManager.playSound("correct");
-                if (window.CityQuestManager && typeof window.CityQuestManager.recordCorrectAnswer === "function") {
-                    window.CityQuestManager.recordCorrectAnswer();
-                }
-                if (!mistake.rewarded) {
-                    mistake.rewarded = true;
-                    const r = applyPythonChallengeRewards({ baseXp: 10, baseCoins: 50, triggerEl: btn });
-                    if (fb) {
-                        fb.innerHTML = '<span class="retry-ok">✅ Mastered! +' + r.earnedXp + ' XP &amp; +' + r.earnedCoins + ' 🪙 CodeCoins earned!</span>';
-                    }
-                }
+                mistake.rewarded = true;
+                if (fb) fb.textContent = "Correct. " + mistake.explanation;
             } else {
                 btn.classList.add("btn-wrong");
                 if (btns[correctIdx]) btns[correctIdx].classList.add("btn-correct");
@@ -8791,13 +8368,6 @@ function startMistakeReviewRetry(mistake) {
 }
 
 // City Top HUD Event Listeners
-if (hudPracticeBtn) {
-    hudPracticeBtn.addEventListener("click", function () {
-        AudioManager.playSound("click");
-        openPythonPracticeModal();
-    });
-}
-
 if (hudDailyBtn) {
     hudDailyBtn.addEventListener("click", function () {
         AudioManager.playSound("click");
@@ -8843,7 +8413,7 @@ document.querySelectorAll(".coc-shop-overlay, .modal-overlay, .city-contextual-i
 if (challengeModalClose) {
     challengeModalClose.addEventListener("click", function () {
         AudioManager.playSound("click");
-        window.CityChallengeSession = null;
+        if (worldMapOrigin === "city") document.getElementById("world-exit")?.click();
         if (cityChallengeModal) {
             const cardEl = cityChallengeModal.querySelector(".challenge-modal-card");
             if (cardEl) cardEl.classList.remove("crisis-modal-theme");
@@ -8989,7 +8559,7 @@ const CITY_QUEST_CHAIN = [
         id: "python_apprentice",
         icon: "🐍",
         title: "Python Apprentice",
-        desc: "Answer 3 Python questions correctly",
+        desc: "Earn your apprentice certificate with three correct answers. Earlier work counts.",
         target: 3,
         rewardCoins: 150,
         rewardXp: 60,
@@ -9001,7 +8571,7 @@ const CITY_QUEST_CHAIN = [
         id: "open_for_business",
         icon: "🏪",
         title: "Open for Business",
-        desc: "Reach Level 2 & place a Café or Mart",
+        desc: "Reach level 2 and open a commercial building. Your supplies store counts.",
         target: 2,
         rewardCoins: 250,
         rewardXp: 80,
@@ -9041,12 +8611,12 @@ const CityQuestManager = {
             saveGameProgress();
         };
 
-        if (pillBtn && !pillBtn.dataset.boundQuest) {
+        if (!window.CityUI && pillBtn && !pillBtn.dataset.boundQuest) {
             pillBtn.dataset.boundQuest = "1";
             pillBtn.addEventListener("click", toggleQuestCard);
         }
 
-        if (toggleBtn && !toggleBtn.dataset.boundQuest) {
+        if (!window.CityUI && toggleBtn && !toggleBtn.dataset.boundQuest) {
             toggleBtn.dataset.boundQuest = "1";
             toggleBtn.addEventListener("click", toggleQuestCard);
         }
@@ -9054,7 +8624,9 @@ const CityQuestManager = {
         if (claimBtn && !claimBtn.dataset.boundQuest) {
             claimBtn.dataset.boundQuest = "1";
             claimBtn.addEventListener("click", function () {
-                CityQuestManager.claimActiveQuest();
+                const pair = CityQuestManager.canCollectCertificates();
+                if (CityQuestManager.claimActiveQuest() && pair &&
+                    CityQuestManager.getActiveQuest()?.id === "open_for_business") CityQuestManager.claimActiveQuest();
             });
         }
 
@@ -9132,6 +8704,14 @@ const CityQuestManager = {
         return Math.max(0, Math.min(quest.target, Math.floor(raw || 0)));
     },
 
+    canCollectCertificates: function () {
+        const quest = this.getActiveQuest();
+        if (quest?.id !== "python_apprentice" || this.getActiveProgress(quest) < quest.target ||
+            this.state.claimedIds.includes("open_for_business")) return false;
+        const business = CITY_QUEST_CHAIN.find(q => q.id === "open_for_business");
+        return this.getActiveProgress(business) === business.target;
+    },
+
     claimActiveQuest: function () {
         const quest = this.getActiveQuest();
         if (!quest) return null;
@@ -9152,6 +8732,7 @@ const CityQuestManager = {
             baseXp: quest.rewardXp,
             fixedXp: quest.fixedXp,
             baseCoins: quest.rewardCoins,
+            quiet: true,
             triggerEl: claimBtn || scoreDisplay
         });
 
@@ -9217,6 +8798,7 @@ const CityQuestManager = {
             if (claimBtn) claimBtn.style.display = "none";
             MayorGoalsPanel.render(null);
             LivingChapterView.render(null);
+            window.CityUI?.track(null);
             return;
         }
 
@@ -9241,10 +8823,17 @@ const CityQuestManager = {
             claimBtn.textContent = "Claim";
             claimBtn.style.display = isReady ? "inline-flex" : "none";
         }
+        if (this.canCollectCertificates()) {
+            descEl.textContent = "Your Python answers and shop qualify you for Python Apprentice and Open for Business.";
+            claimBtn.textContent = "Collect both certificates";
+            const business = CITY_QUEST_CHAIN.find(q => q.id === "open_for_business");
+            rewardEl.textContent = "+" + (quest.rewardCoins + business.rewardCoins) + " coins · +" + (quest.rewardXp + business.rewardXp) + " base XP";
+        }
         MayorGoalsPanel.render(quest);
         Neighborhood.refresh(quest, this.state, isReady);
         PoweringUp.refresh(quest, this.state);
         LivingChapterView.render(quest);
+        window.CityUI?.track(quest, isReady);
     }
 };
 window.CityQuestManager = CityQuestManager;
@@ -9434,8 +9023,7 @@ const CityCrisisManager = {
     openModal: function () {
         const crisis = this.getActiveCrisis();
         if (!crisis || !cityChallengeModal) return;
-        if (cityChallengeModal.style.display === "flex" &&
-            window.CityChallengeSession?.crisisId === crisis.id) return;
+        if (document.getElementById("mission-dialog")?.open) return;
         if (crisis.id === "grid_overload" && PoweringUp.active()) {
             PoweringUp.openFromCrisis();
             return;
@@ -9450,8 +9038,7 @@ const CityCrisisManager = {
             totalRequired: 2,
             completed: false
         };
-        loadNextCityChallengeSessionQuestion();
-        cityChallengeModal.style.display = "flex";
+        Academy.next();
     },
 
     finishChapterGridCrisis: function (chapterClaimed = false) {
@@ -9499,9 +9086,9 @@ LivingChapterView.init();
 CityBudget.init();
 document.getElementById("budget-practice")?.addEventListener("click", () => {
     document.getElementById("city-budget").close();
-    document.getElementById("hud-practice-btn")?.click();
+    openPythonPracticeModal();
 });
-document.getElementById("hud-utility-warnings")?.addEventListener("click", () => window.CityCanvas.openShop("community"));
+if (document.getElementById("dock")) CityUI.init();
 TrophyRoom.init(getLegacyTrophyProgress);
 CityQuestManager.init();
 CityCrisisManager.init();

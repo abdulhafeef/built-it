@@ -49,11 +49,15 @@ const CityTrade = (() => {
             available: finished[item.id] || 0, missing: Math.max(0, item.qty - (finished[item.id] || 0)) }));
     }
 
-    function ingredients(includeFinished = false) {
+    function ingredients(includeFinished = false, jobs = []) {
         const needed = {};
         for (const item of stock()) {
+            // Crafting consumes inputs when enqueued. Pending products still need collection.
+            const queued = jobs.reduce((n,job) => n + (job.itemId === item.id ? job.qty || 1 : 0), 0);
+            const batches = includeFinished ? item.qty : Math.max(0, item.missing - queued);
+            if (!batches) continue;
             for (const [id, qty] of Object.entries(recipe(item.id).ingredients)) {
-                needed[id] = (needed[id] || 0) + qty * (includeFinished ? item.qty : item.missing);
+                needed[id] = (needed[id] || 0) + qty * batches;
             }
         }
         return needed;
@@ -96,11 +100,11 @@ const CityTrade = (() => {
         if (!store) return { label: "Build Supplies Store", run: () => LivingChapters.place("shop_supplies") };
         const missing = stock().find(item => item.missing);
         if (!missing) return null;
-        const jobs = engine().getQueueForBuilding(store.id);
+        const working = stores.find(s => engine().getQueueForBuilding(s.id).some(job => job.itemId === missing.id));
         const requires = Object.entries(recipe(missing.id).ingredients);
         const missingRaw = requires.find(([id, qty]) => (engine().getRawInventory()[id] || 0) < qty);
-        if (jobs.some(job => job.itemId === missing.id)) {
-            return { label: "View Crafting Queue", run: () => openProduction(store) };
+        if (working) {
+            return { queued:true, label: "View Crafting Queue", run: () => openProduction(working) };
         }
         if (!missingRaw) return { label: "Craft " + missing.name, run: () => openProduction(store) };
         const factory = [...graph.sites.values()].find(site => site.spec.toolId === "industry" &&
@@ -131,7 +135,9 @@ const CityTrade = (() => {
         const delivery = plan();
         if (order?.state !== "dispatched" || !delivery || CityLife.inJourney()) return false;
         if (!CityLife.enabled()) return arrive();
-        return CityLife.launch(delivery.path, arrive, changed);
+        const started = CityLife.launch(delivery.path, arrive, changed);
+        if (started) window.CityQuestManager.refresh();
+        return started;
     }
 
     function cancelShipment() {
@@ -176,9 +182,12 @@ const CityTrade = (() => {
         const factoryJobs = graph ? [...graph.sites.values()].filter(site => site.spec.toolId === "industry")
             .flatMap(site => engine().getQueueForBuilding(site.id)) : [];
         if (order.state === "dispatched") return [
-            "Finished goods are reserved in the truck.", plan() ? "The route is open." : "Reconnect the original store and customer, or return the reserved cargo."
+            "Reserved in the truck: " + stock().map(i => i.name + " × " + i.qty).join(", "),
+            plan() ? "The route is open." : (!graph.sites.has(order.origin) || !graph.sites.has(order.destination))
+                ? "A delivery building was removed. Return cargo to storage, then dispatch to a new address."
+                : "Reconnect the original store and customer, or return the reserved cargo."
         ];
-        const materials = Object.entries(ingredients()).map(([id, qty]) => {
+        const materials = Object.entries(ingredients(false,storeJobs)).map(([id, qty]) => {
             const available = engine().getRawInventory()[id] || 0;
             return id + " " + available + "/" + qty + " (missing " + Math.max(0, qty - available) + ")";
         });
@@ -186,7 +195,8 @@ const CityTrade = (() => {
             (job.endTimestamp <= Date.now() ? " ready" : " " + Math.ceil((job.endTimestamp - Date.now()) / 1000) + "s")).join(", ");
         return [
             "Finished stock: " + stock().map(item => item.name + " " + item.available + "/" + item.qty).join(" · "),
-            materials.length ? "Raw materials: " + materials.join(" · ") : "Finished stock covers this order.",
+            materials.length ? "Raw materials: " + materials.join(" · ")
+                : stock().some(item => item.missing) ? "Materials committed. Collect the queued products." : "Finished stock covers this order.",
             "Store queue: " + (jobs(storeJobs) || "empty") + " · Factory queue: " + (jobs(factoryJobs) || "empty")
         ];
     }

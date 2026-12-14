@@ -86,7 +86,7 @@ const Construction = (() => {
         CityLife.previewCoverage(graph ? graph.homes.map(home =>
             ({ x: home.x, y: home.y, covered: after.coveredHomeIds.has(home.id),
                 newlyCovered: after.coveredHomeIds.has(home.id) && !before.coveredHomeIds.has(home.id) })) : null);
-        panel.innerHTML = '<span>' + (hovered ? (city.isBuildingRoadConnected(tile.x, tile.y) ? 'Roadside' : 'Off-road') : 'Roadside example') + '</span><span>Residents ' + population.join(" → ") + '</span>' +
+        panel.innerHTML = '<span>' + (hovered ? (city.isBuildingRoadConnected(tile.x, tile.y) ? 'Roadside' : 'Off-road · 25% output, full demand') : 'Roadside example') + '</span><span>Residents ' + population.join(" → ") + '</span>' +
             utilities.map(utility => '<span class="capacity-' + utility.tone + '">' + utility.label + ' ' +
                 utility.before + ' → ' + utility.after + ' ' + utility.unit + ' · ' + utility.text + '</span>').join("") +
             '<span>Happiness ' + before.happinessPct + '% → ' + after.happinessPct +
@@ -120,11 +120,12 @@ const Construction = (() => {
         }
 
         const risks = project(city, spec, x, y).utilities.filter(utility => utility.worsens);
-        const signature = risks.map(risk => risk.label + risk.shortage).join();
-        if (risks.length && signature !== accepted) {
+        const offRoad = !city.isBuildingRoadConnected(x, y) && spec.toolId !== "parks";
+        const signature = String(offRoad) + risks.map(risk => risk.label + risk.shortage).join();
+        if ((risks.length || offRoad) && signature !== accepted) {
             const dialog = byId("construction-warning");
-            byId("construction-warning-title").textContent = spec.name + " would strain utilities";
-            byId("construction-warning-details").textContent = risks.map(risk => {
+            byId("construction-warning-title").textContent = spec.name + (risks.length ? " would strain utilities" : " needs road access");
+            byId("construction-warning-details").textContent = (offRoad ? "This plot delivers only 25% output while using full utilities. Choose a roadside plot or add a road later. " : "") + risks.map(risk => {
                 const plant = city.CATALOG[risk.plant];
                 const advice = eligibility(city, plant) ? "Review " + plant.name + " availability or upgrade an existing utility."
                     : "A roadside " + plant.name + " can add capacity.";
