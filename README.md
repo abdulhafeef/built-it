@@ -14,7 +14,17 @@
 
 ---
 
-## City Reimagined
+## CITY ALIVE
+
+Tap a roof, balcony or wall to inspect a building. The gold marker points to the selected sprite. Open **Details** for services, coordinates (if enabled) and adjacency. **Flip** or **R** mirrors the artwork. Moving and placing still use the plot under the pointer.
+
+Choose **Build → Roads & landscaping → Draw road**. A tap lays a single road for 10 coins. For a longer route, drag through neighboring plots, then confirm the quote. The preview marks new tiles with +, existing roads with = and blocked plots with ×. A gap or obstruction blocks the entire purchase. Escape or Cancel discards the plan. Local streets by homes have greener verges and fewer markings. All streets use the same road network.
+
+**City** shows budget, collection time, utility demand and capacity, satisfaction, coverage and goods. A disconnected utility offers a road or a free move. **Missions** shows requests from the same homes marked on the map. The chapter path keeps past chapters available for review. In the water audit, the letters above buildings identify housing (H), workplaces (W), services (S) and other use (O). The readings stay fixed for the exercise. Live capacity determines whether the city passes verification.
+
+### Save compatibility
+
+The only new persisted field is `livingChapters.audit`. It defaults to null and holds four nonnegative integer readings named Housing, Workplaces, Services and Other after the first audit starts. Earlier saves keep their original chapter progress and service history. Road previews, selection masks and feedback are temporary. Housing still uses one plot per building. The original IDs, costs, quotas, occupancy and production rules are unchanged.
 
 Start with a cottage and a crossroads. Predict the output of a housing budget, use the grant to move two families in, then follow the tracker to a working factory and store. Each chapter uses a Python concept to solve a problem you can see on the map.
 
@@ -23,11 +33,11 @@ Start with a cottage and a crossroads. Predict the output of a housing budget, u
 | Destination | What you can do |
 | --- | --- |
 | **Build** | Browse housing, industry, commerce, utilities, community buildings, education, parks and decorations, or roads and landscaping. Choose **Rivers & Ponds** for terrain and **Utilities** for a Water Tower. |
-| **Python** | Continue in the Academy, try five questions, choose a topic, revisit mistakes from this session, play the daily challenge, or replay unlocked workshops. **Original Python World** contains the traditional levels with lives and hints. |
+| **Python** | Start the next exercise in the Academy, try five questions, choose a topic, revisit mistakes from this session, play the daily challenge, or replay unlocked workshops. **Original Python World** contains the traditional levels with lives and hints. |
 | **Missions** | Expand your current objective, see chapter history, read requests and find Mayor's Goals after Powering Up. |
 | **City** | Check the budget, services, inventory, city overview, trophies, statistics, guide and settings. The Trade Desk opens after Industrial Expansion. |
 
-Click the tracker title for details or use the green action directly. Click a building to inspect, move, rotate, upgrade or remove it. Drag the map to pan. Pinch, scroll or use the zoom buttons. Press Space on the map or use the target button to recenter. The percentage opens the island overview. Press R to rotate a selection or preview and Escape to cancel a tool.
+Click the tracker title for details or use the green action directly. Click a building to inspect, move, flip, upgrade or remove it. Drag the map to pan. Pinch, scroll or use the zoom buttons. Press Space on the map or use the target button to recenter. The percentage opens the island overview. Press R to flip a selection or preview and Escape to cancel a tool.
 
 The city uses the existing isometric sprites and a Canvas renderer. Smoke, water and brief construction effects add movement. Only actual journeys draw a courier. Full, Reduced and Off are available in Settings, and the game respects the browser's reduced-motion preference.
 
@@ -97,7 +107,7 @@ After Industrial Expansion, open the **City Festival** to unlock a trophy and th
 ### Free building and practice
 
 1. Use **Build** to choose a building and place it on grass.
-2. Choose **Python → Continue Learning** for a practice question.
+2. Choose **Python → Next exercise** for a practice question.
 3. Connect buildings to roads for full efficiency. Pair homes with parks or stores with factories for a 15% bonus. Expand power and water capacity as demand grows.
 4. Claim rewards through the mission tracker. Once the first neighborhood is complete, watch for **City Crisis** alerts and solve rescue challenges.
 
@@ -115,6 +125,7 @@ built-it/
 ├── assets/                 # IsoCity-adapted sprite sheets, water texture & building sprites
 ├── ATTRIBUTION.md          # Third-party asset and MIT license attribution (IsoCity)
 ├── cityCanvas.js           # Isometric Canvas renderer, Shop logic, Move mode, roads and camera
+├── cityHomes.js            # Original townhouse and apartment artwork
 ├── cityEngine.js           # City progression, utilities, resources, economy heartbeat & HUD sync
 ├── academy.js              # City practice sessions, topics, funding and rewards
 ├── challengeCredit.js      # Exercise outcomes and first-attempt credit
@@ -131,7 +142,7 @@ built-it/
 ├── chapter_test.html       # Browser gameplay suite for story progression and workshops
 ├── chapter_test.js         # Isolated gameplay fixtures, save tests, and browser assertions
 ├── README.md               # Project documentation
-├── script.js               # Python question bank, quiz flow, Daily Build, Crises, Quests & saves
+├── script.js               # Python question bank, quiz flow, Daily Challenge, Crises, Quests & saves
 ├── style.css               # Daytime canvas UI, base styles for the city, shop and legacy dialogs
 └── test_runner.html        # Browser test runner validating CityEngine, districts, economy & saves
 ```
@@ -154,7 +165,7 @@ Open `http://localhost:8000/` in your browser to play. Autosaves belong to the b
 - `http://localhost:8000/living_test.html` runs the new chapter, budget, route, coverage, contract, and festival checks with isolated saves.
 - `http://localhost:8000/balance_test.html` runs isolated permits, construction, utility, notification, and city balance checks.
 - `http://localhost:8000/legacy_test.html` checks Mayor’s Legacy saves, achievement and goal progression, and Trophy Room layout at desktop and mobile sizes.
-- `http://localhost:8000/reimagined_test.html` checks the returning city, service recovery, mobile controls, camera, Python Academy, production and navigation.
+- `http://localhost:8000/reimagined_test.html` checks the returning city, roof selection, road quotes, saved water audits, service recovery, mobile controls, camera, Python Academy, production and navigation.
 
 For development, use an isolated browser profile and run the six suites sequentially.
 

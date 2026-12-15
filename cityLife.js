@@ -9,7 +9,7 @@ const CityLife = (() => {
     let highlight = [];
     let marked = [];
     let previewMarks = null;
-    let requests = [];
+    let requests = [], audit = [], pins = [];
     let festival = false;
     let festivalEnd = Infinity;
     let time = 0;
@@ -91,16 +91,6 @@ const CityLife = (() => {
             ctx.fillStyle = mark.newlyCovered ? "#4db5f2bd" : mark.covered ? "#63d89f80" : "#ffc36f95";
             ctx.fill();
         }
-        for (const request of requests) {
-            const [x, y] = center(request.x, request.y);
-            ctx.fillStyle = "#ffe996";
-            ctx.beginPath();
-            ctx.arc(x + width * .22, y + height * .22, 7, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = "#4b3925";
-            ctx.font = "bold 11px sans-serif";
-            ctx.fillText("!", x + width * .22 - 2, y + height * .22 + 4);
-        }
         if (festival && graph) {
             const square = [...graph.roads.values()].slice(-5);
             for (const [index, tile] of square.entries()) {
@@ -114,6 +104,33 @@ const CityLife = (() => {
                     ctx.fillRect(x + i * 7 - 10, y - 28 + ((i * 8 + time * 12) % 32), 3, 3);
                 }
             }
+        }
+        ctx.restore();
+    }
+
+    function labels(ctx, painted, selected) {
+        pins = [];
+        if (!audit.length && !requests.length) return;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 9px sans-serif";
+        for (const item of audit.length ? audit : requests) {
+            const site = item.home || item;
+            if (selected && item.home?.tile.building === selected) continue;
+            const art = painted.find(p => p.x === site.x && p.y === site.y);
+            if (!art) continue;
+            const x = art.drawX + art.destWidth/2 + 9, y = art.drawY - 4;
+            ctx.fillStyle = item.home ? "#ffe18b" : "#d8f6ff";
+            ctx.strokeStyle = "#224561";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(x,y,6,0,Math.PI*2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#17344b";
+            ctx.fillText(item.home ? "!" : item.label,x,y+.5);
+            pins.push({x,y,site});
         }
         ctx.restore();
     }
@@ -177,9 +194,10 @@ const CityLife = (() => {
         window.CityCanvas?.render();
         window.CityQuestManager?.refresh();
     });
-    return { enabled, update, overlay, drawItems, draw, launch, finish, setMode, getMode: () => mode,
+    return { enabled, update, overlay, labels, audit: values => { audit = values; },
+        pinAt: (wx,wy) => pins.findLast(p => Math.hypot(wx-p.x,wy-p.y)<=6)?.site, drawItems, draw, launch, finish, setMode, getMode: () => mode,
         route: path => { highlight = path; }, mark: values => { marked = values; },
         previewCoverage: values => { previewMarks = values; }, requestPins: values => { requests = values; },
         festival: (value, seconds = Infinity) => { festival = value; festivalEnd = time + seconds; },
-        inJourney: () => Boolean(trip), reset: () => { trip = null; highlight = []; marked = []; previewMarks = null; requests = []; festival = false; graph = null; } };
+        inJourney: () => Boolean(trip), reset: () => { trip = null; highlight = []; marked = []; previewMarks = null; requests = []; pins = []; audit = []; festival = false; graph = null; } };
 })();

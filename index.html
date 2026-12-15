@@ -67,7 +67,8 @@
                             <p id="city-quest-desc" class="city-quest-desc">Connect 3 houses to roads</p>
                             <section id="living-chapter" hidden>
                                 <h3 id="living-objective"></h3>
-                                <ul id="living-notes"></ul>
+                                <p id="living-story"></p>
+                                <details id="story-details"><summary>Details &amp; next steps</summary><ul id="living-notes"></ul></details>
                                 <div id="living-actions" class="living-actions"></div>
                             </section>
                             <button type="button" id="mission-action" hidden></button>
@@ -562,7 +563,7 @@
                     </button>
                     <button id="home-daily-build-btn" class="home-nav-btn btn-home-daily" type="button">
                         <span class="home-nav-icon">📅</span>
-                        <span class="home-nav-text">DAILY BUILD</span>
+                        <span class="home-nav-text">DAILY CHALLENGE</span>
                         <span id="home-daily-badge" class="home-badge-mini daily-badge-active">READY</span>
                     </button>
                     <button id="home-achievements-btn" class="home-nav-btn btn-home-achievements" type="button">
@@ -711,7 +712,7 @@
                 <span>← BACK / HOME</span>
             </button>
             <button id="map-daily-build-btn" class="map-primary-btn" type="button">
-                <span>📅 PLAY DAILY BUILD (+30 XP)</span>
+                <span>📅 PLAY DAILY CHALLENGE</span>
             </button>
         </div>
     </div>
@@ -769,7 +770,7 @@
                     aria-label="Close dialog">✕</button>
             </div>
             <div class="records-modal-body">
-                <p class="records-subtitle">City engineering analytics, personal bests, and permanent milestone records.
+                <p class="records-subtitle">Python World records, daily streaks and city trophies.
                 </p>
                 <div id="records-stats-grid" class="records-stats-grid">
                     <!-- Populated dynamically via script.js -->
@@ -978,7 +979,7 @@
             </div>
             <div class="guide-modal-body">
                 <h3>Start on your street</h3><p>Use the green objective button to solve a city problem. The first grant pays for two cottages. Select a gold roadside plot for each.</p>
-                <h3>Build and inspect</h3><p>Drag the map to pan. Pinch or use + and − to zoom. Select a building to see its output, move it or rotate it with R. Escape cancels placement. Space centers the neighborhood.</p>
+                <h3>Build and inspect</h3><p>Drag the map to pan. Pinch or use + and − to zoom. Select a building to see its output, move it or flip it with R. To plan a road, drag through adjacent plots and confirm the quote. A single tap builds one tile immediately. Escape cancels placement. Space centers the neighborhood.</p>
                 <h3>Keep services running</h3><p>Road access brings buildings to full output. Check happiness for disconnected utilities. Open City for inventory, budget and trophies.</p>
                 <h3>Learn at your pace</h3><p>Python opens the Academy. Earn coins with practice or revisit completed workshops. Missions shows your chapter history and resident requests.</p>
             </div>
@@ -1127,7 +1128,7 @@
     </div>
 
     <!-- ============================================== -->
-    <!-- DAILY BUILD MODAL                             -->
+    <!-- DAILY CHALLENGE MODAL                             -->
     <!-- ============================================== -->
 
     <div id="daily-build-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
@@ -1136,7 +1137,7 @@
             <div class="modal-header">
                 <div>
                     <span class="modal-badge">📅 DAILY ENGINEERING CHALLENGE</span>
-                    <h3 id="daily-build-title" class="modal-title">DAILY BUILD</h3>
+                    <h3 id="daily-build-title" class="modal-title">DAILY CHALLENGE</h3>
                 </div>
                 <button id="daily-build-modal-close" class="modal-close-btn" type="button"
                     aria-label="Close dialog">✕</button>
@@ -1156,7 +1157,7 @@
     <dialog id="city-menu" class="living-dialog" aria-labelledby="menu-title">
         <header><h2 id="menu-title"></h2><form method="dialog"><button aria-label="Close menu">Close</button></form></header>
         <section id="python-menu" class="menu-list">
-            <button id="learn-continue" class="primary">Continue Learning</button>
+            <button id="learn-continue" class="primary">Next exercise</button>
             <button id="learn-quick">Quick Practice <small>5 questions</small></button>
             <button id="hud-daily-btn">Daily Challenge <span id="hud-daily-badge"></span></button>
             <details id="workshop-practice" hidden>
@@ -1177,16 +1178,23 @@
             <div id="request-list"></div>
         </section>
         <section id="city-menu-links" class="menu-list">
+            <button id="menu-budget" class="primary">City Budget <small></small></button>
+            <span id="overview-time"></span>
+            <button id="overview-access" class="alert" hidden></button>
+            <div class="utility-pair">
+                <button id="overview-power">Power <small></small></button>
+                <button id="overview-water">Water <small></small></button>
+            </div>
+            <button id="menu-services">Services <small></small></button>
+            <button id="menu-stock">Inventory <small></small></button>
             <button id="hud-overview-btn">City Overview</button>
-            <button id="menu-budget">City Budget</button>
-            <button id="menu-services">Utilities &amp; satisfaction</button>
-            <button id="menu-stock">Inventory</button>
             <button id="living-trade-btn" hidden>Trade Desk</button>
             <button id="hud-achievements-btn">Trophy Room <span id="hud-achievements-count" data-achievement-count></span></button>
             <button id="menu-stats">City statistics &amp; records</button>
             <button id="hud-guide-btn">City guide</button>
             <button id="menu-settings">Settings</button>
         </section>
+        <button id="details-back">‹ City</button>
         <section id="city-details" class="menu-list"></section>
     </dialog>
     <button id="world-exit" hidden>Return to City</button>
@@ -1194,6 +1202,12 @@
         <span id="res-power"></span><span id="res-water"></span>
         <span id="stats-xp-bonus"></span>
     </div>
+    <div id="road-quote" hidden>
+        <output aria-live="polite"></output>
+        <button type="button">Confirm road</button>
+        <button type="button">Cancel</button>
+    </div>
+    <script src="cityHomes.js"></script>
     <script src="cityCanvas.js"></script>
     <script src="cityBalance.js"></script>
     <script src="cityEngine.js"></script>

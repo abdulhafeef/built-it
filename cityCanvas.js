@@ -127,7 +127,7 @@
     // ========================================================================
     // 3. ISOCITY ASSET LOADER & SPRITE SHEET REGISTRY (renderConfig.ts + buildingSprite.ts)
     // ========================================================================
-    const images = {};
+    const images = { town: cityHome(3), flats: cityHome(6) };
     const assetSources = {
         sprites_main: "assets/sprites_red_water_new.webp",
         sprites_dense: "assets/sprites_red_water_new_dense.webp",
@@ -177,14 +177,15 @@
 
     // Measured pixel-clean IsoCity sprites across verified WebP sheets (zero slivers, flush grass anchors)
     const ISOCITY_MAIN_SPRITES = {
+        festival_banner:      { sheet: "banner", cols: 1, rows: 1, col: 0, row: 0, scale: .456, bottomAnchor: 1, anchorTileY: .66 },
         // --- HOUSING ---
-        house_small:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 3, row: 3, scale: 1.04, rowShift: 0.2666, cropBottom: 0.2207, bottomAnchor: 1.000 },
-        house_medium:         { sheet: "sprites_main",  cols: 5, rows: 6, col: 1, row: 3, scale: 1.02, rowShift: 0.2256, cropBottom: 0.1768, bottomAnchor: 1.000 },
+        house_small:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 3, row: 3, scale: 0.89, rowShift: 0.2666, cropBottom: 0.2207, bottomAnchor: 1.000, anchorTileY: 0.88 },
+        house_medium:         { sheet: "sprites_main",  cols: 5, rows: 6, col: 1, row: 3, scale: 0.95, rowShift: 0.2256, cropBottom: 0.1768, bottomAnchor: 1.000, anchorTileY: 0.95 },
         house_large:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 2, row: 3, scale: 1.02, rowShift: 0.2432, cropBottom: 0.1973, bottomAnchor: 1.000 },
-        house_townhouse:      { sheet: "sprites_shops", cols: 5, rows: 6, col: 1, row: 5, scale: 1.02, rowShift: 0.0479, cropBottom: 0.0977, bottomAnchor: 1.000 },
-        house_duplex:         { sheet: "sprites_farm",  cols: 5, rows: 6, col: 0, row: 2, scale: 1.02, rowShift: 0.1563, cropBottom: 0.0479, bottomAnchor: 1.000 },
-        house_apartment:      { sheet: "sprites_dense", cols: 5, rows: 6, col: 3, row: 3, scale: 1.02, rowShift: 0.1523, cropBottom: 0.1152, bottomAnchor: 1.000 },
-        house_tower:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 0, scale: 1.04, rowShift: 0.0176, cropBottom: -0.0840, bottomAnchor: 1.000 },
+        house_townhouse:      { sheet: "town", cols: 1, rows: 1, col: 0, row: 0, scale: 0.88, bottomAnchor: 1, anchorTileY: .92 },
+        house_duplex:         { sheet: "sprites_farm",  cols: 5, rows: 6, col: 0, row: 2, scale: 0.95, rowShift: 0.1563, cropBottom: 0.0479, bottomAnchor: 1.000, anchorTileY: 0.95 },
+        house_apartment:      { sheet: "flats", cols: 1, rows: 1, col: 0, row: 0, scale: 0.88, bottomAnchor: 1, anchorTileY: .92 },
+        house_tower:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 0, scale: 1.47, rowShift: 0.0176, cropBottom: -0.0840, bottomAnchor: 1.000, anchorTileY: 0.94 },
 
         // --- INDUSTRIAL FACTORIES (6 TRUE TIERS) ---
         factory_small:        { sheet: "sprites_main",     cols: 5, rows: 6, col: 1, row: 4, scale: 1.02, rowShift: 0.0800, cropBottom: 0.0917, bottomAnchor: 1.000 },
@@ -303,7 +304,7 @@
     function getIsoSpriteLayout(spriteSpec, screenX, screenY) {
         if (!spriteSpec) return null;
         const img = images[spriteSpec.sheet];
-        if (!img || !img.complete || !(img.naturalWidth > 0 || img.width > 0)) {
+        if (!img || (!img.complete && !img.getContext) || !(img.naturalWidth > 0 || img.width > 0)) {
             return null;
         }
 
@@ -340,6 +341,29 @@
         };
     }
 
+    // Record only painted objects. Read each source crop once, on first tap.
+    const masks = new WeakMap();
+    let painted;
+    function opaque(layout, u, v) {
+        const {img,sx,sy,sw,sh} = layout;
+        if (!masks.has(img)) masks.set(img,new Map());
+        const cache = masks.get(img);
+        const key = [sx,sy,sw,sh].join();
+        if (!cache.has(key)) {
+            const temp = document.createElement("canvas");
+            temp.width = sw;
+            temp.height = sh;
+            const ctx = temp.getContext("2d");
+            ctx.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+            try {
+                cache.set(key,ctx.getImageData(0,0,sw,sh).data);
+            } catch {
+                cache.set(key,null); // file origins can prohibit pixel access
+            }
+        }
+        return cache.get(key)?.[4*(Math.floor(v*sh)*sw+Math.floor(u*sw))+3] >= 32;
+    }
+
     function drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, gridX, gridY, allowFlip = true, rotation = 0) {
         const layout = getIsoSpriteLayout(spriteSpec, screenX, screenY);
         if (!layout) return false;
@@ -349,6 +373,7 @@
 
         ctx.save();
         ctx.imageSmoothingEnabled = false;
+        if (painted) painted.push({...layout, x:gridX, y:gridY, flipped:isFlipped});
         if (isFlipped) {
             const centerX = Math.round(layout.drawX + layout.destWidth / 2);
             ctx.translate(centerX, 0);
@@ -480,7 +505,7 @@
             shopTab: "houses",
             category: "Housing",
             name: "City Apartment",
-            subtitle: "Mid-Rise Courtyard",
+            subtitle: "Six floors",
             icon: "🏢",
             unlockLevel: 4,
             cost: 450,
@@ -1402,6 +1427,15 @@
                 return;
             }
 
+            if (!images.banner) {
+                const sprite = images.banner = document.createElement("canvas");
+                sprite.width = 112;
+                sprite.height = 136;
+                const context = sprite.getContext("2d");
+                context.scale(4,4);
+                this.drawFestivalBanner(context,0,0);
+            }
+
             // Find or create canvas
             let existingCanvas = document.getElementById("city-canvas");
             if (!existingCanvas) {
@@ -2041,7 +2075,7 @@
             const mapCenter = !target && customZoom && customZoom < .75 ? gridToScreen(centerIdx,centerIdx) : gridToScreen(focus.x,focus.y);
             // Allow for the dock beneath the most southerly occupied plot.
             const bottom = Math.max(0, ...sites.map(t => gridToScreen(t.x,t.y).screenY - mapCenter.screenY));
-            const dockFit = (height * .48 - 98) / (bottom + TILE_HEIGHT / 2 + 8);
+            const dockFit = (height * (width < 620 ? .44 : .48) - 102) / (bottom + TILE_HEIGHT + 8);
             const zoom = customZoom !== null
                 ? Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, customZoom))
                 : Math.max(.95, Math.min(2.35, width / 302, height / 322, dockFit));
@@ -2109,11 +2143,8 @@
             this.canvas.addEventListener("wheel", (e) => this.handleWheel(e), { passive: false });
 
             // Touch Events
-            this.canvas.addEventListener("touchcancel", () => {
-                this.isPointerDown = this.isPanning = false;
-                this.initialPinchDistance = null;
-                this.hasPanned = true;
-            });
+            this.canvas.addEventListener("touchcancel", () => this.cancelGesture());
+            window.addEventListener("blur", () => this.cancelGesture());
             this.canvas.addEventListener("touchstart", (e) => this.handleTouchStart(e), { passive: false });
             this.canvas.addEventListener("touchmove", (e) => this.handleTouchMove(e), { passive: false });
             this.canvas.addEventListener("touchend", (e) => this.handleTouchEnd(e), { passive: false });
@@ -2204,7 +2235,7 @@
                         this.rotateBuildingAt(this.selectedTile.x, this.selectedTile.y);
                     } else {
                         this.rotatePreview();
-                        this.notifyUser("Preview Rotated", `Building facing set to ${this.previewRotation + 1}/4.`, "🔄");
+                        this.notifyUser("Preview flipped", "Press R to flip back.", "↔");
                     }
                 });
             }
@@ -2230,6 +2261,7 @@
             window.addEventListener("keydown", (e) => {
                 if (e.defaultPrevented || document.querySelector("dialog[open],.modal-overlay[style*='flex']")) return;
                 if (e.key === "Escape") {
+                    if (RoadPlan.active()) { RoadPlan.cancel(); this.cancelGesture(); return; }
                     if (this.shopOpen) {
                         this.closeShop();
                         return;
@@ -2290,14 +2322,32 @@
         // --------------------------------------------------------------------
         getCanvasCoords(e) {
             const rect = this.canvas.getBoundingClientRect();
-            const canvasX = e.clientX - rect.left;
-            const canvasY = e.clientY - rect.top;
+            const canvasX = (e.clientX - rect.left)*this.canvas.width/(rect.width*this.dpr);
+            const canvasY = (e.clientY - rect.top)*this.canvas.height/(rect.height*this.dpr);
             const worldX = (canvasX - this.camera.x) / this.camera.zoom;
             const worldY = (canvasY - this.camera.y) / this.camera.zoom;
             return { canvasX, canvasY, worldX, worldY };
         },
 
+        hitBuilding(wx, wy) {
+            for (let i = (this.painted?.length || 0)-1; i >= 0; i--) {
+                const p = this.painted[i];
+                const x = p.flipped ? 2*Math.round(p.drawX+p.destWidth/2)-wx : wx;
+                const u = (x-p.drawX)/p.destWidth, v = (wy-p.drawY)/p.destHeight;
+                if (u>=0 && u<1 && v>=0 && v<1 && opaque(p,u,v)) return p;
+            }
+        },
+
+        cancelGesture() {
+            if (this.isRoadDragging) RoadPlan.cancel();
+            this.isPointerDown = this.isPanning = this.isRoadDragging = this.isWaterDragging = false;
+            this.initialPinchDistance = null;
+            this.hasPanned = true;
+            this.placedRoadTilesInDrag.clear();
+        },
+
         handlePointerDown(e) {
+            if (RoadPlan.active()) return;
             if (e.button === 2 && this.selectedTool === "move") {
                 e.preventDefault();
                 this.cancelMoveBuilding(true);
@@ -2320,7 +2370,7 @@
                 if (this.roadSubMode === "remove") {
                     this.removeRoadAt(gridX, gridY);
                 } else {
-                    this.placeRoadAt(gridX, gridY);
+                    RoadPlan.begin(gridX, gridY);
                 }
             } else if (this.selectedTool === "water" && e.button === 0 && this.isValidTile(gridX, gridY)) {
                 this.isWaterDragging = true;
@@ -2362,11 +2412,11 @@
                     this.camera.y = this.panStartCamera.y + dy;
                     this.clampCamera();
                     this.requestRender();
-                } else if (this.isRoadDragging && this.selectedTool === "road" && this.isValidTile(gridX, gridY)) {
+                } else if (this.isRoadDragging && this.selectedTool === "road") {
                     if (this.roadSubMode === "remove") {
                         this.removeRoadAt(gridX, gridY);
                     } else {
-                        this.placeRoadAt(gridX, gridY);
+                        RoadPlan.add(gridX, gridY);
                     }
                 } else if (this.isWaterDragging && this.selectedTool === "water" && this.isValidTile(gridX, gridY)) {
                     if (this.waterSubMode === "remove") {
@@ -2381,20 +2431,22 @@
         handlePointerUp(e) {
             if (!this.isPointerDown) return;
 
-            const { worldX, worldY } = this.getCanvasCoords(e);
-            const { gridX, gridY } = screenToGrid(worldX, worldY);
-
-            const wasPanning = this.hasPanned;
-            this.isPointerDown = false;
-            this.isPanning = false;
+            const {canvasX,canvasY,worldX,worldY} = this.getCanvasCoords(e);
+            const {gridX,gridY} = screenToGrid(worldX, worldY);
+            const drawing = this.isRoadDragging && RoadPlan.active();
+            const dragged = this.isRoadDragging || this.isWaterDragging;
+            const moved = this.hasPanned || Math.hypot(canvasX-this.panStartPointer.x,canvasY-this.panStartPointer.y)>6;
             this.isRoadDragging = false;
-            this.isWaterDragging = false;
-            this.placedRoadTilesInDrag.clear();
-
-            // Clean primary click without pan
-            if (e.button === 0 && !wasPanning && this.isValidTile(gridX, gridY)) {
-                this.handleTileClick(gridX, gridY);
+            this.cancelGesture();
+            if (drawing) {
+                RoadPlan.add(gridX,gridY);
+                RoadPlan.release();
+            } else if (e.button === 0 && !moved && !dragged) {
+                const hit = this.selectedTool === "select" && (CityLife.pinAt(worldX,worldY) || this.hitBuilding(worldX,worldY));
+                if (hit) this.handleTileClick(hit.x,hit.y);
+                else if (this.isValidTile(gridX,gridY)) this.handleTileClick(gridX,gridY);
             }
+            this.placedRoadTilesInDrag.clear();
         },
 
         handleTileClick(x, y) {
@@ -2492,6 +2544,8 @@
         },
 
         notifyCityChanged() {
+            this.groundKey = null;
+            this.requestRender();
             CityRoads.invalidate();
             if (window.CityEngine && typeof window.CityEngine.onCanvasChanged === "function") {
                 window.CityEngine.onCanvasChanged();
@@ -2556,19 +2610,21 @@
         // Touch Handlers for Mobile (from IsoCity CanvasIsometricGrid)
         // --------------------------------------------------------------------
         handleTouchStart(e) {
+            e.preventDefault();
             if (e.touches.length === 1) {
-                const touch = e.touches[0];
-                const rect = this.canvas.getBoundingClientRect();
-                const touchX = touch.clientX - rect.left;
-                const touchY = touch.clientY - rect.top;
-
+                const {clientX,clientY} = e.touches[0];
+                if (this.selectedTool === "road" && this.roadSubMode === "build") {
+                    this.handlePointerDown({clientX,clientY,button:0});
+                    return;
+                }
+                const {canvasX,canvasY} = this.getCanvasCoords(e.touches[0]);
                 this.isPointerDown = true;
                 this.hasPanned = false;
-                this.panStartPointer = { x: touchX, y: touchY };
-                this.panStartCamera = { x: this.camera.x, y: this.camera.y };
-                this.initialPinchDistance = null;
-            } else if (e.touches.length === 2) {
-                e.preventDefault();
+                this.panStartPointer = {x:canvasX,y:canvasY};
+                this.panStartCamera = {...this.camera};
+            } else {
+                this.cancelGesture();
+                if (e.touches.length !== 2) return;
                 const dx = e.touches[0].clientX - e.touches[1].clientX;
                 const dy = e.touches[0].clientY - e.touches[1].clientY;
                 this.hasPanned = true;
@@ -2585,22 +2641,8 @@
             e.preventDefault();
             const rect = this.canvas.getBoundingClientRect();
 
-            if (e.touches.length === 1 && !this.initialPinchDistance) {
-                const touch = e.touches[0];
-                const touchX = touch.clientX - rect.left;
-                const touchY = touch.clientY - rect.top;
-
-                const dx = touchX - this.panStartPointer.x;
-                const dy = touchY - this.panStartPointer.y;
-
-                if (Math.abs(dx) > 6 || Math.abs(dy) > 6 || this.isPanning) {
-                    this.isPanning = true;
-                    this.hasPanned = true;
-                    this.camera.x = this.panStartCamera.x + dx;
-                    this.camera.y = this.panStartCamera.y + dy;
-                    this.clampCamera();
-                    this.requestRender();
-                }
+            if (e.touches.length === 1 && this.isPointerDown) {
+                this.handlePointerMove(e.touches[0]);
             } else if (e.touches.length === 2 && this.initialPinchDistance) {
                 const dx = e.touches[0].clientX - e.touches[1].clientX;
                 const dy = e.touches[0].clientY - e.touches[1].clientY;
@@ -2624,29 +2666,10 @@
 
         handleTouchEnd(e) {
             e.preventDefault(); // Suppress the compatibility mouse click after a tap.
-            if (e.touches.length === 0) {
-                const wasPanning = this.hasPanned;
-                this.isPointerDown = false;
-                this.isPanning = false;
-                this.initialPinchDistance = null;
-
-                if (!wasPanning && e.changedTouches.length === 1) {
-                    const rect = this.canvas.getBoundingClientRect();
-                    const touch = e.changedTouches[0];
-                    const canvasX = touch.clientX - rect.left;
-                    const canvasY = touch.clientY - rect.top;
-                    const worldX = (canvasX - this.camera.x) / this.camera.zoom;
-                    const worldY = (canvasY - this.camera.y) / this.camera.zoom;
-                    const { gridX, gridY } = screenToGrid(worldX, worldY);
-
-                    if (this.isValidTile(gridX, gridY)) {
-                        this.handleTileClick(gridX, gridY);
-                    }
-                }
-            } else if (e.touches.length === 1) {
-                this.handleTouchStart(e);
-                this.hasPanned = true;
-            }
+            if (!e.touches.length && this.isPointerDown && e.changedTouches.length === 1) {
+                const {clientX,clientY} = e.changedTouches[0];
+                this.handlePointerUp({clientX,clientY,button:0});
+            } else this.cancelGesture();
         },
 
         // --------------------------------------------------------------------
@@ -2655,30 +2678,42 @@
         placeRoadAt(x, y) {
             if (this.selectedTool !== "road" || this.roadSubMode !== "build") return;
             if (!this.isValidTile(x, y)) return;
-            const key = `${x},${y}`;
-            if (this.placedRoadTilesInDrag.has(key)) return;
-            this.placedRoadTilesInDrag.add(key);
+            this.buildRoadTiles([{x,y}]);
+        },
 
-            const tile = this.grid[y][x];
-            if (tile.type === "water" || tile.building || tile.type === "road") return;
-
-            if (!this.canSpendCoins(ROAD_BUILD_COST)) {
-                this.isRoadDragging = false;
+        buildRoadTiles(tiles) {
+            if (!tiles.length || tiles.some(({x,y}) => {
+                const t = this.grid[y]?.[x];
+                return t?.building || !["grass","beach"].includes(t?.type);
+            })) return;
+            const before = CityUI.disconnected();
+            const households = CityRoads.get().homes.filter(h => !h.entrances.length);
+            if (!this.spendCoins(ROAD_BUILD_COST*tiles.length)) {
                 this.notifyUser("Road funds needed", "Earn coins in Python Academy.", "");
                 return;
             }
-
-            this.spendCoins(ROAD_BUILD_COST);
-            if (tile.type === "beach") {
-                tile.baseTerrain = "beach";
-            } else if (tile.baseTerrain) {
-                delete tile.baseTerrain;
+            for (const {x,y} of tiles) {
+                const tile = this.grid[y][x];
+                if (tile.type === "beach") tile.baseTerrain = "beach";
+                else delete tile.baseTerrain;
+                tile.type = "road";
+                delete tile.decorVariant;
             }
-            tile.type = "road";
-            if (tile.decorVariant) delete tile.decorVariant;
-            if (window.AudioManager) window.AudioManager.playSound("click");
-            this.render();
+            window.AudioManager?.playSound("click");
             this.notifyCityChanged();
+            const fixed = households.find(h => this.isBuildingRoadConnected(h.x,h.y));
+            if (fixed) {
+                this.notifyUser("Road connected","We can finally reach our front gate from the street. Thank you!","✓");
+                this.spawnFloatingPopup(fixed.x,fixed.y,"Connected","#ffe293");
+            }
+            for (const {site,change} of before) {
+                if (this.isBuildingRoadConnected(site.x,site.y)) {
+                    const name = site.spec.id === "service_water" ? "Iris" : "City Engineer";
+                    this.notifyUser(site.spec.name + " · " + change, name + " · That stretch of road brought us back to full strength. I’m glad we checked first.", "✓");
+                    this.spawnFloatingPopup(site.x,site.y,change,"#ffe293");
+                }
+            }
+            this.render();
         },
 
         removeRoadAt(x, y) {
@@ -2955,6 +2990,7 @@
             this.dismissInspector();
             if (tabId) this.activeShopTab = tabId;
             this.shopOpen = true;
+            window.CityUI?.navigation();
             this.renderShopModal();
             modal.style.display = "flex";
             document.getElementById("city-shop-close")?.focus({preventScroll:true});
@@ -2966,6 +3002,8 @@
             const modal = document.getElementById("city-shop-modal");
             const shopBtn = document.getElementById("hud-shop-btn");
             this.shopOpen = false;
+            window.CityUI?.navigation();
+            shopBtn?.focus({preventScroll:true});
             if (modal) modal.style.display = "none";
             if (shopBtn) shopBtn.setAttribute("aria-expanded", "false");
         },
@@ -2980,8 +3018,8 @@
             const ctx = canvas.getContext("2d");
             if (!ctx) return;
             const dpr = window.devicePixelRatio || 1;
-            const w = parseInt(canvas.getAttribute("width") || "56", 10);
-            const h = parseInt(canvas.getAttribute("height") || "56", 10);
+            const w = Number(canvas.dataset.baseWidth ||= canvas.width);
+            const h = Number(canvas.dataset.baseHeight ||= canvas.height);
             if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
                 canvas.width = w * dpr;
                 canvas.height = h * dpr;
@@ -2992,14 +3030,10 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.scale(dpr, dpr);
 
-            if (itemId === "festival_banner") {
-                this.drawFestivalBanner(ctx, w / 2 - 14, h / 2 - 18);
-                return;
-            }
             const mapKey = itemId === "nature_tree" ? "tree" : itemId;
             const sp = ISOCITY_MAIN_SPRITES[mapKey];
             const sheet = sp ? images[sp.sheet] : null;
-            if (sp && sheet && sheet.complete && (sheet.naturalWidth > 0 || sheet.width > 0)) {
+            if (sp && sheet && (sheet.complete || sheet.getContext) && (sheet.naturalWidth > 0 || sheet.width > 0)) {
                 const sheetW = sheet.naturalWidth || sheet.width;
                 const sheetH = sheet.naturalHeight || sheet.height;
                 const sw = Math.floor(sheetW / sp.cols);
@@ -3125,28 +3159,20 @@
 
             const waterToolCardHtml = this.activeShopTab === "land" ? `
                     <button type="button" class="ts-shop-card" data-shop-tool="road">
-                        <strong>Roads</strong> ${ROAD_BUILD_COST} coins per tile · Drag to connect buildings
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#96c96e"/>
+                            <path d="M0 47Q30 52 30 28T64 15" stroke="#eadfce" stroke-width="25" fill="none"/>
+                            <path d="M0 47Q30 52 30 28T64 15" stroke="#617382" stroke-width="18" fill="none"/>
+                            <path d="M0 47Q30 52 30 28T64 15" stroke="white" stroke-dasharray="5 4" fill="none"/></svg>
+                        <span class="coc-shop-card-body"><strong>Roads</strong><br>${ROAD_BUILD_COST} coins per new tile. Tap once or drag to plan.</span>
+                        <span class="ts-shop-buy-btn">Draw road</span>
                     </button>
-                    <button type="button" class="coc-shop-card ts-shop-card ${this.selectedTool === "water" ? "selected" : ""}" data-shop-tool="water">
-                        <div class="ts-shop-thumb-box" style="background: linear-gradient(135deg, #0284c7, #38bdf8); color: #ffffff; font-size: 1.7rem; display: flex; align-items: center; justify-content: center;">
-                            <span>🌊</span>
-                        </div>
-                        <div class="coc-shop-card-body">
-                            <div class="ts-shop-title-row">
-                                <h3 class="coc-shop-card-title">Rivers &amp; Ponds</h3>
-                                <span class="coc-shop-level-pill unlocked">LVL 1</span>
-                            </div>
-                            <div class="ts-shop-meta-badges">
-                                <span class="coc-shop-quota-chip">Drag Tool</span>
-                                <span class="coc-shop-bonus-chip">Seamless Water</span>
-                            </div>
-                            <p class="coc-shop-card-effect">Click or drag on grass to paint rivers, streams &amp; lakes</p>
-                        </div>
-                        <div class="ts-shop-cta-col">
-                            <span class="ts-shop-buy-btn">
-                                ${this.selectedTool === "water" ? "Painting ✓" : "Paint Free"}
-                            </span>
-                        </div>
+                    <button type="button" class="ts-shop-card" data-shop-tool="water">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#96c96e"/>
+                            <path d="M10 64Q5 40 31 34T50 0" stroke="#e6d7ae" stroke-width="36" fill="none"/>
+                            <path d="M10 64Q5 40 31 34T50 0" stroke="#288fc1" stroke-width="29" fill="none"/>
+                            <path d="M7 48h12m12-14h9m2-18h11" stroke="#bcf2ff" stroke-width="2"/></svg>
+                        <span class="coc-shop-card-body"><strong>Rivers &amp; Ponds</strong><br>Landscaping only. For supply, open Utilities.</span>
+                        <span class="ts-shop-buy-btn">Paint free</span>
                     </button>
                 ` : "";
 
@@ -3166,11 +3192,12 @@
                 const canAfford = coins >= spec.cost;
                 const isActive = this.selectedTool === spec.toolId && this.getActiveVariantForTool(spec.toolId) === spec.id;
                 const quotaInfo = Construction.quota(this, spec, cityLevel);
+                const limited = quotaInfo && !quotaInfo.remaining;
                 const builtCount = quotaInfo ? quotaInfo.builtCount : this.getPlacedVariantCount(spec.id);
                 const maxCount = quotaInfo ? quotaInfo.maxCount : builtCount;
-                const quotaChip = `<span class="coc-shop-quota-chip">Built: ${builtCount}/${maxCount}</span>`;
+                const quotaChip = `<span class="coc-shop-quota-chip">Built ${builtCount}${quotaInfo ? "/" + maxCount : ""}</span>`;
                 return `
-                    <article class="catalog-entry"><button type="button" class="coc-shop-card ts-shop-card ${isActive ? "selected" : ""} ${unlocked ? "" : "locked"}" data-shop-variant="${spec.id}" data-unlock-level="${spec.unlockLevel}">
+                    <article class="catalog-entry"><button type="button" class="coc-shop-card ts-shop-card ${isActive ? "selected" : ""} ${unlocked ? "" : "locked"}" data-shop-variant="${spec.id}" data-unlock-level="${spec.unlockLevel}" ${!unlocked || limited ? "disabled" : ""}>
                         <div class="ts-shop-thumb-box">
                             <canvas class="ts-shop-thumb" width="56" height="56" data-shop-thumb="${spec.id}"></canvas>
                         </div>
@@ -3187,11 +3214,11 @@
                         </div>
                         <div class="ts-shop-cta-col">
                             <span class="ts-shop-buy-btn ${unlocked ? (canAfford ? "" : "insufficient") : "locked"}">
-                                ${unlocked ? (isActive ? "Placing ✓" : `Buy ${spec.cost} 🪙`) : `LVL ${spec.unlockLevel}`}
+                                ${limited ? "Limit reached" : unlocked ? (isActive ? "Placing ✓" : !canAfford ? "Earn coins" : ConstructionPermits.requires(spec.id) ? "Permit" : "Place") : "Locked"}<br>${spec.cost} coins
                             </span>
                         </div>
                     </button>
-                    <details><summary>Details · ${spec.cost} coins</summary>${Construction.shopEffects(spec)}. Off-road output drops to 25%. Demand stays at 100%.</details></article>
+                    <details><summary>Details</summary>${Construction.shopEffects(spec)}. Off-road output drops to 25%. Demand stays at 100%.</details></article>
                 `;
             }).join("");
             const advice = gridEl.querySelector(".shop-advice");
@@ -3377,6 +3404,8 @@
         },
 
         setTool(tool, guided = false) {
+            RoadPlan.cancel();
+            this.cancelGesture();
             Construction.cancel();
             CityLife.previewCoverage(null);
             const wasGuided = this.guidedPlacement;
@@ -3401,6 +3430,7 @@
         },
 
         updateToolbarActiveState() {
+            window.CityUI?.navigation();
             const buttons = document.querySelectorAll(".city-build-toolbar .build-tool-btn");
             buttons.forEach(btn => {
                 const id = btn.getAttribute("data-tool-id");
@@ -3542,7 +3572,7 @@
                         <span class="coc-placing-text">${spec.icon} <strong>${spec.name}</strong>${this.guidedPlacement ? " · Pick a gold tile" : ""}</span>
                         <span class="subbar-cost-chip ${canAfford ? "" : "insufficient"}">${spec.cost} 🪙</span>
                         <label class="keep-building" ${this.guidedPlacement ? "hidden" : ""}><input type="checkbox" id="keep-building" ${this.keepBuilding ? "checked" : ""}> Keep Building</label>
-                        <button type="button" id="subbar-rotate-place" class="dock-subbar-btn" title="Rotate Building (R)">🔄 Rotate (R)</button>
+                        <button type="button" id="subbar-rotate-place" class="dock-subbar-btn" title="Flip building (R)">↔ Flip (R)</button>
                         <button type="button" id="subbar-open-shop-quick" class="dock-subbar-btn" title="Switch item in Shop">Shop</button>
                         <button type="button" id="subbar-cancel-place" class="dock-subbar-btn cancel-move">✕ Cancel</button>
                     </div>
@@ -3572,6 +3602,7 @@
 
         setRoadSubMode(mode) {
             if (mode !== "build" && mode !== "remove") return;
+            RoadPlan.cancel();
             this.roadSubMode = mode;
             this.placedRoadTilesInDrag.clear();
             if (this.selectedTool !== "road") {
@@ -3622,13 +3653,13 @@
             const roadClass = stats.connected ? "text-emerald" : "text-warning";
 
             const outputParts = [];
-            if (stats.pop > 0) outputParts.push(`+${stats.pop} Pop`);
-            if (stats.popCapBonus > 0) outputParts.push(`+${stats.popCapBonus} Max Pop`);
+            if (stats.pop > 0) outputParts.push(`+${stats.pop} residents`);
+            if (stats.popCapBonus > 0) outputParts.push(`+${stats.popCapBonus} Max residents`);
             if (stats.coinsPerTick > 0) outputParts.push(`+${stats.coinsPerTick} coins${CityBudget.unit()}`);
-            if (goodsProduced > 0) outputParts.push(`+${goodsProduced} 📦/10s`);
-            if (stats.goodsDeltaPerTick < 0) outputParts.push(`uses ${Math.abs(stats.goodsDeltaPerTick)} 📦`);
-            if (stats.powerOut > 0) outputParts.push(`+${stats.powerOut} MW ⚡`);
-            if (stats.waterOut > 0) outputParts.push(`+${stats.waterOut} kL 💧`);
+            if (goodsProduced > 0) outputParts.push(`+${goodsProduced} goods/10s`);
+            if (stats.goodsDeltaPerTick < 0) outputParts.push(`uses ${Math.abs(stats.goodsDeltaPerTick)} goods`);
+            if (stats.powerOut > 0) outputParts.push(`+${stats.powerOut} MW`);
+            if (stats.waterOut > 0) outputParts.push(`+${stats.waterOut} kL`);
             if (stats.xpBonusPct > 0) outputParts.push(`+${stats.xpBonusPct}% XP ⭐`);
             if (stats.happinessBonus > 0) outputParts.push(`+${stats.happinessBonus}% Happy 😊`);
             if (spec.id === "park_tech") {
@@ -3636,7 +3667,8 @@
                 outputParts.push(`+${Math.round(boost * (stats.connected ? 1 : 0.25))}% Nearby 🪙`);
             }
             const outputSummary = outputParts.join(" • ") || spec.shortEffect;
-            const resident = LivingChapters.resident(this.grid[y]?.[x]);
+            const request = LivingChapters.issue(this.grid[y]?.[x]);
+            const resident = request?.text;
 
             const utilParts = [];
             if (stats.powerDemand > 0) utilParts.push(`-${stats.powerDemand} MW`);
@@ -3649,7 +3681,7 @@
                 ? window.CityEngine.getQueueSummaryForBuilding(queueKey, spec.id, building.tier || building.level || 1, spec.toolId)
                 : null;
             const showCoords = !(window.CityPrefs && window.CityPrefs.showTileCoords === false);
-            const headerTitle = spec.name + (showCoords ? ` · ${x}, ${y}` : "");
+            const headerTitle = spec.name;
             const upgrade = spec.upgradeCosts?.[stats.tier - 1];
             const issue = stats.connected ? null : CityUI.disconnected().find(r => r.site.id === building.id);
 
@@ -3666,12 +3698,6 @@
                         <button type="button" class="inspector-close-btn" id="inspector-close-btn" aria-label="Close">✕</button>
                     </div>
                     <div class="inspector-body">
-                        ${!stats.connected ? `<p>${issue?.text || "25% road efficiency. Utility demand remains at 100%."}</p>
-                            <button id="inspect-road">Connect Road</button>` : ""}
-                        <div class="inspector-stat">
-                            <span class="inspector-stat-label">Category</span>
-                            <span class="inspector-stat-val inspector-zone-badge zone-${spec.toolId}">${spec.factoryTierLabel || category}</span>
-                        </div>
                         <div class="inspector-stat">
                             <span class="inspector-stat-label">Road Access</span>
                             <span class="inspector-stat-val ${roadClass}">${roadText}</span>
@@ -3680,6 +3706,11 @@
                             <span class="inspector-stat-label">Output</span>
                             <span class="inspector-stat-val text-emerald">${outputSummary}</span>
                         </div>
+                        ${!stats.connected ? `<p>${issue?.text || "Full demand at reduced output."}</p>
+                            <button id="inspect-road">Fix access</button>` :
+                            request?.run ? `<button id="inspect-request">${request.label}</button>` : ""}
+                        <details><summary>Details</summary>
+                        <p>${spec.factoryTierLabel || category}${showCoords ? ` · Plot ${x}, ${y}` : ""}</p>
                         <div class="inspector-stat">
                             <span class="inspector-stat-label">Utilities</span>
                             <span class="inspector-stat-val">${utilSummary}</span>
@@ -3698,31 +3729,47 @@
                             <span class="inspector-stat-label">Adjacency Tip</span>
                             <span class="inspector-stat-val inspector-muted-tip">${spec.toolId === "residential" ? "+15% 🪙 next to Park" : "+15% 🪙 next to Industry"}</span>
                         </div>` : "")}
+                        </details>
                     </div>
                     ${resident ? `<p class="resident-request">${resident}</p>` : ""}
                     <div class="inspector-actions" style="flex-wrap: wrap;">
                         ${upgrade ? `<button id="inspect-upgrade">Upgrade · ${upgrade} coins</button>` : ""}
                         ${isProductionBuilding ? `
                         <button type="button" id="inspector-production-btn" class="inspector-action-btn produce">
-                            <span>${spec.toolId === "industry" ? "🏭 Open Factory Production" : "🛍️ Open Crafting Counter"}</span>
+                            <span>${spec.toolId === "industry" ? "Open production" : "Open crafting"}</span>
                         </button>` : ""}
-                        <button type="button" id="inspector-rotate-btn" class="inspector-action-btn rotate" title="Rotate Building (R)">
-                            <span>🔄 Rotate</span>
+                        <button type="button" id="inspector-rotate-btn" class="inspector-action-btn rotate" title="Flip building (R)">
+                            <span>↔ Flip</span>
                         </button>
                         <button type="button" id="inspector-move-btn" class="inspector-action-btn move">
-                            <span>📍 Move Building</span>
+                            <span>Move Building</span>
                         </button>
                         <button type="button" id="inspector-remove-btn" class="inspector-action-btn remove"
                             style="flex: 1 1 100%; height: 34px; padding: 0 10px; border: 1.5px solid #fecaca; border-radius: 11px; background: linear-gradient(180deg, #f87171 0%, #ef4444 52%, #dc2626 100%); color: #ffffff; font-family: inherit; font-size: 0.78rem; font-weight: 900; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22); cursor: pointer; box-shadow: 0 3px 0 #991b1b; white-space: nowrap;">
-                            <span>🗑️ Remove</span>
+                            <span>Remove</span>
                         </button>
                     </div>
                 </div>
             `;
 
             this.inspectorEl.style.display = "block";
+            this.inspectorEl.scrollTop = 0;
+            CityUI.expand(false);
 
             this.renderShopSpriteThumb(document.getElementById("inspector-thumb"),spec.id);
+            const panel = this.inspectorEl.getBoundingClientRect();
+            const pos = gridToScreen(x,y);
+            const cx = this.camera.x + (pos.screenX+32)*this.camera.zoom;
+            const cy = this.camera.y + (pos.screenY+19)*this.camera.zoom;
+            if (cx > panel.left-30*this.camera.zoom && cy > panel.top-15*this.camera.zoom) {
+                if (panel.left > 280) this.camera.x += panel.left-40*this.camera.zoom-cx;
+                else this.camera.y += Math.max(100,panel.top-22*this.camera.zoom)-cy;
+                this.requestRender();
+            }
+            document.getElementById("inspect-request")?.addEventListener("click", () => {
+                this.dismissInspector();
+                request.run();
+            });
             document.getElementById("inspect-road")?.addEventListener("click", () => CityUI.focusSite({x,y,tile:this.grid[y][x]}, "road"));
             document.getElementById("inspect-upgrade")?.addEventListener("click", () => {
                 this.dismissInspector();
@@ -3739,13 +3786,18 @@
 
             const closeBtn = document.getElementById("inspector-close-btn");
             if (closeBtn) {
-                closeBtn.addEventListener("click", () => this.dismissInspector());
+                closeBtn.addEventListener("click", () => {
+                    this.dismissInspector();
+                    this.canvas.focus({preventScroll:true});
+                    this.render();
+                });
             }
 
             const rotateBtn = document.getElementById("inspector-rotate-btn");
             if (rotateBtn) {
                 rotateBtn.addEventListener("click", () => {
                     this.rotateBuildingAt(x, y);
+                    document.getElementById("inspector-rotate-btn")?.focus({preventScroll:true});
                 });
             }
 
@@ -3805,7 +3857,7 @@
                         ${!isOuterOcean ? `
                         <button type="button" id="inspector-remove-water-btn" class="inspector-action-btn remove"
                             style="flex: 1; height: 36px; padding: 0 10px; border: 1.5px solid #fecaca; border-radius: 11px; background: linear-gradient(180deg, #f87171 0%, #ef4444 52%, #dc2626 100%); color: #ffffff; font-family: inherit; font-size: 0.78rem; font-weight: 900; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22); cursor: pointer; box-shadow: 0 3px 0 #991b1b; white-space: nowrap;">
-                            <span>🗑️ Remove</span>
+                            <span>Remove</span>
                         </button>` : ""}
                     </div>
                 </div>
@@ -3914,14 +3966,28 @@
             ctx.scale(this.camera.zoom, this.camera.zoom);
 
             // 0. Soft island drop shadow & sculpted isometric island base skirt
-            this.drawIslandShadow(ctx);
-            this.drawIslandCliffs(ctx);
+            // Cache only the stationary ground at display resolution. Water and actors stay live.
+            const key = [width,height,this.dpr,this.camera.x,this.camera.y,this.camera.zoom,
+                this.selectedTool,this.guidedPlacement].join();
+            if (key !== this.groundKey || this.groundGrid !== this.grid) {
+                const layer = this.groundLayer ||= document.createElement("canvas");
+                layer.width = this.canvas.width;
+                layer.height = this.canvas.height;
+                const ground = layer.getContext("2d");
+                ground.setTransform(ctx.getTransform());
+                this.drawIslandShadow(ground);
+                this.drawIslandCliffs(ground);
+                this.waterTiles = this.drawTerrainTiles(ground);
+                this.drawRoads(ground);
+                this.groundGrid = this.grid;
+                this.groundKey = key;
+            }
+            ctx.save();
+            ctx.resetTransform();
+            ctx.drawImage(this.groundLayer,0,0);
+            ctx.restore();
 
-            // 1. IsoCity terrain tiles (green grass, grey building foundations, seamless water + sandy beaches)
-            this.drawTerrainTiles(ctx);
-
-            // 2. Seamless IsoCity roads (outer sidewalks, curbs, asphalt, yellow lines & crosswalks)
-            this.drawRoads(ctx);
+            if (this.waterTiles.length) this.drawWaterPond(ctx,this.waterTiles);
 
             // 3. Selection highlight underneath buildings (#60a5fa)
             this.drawTileSelectionHighlight(ctx);
@@ -3929,15 +3995,17 @@
 
             // 4. Depth-sorted IsoCity sprite buildings & trees
             this.drawObjectsAndBuildings(ctx);
+            if (this.selectedTool === "select") CityLife.labels(ctx,this.painted,this.selectedBuilding);
 
             // 5. Hover, placement & move previews
             this.drawHighlightsAndPreview(ctx);
+            RoadPlan.draw(ctx,gridToScreen,traceTileDiamond);
 
             // 5.5 Rising smoke puffs on smokestack & chimney buildings
             if (CityLife.enabled()) this.drawSmokeParticles(ctx);
 
             // 6. Floating economy popups (+Coins / +Goods)
-            this.drawFloatingPopups(ctx);
+            if (CityLife.enabled()) this.drawFloatingPopups(ctx);
 
             ctx.restore();
 
@@ -4009,7 +4077,7 @@
         // Floating Economy Popups (1.2s upward drift + fade)
         // --------------------------------------------------------------------
         spawnFloatingPopup(x, y, text, color = "#4ade80") {
-            if (window.CityPrefs && window.CityPrefs.floatingPopups === false) return;
+            if (!CityLife.enabled() || window.CityPrefs?.floatingPopups === false) return;
             if (!this.isValidTile(x, y) || !text) return;
             const now = Date.now();
             if (this.floatingPopups.length >= 24) {
@@ -4023,22 +4091,7 @@
                 createdAt: now,
                 duration: 1200
             });
-            this.startPopupLoop();
-        },
-
-        startPopupLoop() {
-            if (this.popupAnimFrameId !== null) return;
-            const step = () => {
-                const now = Date.now();
-                this.floatingPopups = this.floatingPopups.filter(p => (now - p.createdAt) < p.duration);
-                this.render();
-                if (this.floatingPopups.length > 0) {
-                    this.popupAnimFrameId = requestAnimationFrame(step);
-                } else {
-                    this.popupAnimFrameId = null;
-                }
-            };
-            this.popupAnimFrameId = requestAnimationFrame(step);
+            this.startAmbientLoop();
         },
 
         drawFloatingPopups(ctx) {
@@ -4549,27 +4602,12 @@
 
                     if (tile.type === "grass" && !tile.building) {
                         this.drawGrassDetails(ctx, x, y, screenX, screenY);
-                        if (this.guidedPlacement && this.isBuildingRoadConnected(x, y)) {
-                            ctx.save();
-                            traceTileDiamond(ctx, screenX, screenY, 2);
-                            ctx.fillStyle = "#ffd153";
-                            ctx.fill();
-                            ctx.lineWidth = 1.7;
-                            ctx.strokeStyle = "#fff9d9";
-                            ctx.stroke();
-                            ctx.fillStyle = "#83431a";
-                            const cx = screenX + TILE_WIDTH / 2, cy = screenY + TILE_HEIGHT / 2;
-                            ctx.fillRect(cx - 5, cy - 1, 10, 2);
-                            ctx.fillRect(cx - 1, cy - 5, 2, 10);
-                            ctx.restore();
-                        }
+
                     }
                 }
             }
 
-            if (waterTiles.length > 0) {
-                this.drawWaterPond(ctx, waterTiles);
-            }
+            return waterTiles;
         },
 
         // Seamless Ocean Waterfront & Connected River/Pond Rendering (zero interior grid seams)
@@ -4771,10 +4809,21 @@
             // Project unit tile space (u, v) cleanly into 2:1 / 0.60 isometric screen space
             ctx.transform(TILE_WIDTH / 2, TILE_HEIGHT / 2, -TILE_WIDTH / 2, TILE_HEIGHT / 2, TILE_WIDTH / 2, 0);
 
-            const traceNetworkPaths = () => {
+            // Keep through streets and junctions marked. Quiet residential frontages
+            // share the same connected curb geometry, with a grass-toned verge.
+            const local = (x,y) => {
+                const adjacent = [this.grid[y]?.[x-1],this.grid[y]?.[x+1],this.grid[y-1]?.[x],this.grid[y+1]?.[x]];
+                const residential = adjacent.some(t => t?.type === "residential") ||
+                    [[1,1],[1,-1],[-1,1],[-1,-1]].some(([dx,dy]) => this.grid[y+dy]?.[x+dx]?.type === "residential");
+                return residential &&
+                    adjacent.filter(t => t?.type === "road").length < 3 &&
+                    !adjacent.some(t => ["commerce","industry","services"].includes(t?.type));
+            };
+            const traceNetworkPaths = (localOnly = false) => {
                 ctx.beginPath();
                 for (let i = 0; i < roadTiles.length; i++) {
                     const { x, y } = roadTiles[i];
+                    if (localOnly && !local(x,y)) continue;
                     const cx = x + 0.5;
                     const cy = y + 0.5;
                     const n = this.hasRoad(x - 1, y);
@@ -4840,6 +4889,10 @@
             }
 
             // ================================================================
+            traceNetworkPaths(true);
+            ctx.strokeStyle = "#c8d7ad";
+            ctx.lineWidth = .76;
+            ctx.stroke();
             // PASS 2: Medium-Grey Asphalt, Crosswalks, Centerlines & Roundabouts
             // ================================================================
             traceNetworkPaths();
@@ -4884,7 +4937,7 @@
                         continue;
                     }
 
-                    if (inRoundabout) continue;
+                    if (inRoundabout || local(x,y)) continue;
 
                     ctx.save();
                     ctx.strokeStyle = ROAD_COLORS.CENTER_LINE;
@@ -4974,6 +5027,26 @@
         // Grounded Tile Selection Highlight (Strictly Underneath Buildings)
         // --------------------------------------------------------------------
         drawTileSelectionHighlight(ctx) {
+            if (this.guidedPlacement) {
+                for (const row of this.grid) {
+                    for (const {x,y,type,building} of row) {
+                        if (type !== "grass" || building || !this.isBuildingRoadConnected(x,y)) continue;
+                        const {screenX,screenY} = gridToScreen(x,y);
+                        ctx.save();
+                        traceTileDiamond(ctx, screenX, screenY, 2);
+                        ctx.fillStyle = "#ffd153";
+                        ctx.fill();
+                        ctx.lineWidth = 1.7;
+                        ctx.strokeStyle = "#fff9d9";
+                        ctx.stroke();
+                        ctx.fillStyle = "#83431a";
+                        const cx = screenX + TILE_WIDTH / 2, cy = screenY + TILE_HEIGHT / 2;
+                        ctx.fillRect(cx - 5, cy - 1, 10, 2);
+                        ctx.fillRect(cx - 1, cy - 5, 2, 10);
+                        ctx.restore();
+                    }
+                }
+            }
             if (this.roadTarget && this.selectedTool === "road") {
                 const {x,y} = this.roadTarget;
                 for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
@@ -5045,6 +5118,7 @@
                 return a.y - b.y;
             });
 
+            painted = [];
             renderQueue.forEach(item => {
                 const { screenX, screenY } = gridToScreen(item.x, item.y);
                 if (item.type === "city_actor") {
@@ -5056,6 +5130,25 @@
                     this.drawTreeSprite(ctx, screenX, screenY, item.x, item.y, dv);
                 }
             });
+            this.painted = painted;
+            painted = null;
+            const picked = this.selectedBuilding && this.painted.find(p =>
+                p.x === this.selectedTile?.x && p.y === this.selectedTile?.y);
+            if (picked && this.selectedTool === "select") {
+                ctx.save();
+                ctx.translate(picked.drawX + picked.destWidth/2, picked.drawY);
+                ctx.fillStyle = "#ffd86a";
+                ctx.strokeStyle = "#193951";
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.moveTo(-6,-9);
+                ctx.lineTo(0,-2);
+                ctx.lineTo(6,-9);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
         },
 
         // Soft diamond-clipped contact shadow directly under placed buildings & foliage (never bleeds over adjacent roads)
@@ -5111,10 +5204,6 @@
         drawBuilding(ctx, screenX, screenY, tile, isPreview = false, overrideVariantId = null, gx = null, gy = null) {
             const building = tile ? tile.building : null;
             const variantId = overrideVariantId || (building && (building.variantId || building.type)) || CATEGORY_TO_VARIANT[tile && tile.type] || "house_small";
-            if (variantId === "festival_banner") {
-                this.drawFestivalBanner(ctx, screenX + TILE_WIDTH / 2 - 14, screenY + TILE_HEIGHT / 2 - 28);
-                return;
-            }
             const tier = isPreview ? 1 : Math.max(1, Math.min(3, (building && (building.tier || building.level)) || 1));
             const tx = gx !== null ? gx : (tile && tile.x !== undefined ? tile.x : 0);
             const ty = gy !== null ? gy : (tile && tile.y !== undefined ? tile.y : 0);
@@ -5185,6 +5274,10 @@
             if (spec.toolId !== "industry" && spec.toolId !== "commerce") return;
             const key = this.getBuildingQueueKey(building, tx, ty);
             const summary = window.CityEngine.getQueueSummaryForBuilding(key, spec.id, building.tier || building.level || 1, spec.toolId);
+            this.queueReady ||= new WeakMap();
+            const prev = this.queueReady.get(building);
+            this.queueReady.set(building,summary?.readyCount || 0);
+            if (summary?.readyCount > prev) this.spawnFloatingPopup(tx,ty,"Ready to collect","#ffe293");
             if (!summary || (summary.readyCount === 0 && summary.activeCount === 0)) return;
 
             const isReady = summary.readyCount > 0;

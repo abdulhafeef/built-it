@@ -183,7 +183,7 @@ const PoweringUp = (() => {
         const baseline = state.poweringUp.outage || state.poweringUp.baseline;
         byId("city-quest-card").querySelector(".city-quest-kicker").textContent = "Chapter 2 · City Engineer";
         byId("city-quest-desc").textContent = ready ? "The grid can serve every building. Claim your reward."
-            : shortage ? "Mayor, our buildings need more power than the grid can supply."
+            : shortage ? "The saws slowed down just as the lights came on. Can you check the two meters before we test the controller?"
             : "Mayor, we have enough power today. Let's check our reserve before the city grows.";
         byId("power-demand").textContent = reading.demand + " MW";
         byId("power-capacity").textContent = reading.capacity + " MW";

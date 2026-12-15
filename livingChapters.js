@@ -15,10 +15,13 @@ const LivingChapters = (() => {
             const n = raw?.steps?.[chapter.id];
             steps[chapter.id] = Number.isInteger(n) ? Math.max(0, Math.min(chapter.missions.length, n)) : 0;
         }
+        const groups = ["Housing","Workplaces","Services","Other"];
+        const audit = groups.every(key => Number.isSafeInteger(raw?.audit?.[key]) && raw.audit[key] >= 0)
+            ? Object.fromEntries(groups.map(key => [key,raw.audit[key]])) : null;
         const before = raw?.waterBefore;
         const readings = ["powerDemand", "powerCapacity", "waterDemand", "waterCapacity"];
         return {
-            steps, waterBefore: before && readings.every(key => Number.isSafeInteger(before[key]) && before[key] >= 0)
+            steps, audit, waterBefore: before && readings.every(key => Number.isSafeInteger(before[key]) && before[key] >= 0)
                 ? Object.fromEntries(readings.map(key => [key, before[key]])) : null,
             from: typeof raw?.from === "string" ? raw.from.slice(0, 120) : "",
             to: typeof raw?.to === "string" ? raw.to.slice(0, 120) : "",
@@ -80,17 +83,42 @@ const LivingChapters = (() => {
 
     function quiz(chapter, step, puzzle, variant, after = () => advance(chapter.id, step)) {
         PythonWorkshop.open({
-            title: chapter.missions[step].title, variant,
+            title: title(chapter,step), variant,
             puzzle: { ...puzzle, id: chapter.missions[step].id },
             prize: () => "+1 mission step",
             canAnswer: () => active()?.id === chapter.id && progress(chapter.id) === step,
             onCorrect: () => {
                 after();
+                if (chapter.number === 3 && step === 0) markAudit();
+                else if (chapter.number === 3) CityLife.audit([]);
+                const target = [...CityRoads.get().sites.values()].find(site => site.spec.id === variant);
+                if (target) city().spawnFloatingPopup(target.x,target.y,"✓ "+puzzle.topic,"#ffe293");
                 return { feedback: "Correct. " + puzzle.explanation,
-                completion: { title: "Objective complete", message: "Your report is ready for " + chapter.speaker.split(" · ")[0] + ".",
+                completion: { title: "Objective complete", message: chapter.number === 3 && step === 0 ?
+                    "Look for the group initials above the buildings, then compare supply and demand." :
+                    "Report sent to "+chapter.speaker.split(" · ")[0]+".",
                     label: "Continue Assignment", action: PythonWorkshop.close } };
             }
         });
+    }
+
+    function title(chapter, step) {
+        if (chapter.number === 3 && step === 1) {
+            const s = utility();
+            return s.waterDemand > s.waterCapacity ? "Find the shortage" :
+                s.waterDemand === s.waterCapacity ? "At capacity" : "Check the reserve";
+        }
+        if (chapter.number === 3 && step >= 2 && !stable()) return "Balance both utilities";
+        return chapter.missions[Math.min(step,chapter.missions.length-1)].title;
+    }
+
+    const groupOf = kind => kind === "residential" ? "Housing" :
+        ["industry","commerce"].includes(kind) ? "Workplaces" : kind === "services" ? "Services" : "Other";
+
+    function markAudit() {
+        CityLife.audit(city().getCityStats().rates.filter(r => r.stats.waterDemand).map(r =>
+            ({x:r.x,y:r.y,label:groupOf(r.stats.spec.toolId)[0]})));
+        city().render();
     }
 
     function waterGroups() {
@@ -98,8 +126,7 @@ const LivingChapters = (() => {
         const groups = { Housing: 0, Workplaces: 0, Services: 0, Other: 0 };
         for (const { stats: site } of stats.rates) {
             const kind = site.spec.toolId;
-            const group = kind === "residential" ? "Housing" : ["industry", "commerce"].includes(kind) ? "Workplaces"
-                : kind === "services" ? "Services" : "Other";
+            const group = groupOf(kind);
             groups[group] += site.waterDemand;
         }
         groups.Other += stats.services.waterDemand - stats.waterDemand;
@@ -130,24 +157,28 @@ const LivingChapters = (() => {
 
     function water(chapter, step) {
         const live = utility();
-        const groups = waterGroups();
+        const groups = data.audit;
         const notes = [live.waterShortage
             ? "Leena · Resident: Water demand is above supply. Can you check where the water goes?"
             : "Leena · Resident: We have water today. Check what the city can handle before more homes open.", utilityReport(live)];
+        if (step > 0 && groups) notes.push("Audit · "+Object.entries(groups).map(([key, value]) => key + " " + value + " kL").join(" · "));
         if (step === 0) {
-            notes.push(Object.entries(groups).map(([key, value]) => key + " " + value + " kL").join(" · "));
+            notes.pop(); // The player calculates the total first.
             return { notes, actions: [action("Audit Water Use", () => {
-                if (!data.waterBefore) {
+                if (!data.audit) {
+                    data.audit = waterGroups();
                     data.waterBefore = utility();
                     saveGameProgress();
                 }
-                quiz(chapter, step, LivingLessons.consumption(waterGroups()), "service_water");
+                markAudit();
+                quiz(chapter, step, LivingLessons.consumption(data.audit), "service_water");
             })] };
         }
         if (step === 1) return { notes, actions: [action("Fix the Calculation", () => {
             const now = utility();
             quiz(chapter, step, LivingLessons.shortage(now.waterDemand, now.waterCapacity), "service_water");
         })] };
+        if (live.waterCapacity > live.waterDemand) notes.push((live.waterCapacity-live.waterDemand)+" kL spare");
         notes.push(...CityUI.disconnected().map(r => r.text));
         if (data.waterBefore) notes.push("Before: " + utilityReport(data.waterBefore));
         if (step === 2) {
@@ -310,20 +341,73 @@ const LivingChapters = (() => {
         return [water, streets, health, trade][chapter.number - 3](chapter, step);
     }
 
-    function resident(tile) {
-        if (!tile?.building || city().CATALOG[tile.building.variantId]?.toolId !== "residential" ||
-            !CityBudget.active()) return "";
+    function issue(tile, healthcare = false) {
+        if (!tile?.building || !CityBudget.active()) return null;
+        const g = CityRoads.get(), home = g?.sites.get(tile.building.id);
+        if (home?.spec.toolId !== "residential") return null;
+        const person = ["Leena","Amara","Jonah","Sofia"][(tile.x+tile.y)%4];
+        const ask = (kind,message,label,run) => ({kind,home,text:person+" · "+message,label,run});
+        const access = site => () => CityUI.focusSite(site,"road");
+        if (!home.entrances.length) return ask("access","Our front gate opens onto grass. Could you bring the road up to us?", "Fix access",access(home));
+        if (!healthcare && active()?.number !== 5) {
+            for (const key of ["water","power"]) {
+                if (!engine().services[key+"Shortage"]) continue;
+                const offline = CityUI.disconnected().find(d => d.id === (key === "water" ? "service_water" : "service_solar"));
+                return ask(key,key === "water" ? "Could you check why our taps are running low?" : "Can you check the power before the evening shift?",
+                    offline ? "Find "+offline.site.spec.name : "Check "+key,offline ? () => CityUI.focusSite(offline.site) : CityUI.services);
+            }
+        }
+        if (!g.hospitals.length) return ask("hospital","There’s no hospital in town yet. Could we have one near our street?", "Plan hospital",() => place("community_hospital"));
+        const hospital = g.hospitals.find(h => h.entrances.length);
+        if (!hospital) return ask("hospital-road","The hospital’s doors don’t face a road yet. Can we connect them?", "Fix hospital access",access(g.hospitals[0]));
+        const distance = g.distances.get(home.id);
+        if (distance == null) return ask("network","Our road never meets the hospital road. Could you join the two?", "Find our street",access(home));
+        if (distance > CityRoads.range) return ask("distance","It’s "+distance+" road steps to care. Can we bring that down to eight?", "Move hospital",() => CityUI.focusSite(hospital,"move"));
+        return ask("served","The hospital is within reach · "+distance+" of eight road steps.");
+    }
+
+    function requests() {
+        const result = [];
+        for (const home of CityRoads.get()?.homes || []) {
+            const item = issue(home.tile);
+            if (item?.run && !result.some(r => r.kind === item.kind)) result.push(item);
+        }
+        return result.sort((a,b) => Number(b.kind==="access")-Number(a.kind==="access")).slice(0,2);
+    }
+
+    function story(chapter,step) {
         const graph = CityRoads.get();
-        const home = graph?.sites.get(tile.building.id);
-        const covered = graph?.cover.has(tile.building.id);
-        const resident = ["Leena", "Amara", "Jonah", "Sofia"][(tile.x + tile.y) % 4];
-        const request = !home?.entrances.length ? "Could you connect our home to a road?"
-            : engine().services.waterShortage ? "Can you help improve our water supply?"
-            : !covered ? "Could we have a shorter road route to a hospital?"
-            : "Thanks for giving our neighborhood road access and nearby care.";
-        const distance = graph?.distances.get(home?.id);
-        return resident + " · " + request + (distance == null ? " No hospital route." :
-            " Hospital distance " + distance + " / " + CityRoads.range + " road steps.");
+        const address = id => {
+            const site = graph.sites.get(id);
+            return site ? site.spec.name+" ("+site.x+", "+site.y+")" : "";
+        };
+        if (chapter.number === 3) {
+            const s = utility(), gap = s.waterCapacity-s.waterDemand;
+            if (step >= 2 && gap >= 0 && s.powerShortage) return "Our taps are running, but the pumps need electricity too. We’re "+(s.powerDemand-s.powerCapacity)+" MW short. Let’s check the grid before we invite anyone else in.";
+            if (step >= 2 && stable()) return "Leena’s filling the kettle again. Both meters are within their limits. Will you sign off on the readings?";
+            if (step === 1 && data.audit) return "We’ve counted the water going out. The controller subtracts the two readings in the wrong order. Can you check the line before we use it?";
+            if (gap < 0) return "We’re drawing water faster than we can supply it. Which part of town uses the most? I’ve put the meter readings in a Python list.";
+            if (!gap) return "Every drop we supply is spoken for. What would the meter show if one more family moved in?";
+            return "The taps are running. Before we welcome another family, can you work out how much water we have to spare?";
+        }
+        if (chapter.number === 4) {
+            if (step >= 4) return "The van made it. Now the drivers know which turns to take.";
+            if (routePath().length) return address(data.from)+" → "+address(data.to)+". Follow the gold line. You can watch the van or confirm the trip right away.";
+            return ["I can see the roofs from here. From the driver’s seat, it’s the entrances that count. How many have a road?",
+                "A green light and the queue keeps growing. I think our counter’s watching the wrong signal.",
+                "Pick a start and a stop. We’ll trace the shortest road between their doors.",
+                "The old route is cut. Let’s reconnect the roads or pick another pair."][step];
+        }
+        if (chapter.number === 5) {
+            const home = graph.homes.find(h => !graph.cover.has(h.id)) || graph.homes[0];
+            return issue(home?.tile,true)?.text || "We need a home on the map before we can test our route to care.";
+        }
+        const order = CityTrade.getOrder();
+        const customer = address(order?.destination || CityTrade.plan()?.destination);
+        if (["arrived","complete"].includes(order?.state)) return "The carpenter signed for the load"+(customer ? " at "+customer : "")+". The receipt is ready in Details.";
+        if (order?.state === "dispatched") return "The load is set aside for the carpenter"+(customer ? " at "+customer : "")+". We’ll need a clear road all the way there.";
+        return "Our carpenter’s building benches for the festival. Two planks and a batch of nails will finish the job."+
+            (customer ? " Delivery goes to "+customer+"." : " Can we fill the order?");
     }
 
     function festivalEligible() {
@@ -348,7 +432,7 @@ const LivingChapters = (() => {
     }
 
     return { quests, active, describe, progress, place, roads, storeRoute, routePath, showCoverage, chapterClaimed,
-        resident, festivalEligible, finishFestival, validate, getData: () => validate(data),
+        issue, requests, story, title, resident: tile => issue(tile)?.text || "", festivalEligible, finishFestival, validate, getData: () => validate(data),
         setData: value => { data = validate(value); CityLife.reset(); },
         festivalEarned: () => data.festival, routeSelection: () => ({ from: data.from, to: data.to }) };
 })();

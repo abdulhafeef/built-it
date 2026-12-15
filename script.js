@@ -186,7 +186,7 @@ const codeBuilderTokens = document.getElementById("code-builder-tokens");
 const builderResetBtn = document.getElementById("builder-reset-btn");
 const builderSubmitBtn = document.getElementById("builder-submit-btn");
 
-// Daily Build Modal
+// Daily Challenge Modal
 const dailyBuildModal = document.getElementById("daily-build-modal");
 const dailyBuildModalClose = document.getElementById("daily-build-modal-close");
 const dailyModalBody = document.getElementById("daily-modal-body");
@@ -2879,7 +2879,7 @@ const REWARDS = {
     daily_architect_spark: {
         id: "daily_architect_spark",
         title: "Daily Architect Spark",
-        description: "A brilliant calendar constellation shines over your daily builds.",
+        description: "A brilliant calendar constellation shines over your daily challenges.",
         cssClass: "effect-daily-spark"
     },
     concept_master_crown: {
@@ -4132,7 +4132,8 @@ const DailyBuildManager = {
                 '</div>' +
                 '<div id="daily-challenge-mount"></div>' +
                 '<div style="text-align: center; margin-top: 18px;" id="daily-action-mount">' +
-                '<button id="start-daily-run-btn" class="btn-action primary-btn" type="button">Start · 100 coins and 25 base XP</button>' +
+                '<p>First completion today earns 100 coins and 25 base XP.</p>' +
+                '<button id="start-daily-run-btn" class="btn-action primary-btn" type="button">Start 3 questions</button>' +
                 '</div>' +
                 '</div>';
         }
@@ -6970,7 +6971,7 @@ function showGameComplete() {
         const advice = ConceptMasteryManager.detectWeakest();
         quadNextContent.innerHTML =
             '<p style="margin: 0 0 6px 0;"><strong>' + escapeHtml(advice.tip) + '</strong></p>' +
-            '<p style="margin: 0; color: #94a3b8; font-size: 0.78rem;">Take on the Daily Build or replay completed levels from the World Map to reach Mastered tier across all 12 domains!</p>';
+            '<p style="margin: 0; color: #94a3b8; font-size: 0.78rem;">Take on the Daily Challenge or replay completed levels from the World Map to reach Mastered tier across all 12 domains!</p>';
     }
 
     // FEATURE 5: Performance Grade
@@ -8112,7 +8113,7 @@ function replayCompletedLevel(levelIndex) {
 }
 
 
-// Daily Build Event Listeners
+// Daily Challenge Event Listeners
 if (homeDailyBuildBtn) {
     homeDailyBuildBtn.addEventListener("click", function () {
         AudioManager.playSound("click");

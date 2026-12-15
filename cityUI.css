@@ -58,7 +58,7 @@ body .production-start-btn:enabled,body .production-collect-btn,body .primary-bt
 #dock {left:50%;bottom:var(--edge);transform:translateX(-50%);display:flex;padding:6px;gap:4px;border-radius:24px}
 #dock button {width:clamp(70px,8vw,106px);display:grid;justify-items:center;gap:3px;color:var(--blue);padding:7px 4px;font-size:13px;border-radius:17px}
 #dock svg {width:26px;height:26px}
-#dock #hud-shop-btn {color:white;background:var(--green)}
+#city-viewport #dock button[aria-pressed="true"] {color:white;background:var(--green)}
 #dock #nav-python {color:#135a95}
 #dock #nav-missions {color:#935b0c}
 #dock #nav-city {color:#34536a}
@@ -88,8 +88,8 @@ body :is(.review-modal-card,.modal-card,.living-dialog,#mission-dialog,#construc
     border:1px solid #fff;background:var(--paper);color:var(--ink);border-radius:20px;box-shadow:0 12px 45px #142f4940;
     max-height:calc(100dvh - 28px);text-shadow:none;overscroll-behavior:contain
 }
-body .modal-overlay,#city-shop-modal {padding:12px;background:#1331495e;backdrop-filter:blur(4px)}
-body dialog::backdrop {background:#1331495e;backdrop-filter:blur(4px)}
+body .modal-overlay,#city-shop-modal {padding:12px;background:#1331495e;backdrop-filter:none}
+body dialog::backdrop {background:#1331495e;backdrop-filter:none}
 body .modal-overlay :is(.modal-header,.confirm-modal-footer,.challenge-modal-header,.production-hero-bar),
 body .ts-shop-header,#city-contextual-inspector .inspector-header {background:#e1f3fa;border:0;padding:12px 15px;gap:6px}
 body .modal-overlay .confirm-modal-footer {background:var(--paper);padding:9px 15px}
@@ -220,7 +220,7 @@ body .living-dialog,body .review-modal-card {font-family:inherit}
     #city-alerts button {font-size:11px;padding:6px;flex-shrink:1}
     #city-alerts #hud-crisis-alert {align-items:center}
     #tracker,#tracker.expanded {top:77px;width:min(305px,calc(100vw - 14px));padding:10px;max-height:calc(100dvh - 166px);border-radius:15px}
-    #city-viewport:has(#city-alerts button:not([hidden]):not([style*="none"])) #tracker {top:130px;max-height:calc(100dvh - 216px)}
+    #city-viewport:has(:where(#city-alerts button:not([hidden]):not([style*="none"]))) #tracker {top:130px;max-height:calc(100dvh - 216px)}
     #tracker-title {font-size:14px}
     #tracker-detail {font-size:12px;margin:4px 0 6px}
     #tracker #tracker-action {font-size:13px;min-height:34px;padding:7px}
@@ -269,4 +269,97 @@ body .living-dialog,body .review-modal-card {font-family:inherit}
 }
 @media(prefers-reduced-motion:reduce) {
     *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
+/* CITY ALIVE */
+#city-menu header,.living-dialog header {
+    position:sticky;top:-1px;z-index:2;background:var(--paper);padding:4px 0 8px
+}
+#city-menu .menu-list button:not(.primary),#city-menu #details-back {
+    background:#f4f2e8;color:var(--ink);border:1px solid #e4dfd1
+}
+#city-menu #city-menu-links button.alert,#city-menu #city-menu-links button.alert:hover {
+    background:#fff0cc;border-color:#edbd60;color:#884014
+}
+#city-menu .utility-pair {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#city-menu .utility-pair button {flex-direction:column;align-items:start;justify-content:start;background:#e4f5ed}
+#city-menu .menu-list button:hover,#city-menu .menu-list summary:hover {filter:brightness(.95)}
+#city-menu .menu-list button:active,#dock button:active {transform:translateY(1px)}
+#city-menu small {line-height:1.35}
+#city-menu #details-back {margin-bottom:8px}
+#city-menu:has(#city-details[hidden]) #details-back {display:none}
+#overview-time {font-size:13px;color:var(--muted);padding:1px 8px 6px}
+#city-menu #learn-continue {min-height:54px;font-size:16px}
+#city-menu #topic-list button {background:#e3f1ee}
+#city-menu #hud-daily-btn {background:#ffedbd}
+#city-menu #request-list button {line-height:1.4}
+#city-menu #menu-services small {text-align:right}
+#tracker .living-assignment #city-quest-desc {display:none}
+#living-story {font-size:14px;line-height:1.5;color:var(--ink);margin:8px 0}
+#tracker #living-objective {color:var(--green)}
+#story-details summary,#chapter-map summary,#city-contextual-inspector summary {
+    cursor:pointer;color:var(--blue);font-weight:750;padding:10px 0;font-size:14px
+}
+#chapter-map article {border:0;border-left:4px solid #cbc7ba;border-radius:0 12px 12px 0;background:#f5f2e8;padding:5px 12px}
+#chapter-map article[aria-current] {border-color:var(--green);background:#e6f5ee}
+#chapter-map article[aria-current] summary {color:#005b48}
+#chapter-map small {display:block;color:var(--muted);margin-bottom:7px}
+#chapter-map #chapter-map-list {text-align:left}
+#city-shop-grid [data-shop-tool] {padding:10px;border-radius:14px;font:inherit;font-size:14px;line-height:1.4}
+#city-shop-grid [data-shop-tool] svg {width:clamp(42px,11vw,64px);flex:none}
+#city-shop-grid .ts-shop-buy-btn {text-align:center;line-height:1.4}
+#city-shop-grid .catalog-entry:focus-within,#city-shop-grid .catalog-entry:hover {box-shadow:inset 0 0 0 2px var(--green)}
+#city-shop-grid .ts-shop-card:focus-visible {outline-offset:0}
+#city-shop-grid .ts-shop-card.selected {background:#d9f5e9}
+#city-shop-tabs .coc-shop-tab {min-height:38px}
+#city-shop-tabs .active {background:var(--green)}
+#city-contextual-inspector {overflow-y:auto;background:var(--paper);overscroll-behavior:contain}
+#city-contextual-inspector .inspector-card {height:auto;max-height:none;overflow:visible}
+#city-contextual-inspector :is(.inspector-stat,.inspector-body,.inspector-stat-val) {height:auto;max-height:none;overflow:visible}
+#city-contextual-inspector .inspector-header {background:#f0eee0;position:sticky;top:0;z-index:2}
+#city-contextual-inspector .inspector-body {font-size:14px;line-height:1.45}
+#city-contextual-inspector .inspector-body button {margin-top:6px;background:var(--green);color:white}
+#city-contextual-inspector .inspector-actions button {min-height:42px;padding:6px 10px;line-height:1.3;white-space:normal}
+#road-quote {
+    position:fixed;z-index:55;bottom:12px;left:50%;transform:translateX(-50%);width:min(480px,96vw);
+    background:var(--paper);color:var(--ink);padding:12px;border-radius:16px;text-align:center;
+    font-size:14px;line-height:1.45;font-weight:700;box-shadow:var(--lift)
+}
+#road-quote output {display:block;margin-bottom:7px}
+#road-quote button {min-height:44px;padding:8px 15px;border:0;border-radius:11px;font:inherit;cursor:pointer;background:var(--green);color:white}
+#road-quote button:last-child {background:#e8e6d9;color:var(--ink)}
+#road-quote button:disabled {color:#4f6171;background:#d7dfe4;cursor:default}
+body:has(#road-quote:not([hidden])) :is(#city-dock-subbar,#camera-tools) {visibility:hidden}
+@media(max-width:760px) {
+    #city-shop-tabs {display:grid;grid-template-columns:repeat(4,1fr);padding:6px;gap:4px;max-height:none}
+    #city-shop-tabs .coc-shop-tab {white-space:normal;min-width:0;width:auto;font-size:12px;padding:4px;overflow-wrap:anywhere;line-height:1.2}
+    #city-shop-grid .ts-shop-thumb {max-width:100%;height:auto!important}
+    #city-menu #city-menu-links button {font-size:14px}
+    #city-menu #city-menu-links small {font-size:12px}
+}
+@media(max-width:370px) {
+    #city-shop-tabs {grid-template-columns:repeat(3,1fr)}
+}
+@media(max-height:525px) and (max-width:760px) {
+    #city-viewport:has(#tracker.expanded) :is(#dock,#resources,#city-top-hud) {display:none}
+    #city-viewport #tracker.expanded {top:8px;max-height:calc(100dvh - 16px)}
+}
+#city-shop-grid button:disabled {cursor:default;background:#f4f1e9;color:var(--muted)}
+#city-shop-grid button:disabled .ts-shop-buy-btn {background:#e3e8e8}
+#hall-of-records-modal .record-stat-card,#hall-of-records-modal .records-footer-actions {
+    background:#f1efdf;color:var(--ink);border:none;box-shadow:none
+}
+#hall-of-records-modal :is(.record-stat-label,.record-stat-sub,.records-subtitle) {color:var(--muted)}
+#hall-of-records-modal :is(.record-stat-val,.map-secondary-btn) {color:var(--ink)}
+#hall-of-records-modal .record-stat-icon {display:none}
+#hall-of-records-modal .records-footer-actions button {background:var(--paper);border:0;border-radius:12px;padding:11px;color:var(--green);font-weight:800}
+#city-contextual-inspector .inspector-card :is(.inspector-title,.inspector-stat-label,.inspector-subtitle) {color:var(--ink)}
+#city-contextual-inspector .inspector-body .text-warning {color:#933e16}
+#city-contextual-inspector .inspector-body .text-emerald {color:#00674b}
+@media(max-width:760px) {
+    #city-viewport:has(#city-contextual-inspector[style*="block"]) :is(#resources,#city-top-hud) {display:none}
+    #city-contextual-inspector .inspector-header {padding:6px 10px}
+    #city-contextual-inspector .inspector-stat {margin:2px 0;padding:4px}
+    #city-contextual-inspector .inspector-body {padding:6px 10px}
+    #city-contextual-inspector .inspector-body p {margin:3px 0}
 }

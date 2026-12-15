@@ -127,6 +127,9 @@ const CityTrade = (() => {
     function arrive() {
         if (order?.state !== "dispatched" || !plan()) return false;
         order.state = "arrived";
+        const site = CityRoads.get().sites.get(order.destination);
+        if (site) window.CityCanvas.spawnFloatingPopup(site.x,site.y,"✓ Delivered","#ffe293");
+        window.CityCanvas.notifyUser("Delivery received",report()[0],"✓");
         changed();
         return true;
     }

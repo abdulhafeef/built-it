@@ -2,6 +2,14 @@
 
 This audit follows a fresh city through the City Festival and documents the City Reimagined changes. The examples use synthetic browser saves.
 
+## CITY ALIVE review
+
+- Inspect mode tests the last painted sprites from front to back. Each image crop gets a lazy alpha mask. Ground tools bypass sprite picking. The camera, mirroring and displayed canvas size are applied when interpreting input.
+- A multi-plot road plan stays in memory until confirmed. It checks continuity, occupancy, available coins and unique new tiles again before charging. New entrances count buildings gaining adjacent road access, which differs from establishing a complete delivery route.
+- The city budget, construction forecasts and coverage still use the existing calculations. Academy starts the next unsolved exercise or labels an exhausted bank as review. Results from older campaigns are separate from recorded city exercises.
+- The ground cache covers terrain and roads at the current camera position. Water, selection, placement guidance, production badges and journeys remain live. The graph has road links but no pedestrian paths or marked crossing links. Street life uses the existing test and delivery courier and feedback tied to real activity.
+- Housing art grows vertically. Each grid cell still owns its building and entrance data. Multi-cell occupancy would require a separate save and routing migration.
+
 ## Fresh-city journey
 
 1. Welcome, Mayor! asks for an output prediction that releases a cottage grant. Place two additional roadside cottages, then claim the assignment.

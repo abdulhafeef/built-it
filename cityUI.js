@@ -17,6 +17,34 @@ window.CityUI = (() => {
         settings: "M4 6h8m4 0h4M4 12h3m4 0h9M4 18h10m4 0h2M16 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0"
     };
 
+    function navigation() {
+        const active = menu.open ? (section === "python-menu" ? "nav-python" : section === "missions-menu" ? "nav-missions" : "nav-city")
+            : city()?.shopOpen || !["select","move",undefined].includes(city()?.selectedTool) ? "hud-shop-btn"
+            : expanded ? "nav-missions" : "";
+        for (const node of el("dock").querySelectorAll("button")) {
+            node.setAttribute("aria-pressed",String(node.id === active));
+        }
+    }
+
+    function overview(stats) {
+        const s = stats.services;
+        const issue = disconnected(stats)[0];
+        const set = (id,value,warn=false) => {
+            el(id).querySelector("small").textContent = value;
+            el(id).classList.toggle("alert",warn);
+        };
+        set("menu-budget",CityBudget.display(stats));
+        set("menu-stock",engine().getGoods() + " goods · every 10s");
+        set("menu-services",stats.happinessPct + "% happy · " + stats.coveredHomes + " homes covered");
+        for (const [key,unit] of [["power","MW"],["water","kL"]]) {
+            const used=s[key+"Demand"], cap=s[key+"Capacity"];
+            set("overview-"+key,used+"/"+cap+" "+unit+" · "+CityBalance.utility(used,cap,unit).text,used>cap);
+        }
+        el("overview-access").hidden = !issue;
+        if (issue) el("overview-access").textContent = issue.site.spec.name+" · "+issue.change+" · Fix road access";
+        CityBudget.countdown();
+    }
+
     function show(id, title) {
         city().dismissInspector();
         section = id;
@@ -24,10 +52,13 @@ window.CityUI = (() => {
         menu.querySelectorAll(":scope > section").forEach(node => node.hidden = node.id !== id);
         if (!menu.open) menu.showModal();
         menu.scrollTop = 0;
+        navigation();
+        if (section === "city-menu-links") overview(city().getCityStats());
     }
 
     function expand(value) {
         expanded = value;
+        navigation();
         el("city-quest-card").style.display = value ? "block" : "none";
         el("city-quest-card").classList.toggle("collapsed", !value);
         el("tracker").classList.toggle("expanded", value);
@@ -46,7 +77,9 @@ window.CityUI = (() => {
         el("tracker-title").textContent = title;
         const detail = ready ? (milestone ? el("city-quest-desc").textContent : "Complete · " + el("city-quest-reward").textContent)
             : chapter ? el("living-objective").textContent : el("city-quest-desc").textContent;
-        el("tracker-detail").textContent = detail;
+        el("tracker-detail").textContent = !ready && quest?.id === "road_planner" && el("mission-action").textContent === "Solve the budget"
+            ? "Calculate the grant for two cottages." : !ready && quest === PoweringUp.quest
+                ? el("power-demand").textContent+" needed · "+el("power-capacity").textContent+" available" : detail;
         el("mission-brief").textContent = title + " · " + detail;
         const button = ready ? el("city-quest-claim-btn") : chapter ? el("living-actions").querySelector("button")
             : quest === PoweringUp.quest ? el("power-action")
@@ -96,7 +129,7 @@ window.CityUI = (() => {
             const full = values[Math.min(tier - 1,values.length - 1)];
             const output = waterOut || powerOut;
             const unit = waterOut ? " kL" : " MW";
-            return { site, id: spec.id, text: spec.name + " at " + roadEffPct + "% · " + output + " → " + full +
+            return { site, id: spec.id, change: output+" → "+full+unit, text: spec.name + " at " + roadEffPct + "% · " + output + " → " + full +
                 unit + ". Connect a road to gain " + (full-output) + unit + ". Demand stays unchanged." };
         }).filter(d => d.site);
     }
@@ -142,6 +175,7 @@ window.CityUI = (() => {
     }
 
     function refreshDetails(stats) {
+        if (menu.open && section === "city-menu-links") overview(stats);
         if (!menu.open || section !== "city-details") return;
         const panel = el(section);
         const index = [...panel.children].indexOf(document.activeElement);
@@ -166,19 +200,17 @@ window.CityUI = (() => {
             const btn = e.target.closest("section button");
             if (btn && menu.open) menu.close();
         },true);
+        menu.addEventListener("close", navigation);
+        navigation();
+        el("overview-water").onclick = el("overview-power").onclick = el("overview-access").onclick = services;
+        el("details-back").onclick = () => show("city-menu-links","City");
         el("nav-city").onclick = () => show("city-menu-links","City");
         el("nav-missions").onclick = () => {
             const list = el("request-list");
             list.replaceChildren();
             if (CityBudget.active()) {
-                const requests = new Set();
-                for (const home of CityRoads.get().homes) {
-                    const request = LivingChapters.resident(home.tile);
-                    if (request.includes("?") && !requests.has(request.split(" · ")[1])) {
-                        add(list,request, () => focusSite(home));
-                        requests.add(request.split(" · ")[1]);
-                    }
-                    if (requests.size === 2) break;
+                for (const item of LivingChapters.requests()) {
+                    add(list,item.text + " · " + item.label,item.run);
                 }
             }
             show("missions-menu","Missions");
@@ -201,5 +233,5 @@ window.CityUI = (() => {
             if (e.key === "Escape") expand(false);
         });
     }
-    return {init, track, expand, services, disconnected, refreshDetails, source, focusSite};
+    return {init, navigation, track, expand, services, disconnected, refreshDetails, source, focusSite};
 })();

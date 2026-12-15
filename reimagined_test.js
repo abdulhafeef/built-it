@@ -46,6 +46,12 @@ async function checkLayout(game) {
         get("nav-python").click();
         assert(hit(game,get("learn-quick")) && get("city-menu").scrollWidth <= get("city-menu").clientWidth, w + " Academy fits");
         get("city-menu").close();
+        if (w===320) {
+            get("city-quest-pill-btn").click();
+            assert(hit(game,get("living-actions").querySelector("button")) && hit(game,get("city-quest-toggle")),
+                "Short-screen story keeps its action and close button visible");
+            get("city-quest-toggle").click();
+        }
     }
 }
 
@@ -299,11 +305,104 @@ async function checkFallback() {
     assert(engine.camera.zoom === original && badge(), "SVG recenter restores District View without an active canvas");
 }
 
+async function checkAlive(save) {
+    const game = await loadCity(save);
+    const {city,get} = game;
+    const stories = system(game,"LivingChapters");
+    assert(get("hud-shop-btn").getAttribute("aria-pressed")==="false","Inspecting starts with Build inactive");
+    get("nav-city").click();
+    assert(get("menu-budget").textContent.includes("+93") && get("overview-access").textContent.includes("19 → 75") &&
+        get("overview-power").textContent.includes("39 MW") && get("overview-time").textContent.includes("120s"),
+        "City overview reflects the live budget, disconnected tower and power shortfall");
+    get("city-menu").close();
+    get("tracker-action").click();
+    const frozen = currentSave().livingChapters.audit;
+    assert(Object.values(frozen).reduce((a,b)=>a+b,0) === 143 &&
+        !get("mission-question").innerText.includes("143"),"Audit freezes category readings without printing the answer");
+    answer(game,"144");
+    assert(!stories.progress("water_for_everyone"),"An incorrect audit can be retried");
+    get("mission-close").click();
+    city.setTool("road");
+    city.handleTileClick(15,12);
+    city.setTool("select");
+    assert(get("living-notes").textContent.includes("Check the reserve"),"Next objective adapts to restored water");
+    get("tracker-action").click();
+    answer(game,"143");
+    assert(get("mission-feedback").textContent.includes("Housing "+frozen.Housing) &&
+        get("living-objective").textContent === "Check the reserve","A correct answer reveals the frozen breakdown and live reserve task");
+    nextMission(game);
+    mission(game,"Fix the Calculation");
+    choose(game,3); choose(game,1,"workshop-repair"); submit(game); nextMission(game);
+    assert(get("living-notes").textContent.includes("12 kL spare") && get("living-story").textContent.includes("39 MW") &&
+        get("tracker-action").textContent.includes("Power Plant"),"Water solution points to remaining power work");
+    const restored = await loadCity();
+    assert(JSON.stringify(system(restored,"LivingChapters").getData().audit)===JSON.stringify(frozen) &&
+        restored.engine.services.waterCapacity===155,"Saved audit and repaired road survive reload");
+
+    const c=restored.city, w=restored.win;
+    for (let x=6;x<=11;x++) {
+        const tile=c.grid[6][x];
+        tile.building=null;
+        tile.type=x===7 ? "road" : x===10 ? "water" : "grass";
+    }
+    const home=c.grid[5][9];
+    home.type="residential";
+    home.building={id:"test-apartment",variantId:"house_apartment",tier:1,rotation:1};
+    c.notifyCityChanged();
+    const request = system(restored,"LivingChapters").issue(home);
+    assert(request.kind==="access" && !/hospital/i.test(request.text),"A home without a road asks only for road access");
+    for (const zoom of [1,1.6,2.4]) {
+        c.recenter(zoom,home);
+        const art=c.painted.find(p=>p.x===home.x && p.y===home.y);
+        const x=art.drawX+27, y=art.drawY+7;
+        const send = type => c.canvas.dispatchEvent(new w.MouseEvent(type,{bubbles:true,
+            clientX:c.camera.x+zoom*x,clientY:c.camera.y+zoom*y}));
+        send("mousedown"); send("mouseup");
+        assert(c.selectedBuilding===home.building && c.hitBuilding(art.drawX+1,art.drawY+1)?.x!==home.x,
+            "Mirrored roof selects the apartment and its transparent corner passes through at "+zoom);
+        c.dismissInspector();
+    }
+    c.setTool("road");
+    const plan = system(restored,"RoadPlan");
+    const cash = () => restored.engine.getCodeCoins();
+    const start=cash(), confirm=restored.get("road-quote").querySelector("button");
+    function route(...xs) {
+        plan.begin(xs.shift(),6);
+        for (const x of xs) plan.add(x,6);
+        plan.release();
+    }
+    route(6,8);
+    assert(confirm.disabled && cash()===start,"Skipped tiles cannot be silently bridged");
+    plan.cancel();
+    route(9,10);
+    assert(confirm.disabled && cash()===start,"Blocked water makes the whole plan unavailable");
+    plan.cancel();
+    route(6,7,8,9,8);
+    assert(!confirm.disabled && cash()===start && confirm.parentNode.textContent.includes("30 coins"),
+        "Repeated tiles and existing roads are excluded from the price");
+    restored.engine.economy.codeCoins=29;
+    confirm.click();
+    assert(cash()===29 && confirm.disabled && c.grid[6][6].type==="grass","Confirmation rechecks current funds without partially building");
+    restored.engine.economy.codeCoins=start;
+    plan.cancel();
+    route(6,7,8,9,8);
+    c.grid[6][8].type="water";
+    confirm.click();
+    assert(cash()===start && c.grid[6][6].type==="grass","Confirmation rechecks terrain and commits nothing on failure");
+    plan.cancel();
+    c.grid[6][8].type="grass";
+    route(6,7,8,9,8);
+    confirm.click(); confirm.click();
+    assert(cash()===start-30 && [6,7,8,9].every(x=>c.grid[6][x].type==="road"),
+        "One confirmation charges exactly once for the three new tiles");
+}
+
 async function runReimagined() {
     await prepareTestPage();
     const {save} = await fixture();
     visualFixture = returningCity(save);
     await checkReturn(visualFixture);
+    await checkAlive(visualFixture);
     await checkManagement(visualFixture);
     await checkLearning();
     await checkFallback();

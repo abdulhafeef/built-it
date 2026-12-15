@@ -1,5 +1,9 @@
 # Third-Party Code & Asset Attribution
 
+## CITY ALIVE
+
+The three-storey townhouse and six-storey City Apartment in `cityHomes.js` are original procedural Canvas drawings. The road and landscaping previews are local inline SVG drawings. These additions use the project license. The other housing sprites, including the rescaled tower, use the existing IsoCity sheets credited below.
+
 ## IsoCity
 Portions of the isometric canvas rendering, coordinate math, road/water rendering, sprite positioning pipeline, UI design system, and building/terrain sprite sheets in `BUILD IT!` are adapted from or based on **IsoCity** by Alex Milich (`amilich`), including files in `assets/` (`water.webp`, `sprites_red_water_new*.webp`, `mansion_alternates.webp`, and `assets/buildings/*.webp`).
 

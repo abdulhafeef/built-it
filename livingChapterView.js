@@ -30,19 +30,19 @@ const LivingChapterView = (() => {
         byId("living-festival-btn").hidden = !LivingChapters.festivalEligible() || LivingChapters.festivalEarned();
         if (byId("living-trade").open) renderTrade();
         const network = CityRoads.get();
-        CityLife.requestPins(CityBudget.active() && network
-            ? network.homes.filter(home => !home.entrances.length || window.CityEngine.services.waterShortage ||
-                (chapter?.number === 5 && !network.cover.has(home.id))).slice(0, 2)
-            : []);
+        CityLife.requestPins(CityBudget.active() && network ? LivingChapters.requests() : []);
+        if (chapter?.number !== 3 || LivingChapters.progress(chapter.id)>1) CityLife.audit([]);
         if (!chapter || !window.CityCanvas?.grid?.length) return;
         const step = LivingChapters.progress(chapter.id);
         const current = chapter.missions[Math.min(step, chapter.missions.length - 1)];
         byId("city-quest-card").querySelector(".city-quest-kicker").textContent = "Chapter " + chapter.number + " · " + chapter.speaker;
         byId("city-quest-desc").textContent = current.reason;
-        byId("living-objective").textContent = current.title;
+        byId("living-objective").textContent = LivingChapters.title(chapter,step);
+        byId("living-story").textContent = LivingChapters.story(chapter,step);
         const details = LivingChapters.describe(chapter);
         const upcoming = chapter.missions[step + 1];
-        const notes = upcoming ? [...details.notes, "Next: " + upcoming.title] : details.notes;
+        const notes = [current.reason,...details.notes];
+        if (upcoming) notes.push("Next · " + LivingChapters.title(chapter,step+1));
         list(byId("living-notes"), notes);
         byId("living-actions").replaceChildren(...details.actions.map((item, i) => button(item, i === 0)));
         if (chapter.number === 4 && step === 3 && !CityLife.inJourney()) CityLife.route(LivingChapters.routePath());
@@ -60,15 +60,27 @@ const LivingChapterView = (() => {
             const done = entry.ids.filter(id => claimed.has(id)).length;
             const status = done === entry.ids.length ? "Completed" : entry.ids.includes(active) ? "Current" : "Locked";
             const card = document.createElement("article");
-            const heading = document.createElement("h3");
-            heading.textContent = entry.number + ". " + entry.title;
-            const tag = document.createElement("strong");
+            const heading = entry.number + ". " + entry.title;
             const step = entry.number > 2 ? LivingChapters.progress(entry.id) + "/" + entry.missions.length
                 : done + "/" + entry.ids.length;
-            tag.textContent = status + " · " + step;
             const facts = document.createElement("ul");
             list(facts, [entry.description, "Python: " + entry.concepts, "Rewards: " + entry.rewards]);
-            card.append(heading, tag, facts);
+            const section = document.createElement("details");
+            const summary = document.createElement("summary");
+            summary.textContent = heading+" · "+status+" · "+step;
+            section.append(summary,facts);
+            section.open = status === "Current";
+            card.append(section);
+            if (section.open) {
+                card.setAttribute("aria-current","step");
+                const objective = document.createElement("p");
+                objective.textContent = byId("mission-brief").textContent;
+                summary.after(objective);
+            } else if (status === "Locked") {
+                const hint = document.createElement("small");
+                hint.textContent = "Claim "+CHAPTER_MAP[entry.number-2].title+" to unlock.";
+                card.append(hint);
+            }
             if (status === "Current") card.append(button(action("Open Assignment", () => {
                 byId("chapter-map").close();
                 manager.state.collapsed = false;
@@ -78,6 +90,7 @@ const LivingChapterView = (() => {
             return card;
         }));
         byId("chapter-map").showModal();
+        content.querySelector("[aria-current] summary")?.focus();
     }
 
     function openRoute() {

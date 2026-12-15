@@ -6,10 +6,10 @@ const LivingLessons = (() => {
     function consumption(groups) {
         const values = Object.values(groups);
         const answer = values.reduce((sum, amount) => sum + amount, 0);
-        return lesson("Lists", "water_audit.py", "Add the recorded water use for each group, in kL.",
+        return lesson("Lists", "water_audit.py", "Add the readings in kL. The map uses H for housing, W for workplaces, S for services and O for other use, in that order.",
             "consumption = [" + values.join(", ") + "]\nprint(sum(consumption))",
             String(answer), "Add each entry once. sum() totals all the numbers in the list.",
-            "sum(consumption) adds " + values.join(" + ") + " to give " + answer + " kL.");
+            Object.entries(groups).map(([k,v]) => k+" "+v).join(" · ") + ". sum(consumption) gives " + answer + " kL.");
     }
 
     function shortage(demand, capacity) {

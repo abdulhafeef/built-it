@@ -61,9 +61,11 @@ const CityBudget = (() => {
 
     function countdown() {
         const clock = document.getElementById("budget-time");
-        if (clock && document.getElementById("city-budget")?.open) {
+        const other = document.getElementById("overview-time");
+        if (clock && (document.getElementById("city-budget")?.open || document.getElementById("city-menu")?.open)) {
             const remaining = active() ? cycle - elapsed : window.CityEngine.nextGoodsAt - performance.now();
             clock.textContent = "Next collection in " + Math.ceil(Math.max(0, remaining) / 1000) + "s of active play";
+            if (other) other.textContent = (active() ? "120s cycle" : "10s cycle") + " · " + clock.textContent;
         }
     }
 

@@ -158,13 +158,13 @@ const Neighborhood = (() => {
     function nextStep(q, state, ready) {
         if (q.id === "road_planner") {
             if (ready) return action("Three homes are connected. Your new neighbors need a place to work!");
-            if (!solved(state, q.id)) return action("Two families are moving in. Use Python to secure a grant for their cottages.",
+            if (!solved(state, q.id)) return action("Leena · Two families are ready to move in. Can the grant cover both cottages along our first street?",
                 "Solve the budget", () => openPuzzle(q));
             return build(q.variant, "Grant approved! Connect " + (3 - homes()) + (homes() === 2 ? " more home" : " more homes") + " to a road.");
         }
         if (q.id === "first_shift") {
             if (ready) return action("Your crew delivered two wood. Claim the funds to open a supplies store.");
-            if (!hasBuilding(q.variant)) return build(q.variant, "Your new neighbors need jobs. Set up a Small Factory to cut wood.");
+            if (!hasBuilding(q.variant)) return build(q.variant, "Leena · My neighbors can start tomorrow. Where could we put a Small Factory to cut wood?");
             return action("The sawmill is ready. Count the logs from its first shift using a Python loop.",
                 "Run the sawmill", () => openPuzzle(q));
         }

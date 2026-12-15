@@ -56,11 +56,15 @@ const Academy = (() => {
     function render() {
         el("hud-mistakes-count").textContent = runMistakes.length;
         el("hud-daily-badge").textContent = DailyBuildManager.isCompletedToday() ? "Completed" : "3 questions";
+        const nextQuestion = questions().find(q => !solved(q.id));
+        el("learn-continue").textContent = nextQuestion ? "Next exercise · "+topics[nextQuestion.index][0] : "Review a random exercise";
         const list = el("topic-list");
         list.replaceChildren();
-        const records = ChallengeCredit.getData().filter(r => r.citySeen);
-        el("learning-total").textContent = records.filter(r => r.solved).length + " city exercises solved · " +
-            (records.length ? records.filter(r => r.firstCorrect).length + "/" + records.length + " correct on first try" : "Choose a topic to begin");
+        const ledger = ChallengeCredit.getData().filter(r => r.citySeen);
+        const seen = new Set(questions().map(q => q.id));
+        const records = ledger.filter(r => seen.has(r.id));
+        el("learning-total").textContent = records.filter(r => r.solved).length + " recorded practice exercises solved · " +
+            (records.length ? records.filter(r => r.firstCorrect).length + "/" + records.length + " correct on first try" : "Choose a topic to begin") + ". Topic totals include shared Python World answers. Campaign milestones are in Missions.";
         topics.forEach(([name],i) => {
             const group = questions().filter(q => q.index === i);
             const btn = document.createElement("button");
