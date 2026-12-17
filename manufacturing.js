@@ -238,6 +238,7 @@ const WorkshopView = (() => {
         const focus = active.closest("[data-item],[data-slot]");
         const attr = active.getAttributeNames().find(k=>k.startsWith("data-"));
         body.replaceChildren();
+        if(Island.active()) Projects.request(body);
         el("city-production-title").textContent = site.spec.name;
         el("city-production-badge").textContent = q.maxSlots+(shop ? " sequential positions" : " parallel slots")+" · City level "+Supply.level();
         function flowText() {

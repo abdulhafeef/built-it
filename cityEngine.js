@@ -2115,6 +2115,7 @@
         },
 
         getCityLevelInfo() {
+            if (Island.active()) return Island.info();
             let legacyCompleted = 0;
             Object.values(this.buildings).forEach(b => {
                 if (!b.isCivic && (b.status === "completed" || (b.currentStage >= b.totalStages))) {
@@ -2839,6 +2840,7 @@
         // 10. HUD & CITY POPULATION / PROGRESS ENGINE
         // --------------------------------------------------------------------
         getLegacyPopulation() {
+            if (Island.active()) return 0;
             let residentCapacity = 0;
 
             Object.values(this.buildings).forEach(b => {
@@ -2890,6 +2892,10 @@
                         : `${levelInfo.totalXp} XP • MAX`;
                 }
             }
+            if (Island.active()) {
+                if (xpBarLabelEl) xpBarLabelEl.textContent=Island.data().done+" / 14 skills";
+                if (xpBarFillEl) xpBarFillEl.style.width=Island.data().done*100/14+"%";
+            }
             if (popTextEl) {
                 popTextEl.textContent = `${population.toLocaleString()} residents`;
                 if (cStats.maxPopulation) {
@@ -2916,7 +2922,7 @@
                     15: "Vu's Random Generator"
                 };
                 for (let lv = this.lastKnownCityLevel + 1; lv <= levelInfo.level; lv++) {
-                    if (unlockNames[lv]) {
+                    if (!Island.active() && unlockNames[lv]) {
                         if (window.AudioManager) window.AudioManager.playSound("achievement");
                         if (window.showToast) {
                             window.showToast("achievement", `🎉 CITY LEVEL ${lv} UNLOCKED!`, unlockNames[lv], "New category unlocked in your City Shop!", "🏙️");
@@ -3292,7 +3298,7 @@
                 }).join("")
                 : `<span class="inv-pill-chip empty">No crafted goods in warehouse yet</span>`;
 
-            const xpTargetText = levelInfo.nextLevelXp ? `${levelInfo.totalXp} / ${levelInfo.nextLevelXp} XP` : `${levelInfo.totalXp} XP (MAX)`;
+            const xpTargetText = Island.active()?Island.skillLine():levelInfo.nextLevelXp ? `${levelInfo.totalXp} / ${levelInfo.nextLevelXp} XP` : `${levelInfo.totalXp} XP (MAX)`;
 
             body.innerHTML = `
                 <div class="overview-kpi-grid">

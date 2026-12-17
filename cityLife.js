@@ -88,8 +88,17 @@ const CityLife = (() => {
             ctx.lineTo(x, y + height / 2);
             ctx.lineTo(x - width / 2, y);
             ctx.closePath();
+            if(mark.id==="house_small"){
+                ctx.lineWidth=1.5;ctx.strokeStyle="#fff8b8";ctx.stroke();
+            }
             ctx.fillStyle = mark.newlyCovered ? "#4db5f2bd" : mark.covered ? "#63d89f80" : "#ffc36f95";
             ctx.fill();
+            if(mark.lamp){
+                ctx.fillStyle=mark.covered?"#fff39f":"#475362";
+                ctx.strokeStyle="#0c4e57";
+                ctx.lineWidth=1;
+                ctx.beginPath();ctx.arc(x,y-31,4,0,Math.PI*2);ctx.fill();ctx.stroke();
+            }
         }
         if (festival && graph) {
             const square = [...graph.roads.values()].slice(-5);

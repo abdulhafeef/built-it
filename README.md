@@ -14,6 +14,31 @@
 
 ---
 
+## Code Your City
+
+Choose **Start your island** and confirm a new local player, or choose an existing profile and **Continue**. Your first resident is Leena. Open the highlighted task to predict a result, inspect it, try a changed example and approve a build. The tracker, Python Academy and Missions resume the same assignment. The Chapter Map shows the skills along the way.
+
+A new island starts with five people, ten General Goods, 250 coins and empty raw stock. Five more residents move in only after you approve the new cottage. Occupants stay when a building moves or flips. Other housing purchases create empty rooms. When an occupied home is removed, the game checks for room in other connected homes and asks about relocation first.
+
+Each of fourteen applied lessons unlocks one of the fifteen levels. XP from crafting, practice, daily challenges and legacy activities stays separate. Building grants cover the approved plots and any included street extension. A completed plan adds 35 coins. Passive support pays up to two coins per 120 active seconds and ends after 30 coins. The wallet has no cap. Automatic supplies pause at 15 and resume when used. Product collection can still put stock above the target.
+
+| Chapter | Python and city action |
+|---|---|
+| First Neighborhood | Add numbers, compare strings and trace a loop. Place the cottage, open workshops and deliver one Planks batch to the bus stop. |
+| Powering Up | Compare real demand with supply and debug equality. Check the proposed grid balance. |
+| Water for Everyone | Read a list, apply sum and distinguish reserve from shortage. |
+| Streets in Motion | Trace roads by distance and send Milo on a shortest route. |
+| A Healthy Community | Complete a function and test the eight-step limit. |
+| Industrial Expansion | Look up stock, count missing materials, dispatch a delivery and combine skills for the City Festival. |
+
+These are guided exercises using a limited set of outputs and expressions. They never execute learner code. Hint and retry are free. A lesson keeps its starting values while the city changes. The confirmation screen recalculates the live plan. After the Festival, continue with variations or open independent practice.
+
+### Local players and backup files
+
+The save button shows the current player or a write problem. Select it to save and return to the title. Under **Help, settings & backups**, export a JSON backup and import it on the other device. Import and last-good recovery create separate slots. There is no cloud sync. Clearing site storage, changing the site address or leaving a guest session can make progress unavailable. Avoid playing the same slot in multiple tabs. If a conflict appears, keep the unsaved tab open while checking which browser copy to retain.
+
+An existing **Original city** continues under classic rules in a separate slot. Its original browser record remains intact. Select the continued **Classic island** slot to resume subsequent saves. Use a new island to play the learning-based balance. Never share a backup containing progress you want to keep private.
+
 ## Manufacturing and neighborhood projects
 
 Open **City → Inventory** or tap a factory or store. Choose **Makes** on a material or **Uses** on a product to explore the catalog. A missing ingredient opens a capable factory or shows its price and placement forecast. Use **Back** to return to your recipe. City level unlocks materials, while each factory has its own equipment. The Small Factory makes Metal and Wood. Minerals start at the Basic Factory.
@@ -38,13 +63,13 @@ After Industrial Expansion, choose **City → Trade Desk**. Review the producer,
 
 Tap a roof, balcony or wall to inspect a building. The gold marker points to the selected sprite. Open **Details** for services, coordinates (if enabled) and adjacency. **Flip** or **R** mirrors the artwork. Moving and placing still use the plot under the pointer.
 
-Choose **Build → Roads & landscaping → Draw road**. A tap lays a single road for 10 coins. For a longer route, drag through neighboring plots, then confirm the quote. The preview marks new tiles with +, existing roads with = and blocked plots with ×. A gap or obstruction blocks the entire purchase. Escape or Cancel discards the plan. Local streets by homes have greener verges and fewer markings. All streets use the same road network.
+Choose **Build → Roads & landscaping → Draw road**. A tap lays a single road for 10 coins. For a longer route, drag through neighboring plots, then confirm the quote. The preview marks new tiles with +, existing roads with = and blocked plots with ×. A gap or obstruction blocks the entire purchase. Escape, Cancel or right-click on the canvas discards the plan. Right-click also cancels a move or placement and otherwise deselects. Local streets by homes have greener verges and fewer markings. All streets use the same road network.
 
-**City** shows budget, collection time, utility demand and capacity, satisfaction, coverage and goods. A disconnected utility offers a road or a free move. **Missions** shows requests from the same homes marked on the map. The chapter path keeps past chapters available for review. During the first two Water for Everyone objectives, choose **Show water use** for a map legend and symbols on participating sites. Select **Done** or press Escape to leave. Yellow exclamation marks open resident requests. The yellow triangle points to the selected building. The readings stay fixed for the exercise. Live capacity determines whether the city passes verification.
+**City** shows budget, collection time, utility demand and capacity, satisfaction, coverage and goods. A disconnected utility offers a road or a free move. **Missions** shows requests from the same homes marked on the map. The chapter path keeps past chapters available for review. In a classic city, during the first two Water for Everyone objectives, choose **Show water use** for a map legend and symbols on participating sites. Select **Done** or press Escape to leave. Yellow exclamation marks open resident requests. The yellow triangle points to the selected building. The readings stay fixed for the exercise. Live capacity determines whether the city passes verification.
 
 ### Save compatibility
 
-The save includes frozen water questions in `livingChapters.audit` and `livingChapters.reserve`, optional building fields `project` and `projectPinned`, and the order’s `crates` quantity. Earlier contracts default to zero crates. Earlier saves keep their original chapter progress and service history. Road previews, selection masks and feedback are temporary. Housing still uses one plot per building. The original IDs, costs, quotas, occupancy and production rules are unchanged.
+The save includes frozen water questions in `livingChapters.audit` and `livingChapters.reserve`, optional building fields `project` and `projectPinned`, and the order’s `crates` quantity. Earlier contracts default to zero crates. Earlier saves keep their original chapter progress and service history. Road previews, selection masks and feedback are temporary. Housing uses one plot per building. The classic rules described below apply to returning cities. Guided islands use the smaller household and budget model above.
 
 Start with a cottage and a crossroads. Predict the output of a housing budget, use the grant to move two families in, then follow the tracker to a working factory and store. Each chapter uses a Python concept to solve a problem you can see on the map.
 
@@ -69,7 +94,7 @@ Practice covers variables, arithmetic, strings, conditions, loops, lists and tup
 - Repeating an exercise earns no extra XP. Reviews normally pay no coins. Funding practice or reviewing after the full question bank is solved can pay up to **3 coins** per review. Funding reviews stop at the missing amount. Return to the original purchase when ready and choose a valid plot before payment.
 - Daily challenges have their own once-per-day reward. Independent crises use two fixes and pay 200 coins and 100 base XP. Powering Up incorporates grid overloads, while traffic and syntax events remain separate.
 
-## 🎮 How to Play
+## Classic city guide for returning players
 
 ### First Neighborhood
 
@@ -191,7 +216,9 @@ Open `http://localhost:8000/` in your browser to play. Autosaves belong to the b
 
 - `http://localhost:8000/combined_test.html` checks manufacturing, projects, old queue keys, storage failures, delivery accounting, utility overlays, paved junctions and cached sprites.
 
-For development, use an isolated browser profile and run all seven suites sequentially.
+- `http://localhost:8000/island_test.html` exercises a temporary player store, the opening lesson, all fourteen approvals, manufacturing, the Festival, idle support and progress isolation.
+
+For development, use an isolated browser profile and run all eight suites sequentially. The seven original pages exercise classic rules through the shared fixture loader.
 
 ---
 

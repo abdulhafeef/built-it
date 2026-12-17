@@ -17,7 +17,7 @@
     const TILE_HEIGHT = TILE_WIDTH * HEIGHT_RATIO; // 38.4
     const GRID_SIZE = 24;
 
-    const MIN_ZOOM = 0.30;
+    const MIN_ZOOM = 0.115;
     const MAX_ZOOM = 2.8;
     const DEFAULT_ZOOM = 1.0;
 
@@ -150,12 +150,17 @@
     function loadAssets(onReady) {
         let loadedCount = 0;
         const total = Object.keys(assetSources).length;
+        const loading=document.createElement("span");
+        loading.className="island-loading";loading.role="status";
+        document.body.append(loading);
+        const progress=()=>{loading.textContent="Loading artwork · "+loadedCount+" / "+total;if(loadedCount===total)loading.remove();};
+        progress();
 
         Object.entries(assetSources).forEach(([key, src]) => {
             const img = new Image();
             img.onload = () => {
                 images[key] = img;
-                loadedCount++;
+                loadedCount++;progress();
                 if (key === "sprites_main" && typeof window.renderStartSpriteGallery === "function") {
                     window.renderStartSpriteGallery();
                 }
@@ -165,7 +170,7 @@
             };
             img.onerror = () => {
                 console.warn(`CityCanvas: Asset ${src} failed to load, will use procedural fallback.`);
-                loadedCount++;
+                loadedCount++;progress();
                 if (loadedCount >= total) {
                     assetsLoaded = true;
                     if (onReady) onReady();
@@ -1606,7 +1611,8 @@
                 { x: 13, y: 22, variantId: "decor_wildflowers" },
                 { x: 14, y: 22, variantId: "decor_fir" }
             ];
-            greeneryClusters.forEach(item => {
+            greeneryClusters.forEach((item,i) => {
+                if(Island.active() && (i%4===1 || i===6 || i===8))return;
                 if (!this.isValidTile(item.x, item.y)) return;
                 const tile = this.grid[item.y][item.x];
                 const spec = BUILDING_CATALOG[item.variantId];
@@ -1836,7 +1842,7 @@
             const waterOut = spec.waterOutput ? Math.round(pickByTier(spec.waterOutput) * roadEff) : 0;
             const powerDemand = spec.powerDemand ? pickByTier(spec.powerDemand) : 0;
             const waterDemand = spec.waterDemand ? pickByTier(spec.waterDemand) : 0;
-            const pop = spec.popByTier ? Math.round(pickByTier(spec.popByTier) * roadEff) : 0;
+            const pop = Island.active()?Island.occupied(building):spec.popByTier ? Math.round(pickByTier(spec.popByTier) * roadEff) : 0;
 
             let coinsPerTick = 0;
             let goodsDeltaPerTick = 0;
@@ -1849,7 +1855,7 @@
                 const hasGoods = currentGoods === null || currentGoods >= goodsNeeded;
                 const rawCoins = hasGoods ? pickByTier(spec.coinsPerGoods) : pickByTier(spec.baseCoinsByTier);
                 coinsPerTick = Math.max(1, Math.round(rawCoins * roadEff * totalCoinMult));
-                if (hasGoods) {
+                if (hasGoods && !Island.active()) {
                     goodsDeltaPerTick = -goodsNeeded;
                 }
             } else if (Array.isArray(spec.goodsByTier) && spec.goodsByTier.length > 0) {
@@ -1939,7 +1945,7 @@
             const cityLevel = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function")
                 ? window.CityEngine.getCityLevel()
                 : 1;
-            const maxPopulation = 120 + (Math.max(1, cityLevel) - 1) * 40 + popCapBonus;
+            const maxPopulation = Island.active()?rates.reduce((sum,r)=>sum+(Island.rules.beds[r.stats.spec.id]||0),0):120 + (Math.max(1, cityLevel) - 1) * 40 + popCapBonus;
 
             const totals = { powerCapacity, powerDemand, waterCapacity, waterDemand };
             const services = window.CityEngine?.calculateServices(0, totals) || {
@@ -1954,6 +1960,7 @@
             for (const rate of rates) {
                 if (rate.stats.goodsDeltaPerTick > 0) {
                     rate.goodsProduced = Math.max(1, Math.floor(rate.stats.goodsDeltaPerTick * productionFactor));
+                    if(Island.active()) rate.goodsProduced=Math.min(rate.goodsProduced,Math.max(0,Island.rules.reserve-availableGoods-goodsPerTick));
                     goodsPerTick += rate.goodsProduced;
                 }
             }
@@ -2120,8 +2127,8 @@
             const height = Math.max(320, rect.height || window.innerHeight || 720);
             const islandPixelW = this.gridSize * TILE_WIDTH;
             const islandPixelH = this.gridSize * TILE_HEIGHT + 40;
-            const fitZoom = Math.min((width - 120) / islandPixelW, (height - 140) / islandPixelH);
-            this.recenter(Math.max(MIN_ZOOM, Math.min(0.68, fitZoom)));
+            const fitZoom = Math.min((width - 120) / islandPixelW, (height - 205) / islandPixelH);
+            this.recenter(Math.max(MIN_ZOOM, Math.min(0.68, fitZoom)),{x:(this.gridSize-1)/2,y:(this.gridSize-1)/2});
         },
 
         updateZoomBadge() {
@@ -2153,11 +2160,17 @@
             this.canvas.addEventListener("mousedown", (e) => this.handlePointerDown(e));
             window.addEventListener("mousemove", (e) => this.handlePointerMove(e));
             window.addEventListener("mouseup", (e) => this.handlePointerUp(e));
+            document.addEventListener("contextmenu",e=>{
+                if(e.target.matches("canvas[data-shop-thumb],#inspector-thumb,#city-production-body canvas,#supply-info canvas,#lab canvas,#postcard")) e.preventDefault();
+            });
             this.canvas.addEventListener("contextmenu", (e) => {
-                if (this.selectedTool === "move") {
-                    e.preventDefault();
-                    this.cancelMoveBuilding(true);
-                }
+                e.preventDefault();
+                this.cancelGesture();
+                RoadPlan.cancel();
+                Construction.cancel();
+                if(this.selectedTool==="move")this.cancelMoveBuilding(true);
+                this.dismissInspector();
+                this.setTool("select");
             });
             this.canvas.addEventListener("mouseleave", () => {
                 this.hoveredTile = null;
@@ -2372,13 +2385,9 @@
         },
 
         handlePointerDown(e) {
+            if(e.button===2)return;
             if (RoadPlan.active()) return;
-            if (e.button === 2 && this.selectedTool === "move") {
-                e.preventDefault();
-                this.cancelMoveBuilding(true);
-                return;
-            }
-            if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+            if (e.button !== 0 && e.button !== 1) return;
 
             const { canvasX, canvasY, worldX, worldY } = this.getCanvasCoords(e);
             this.isPointerDown = true;
@@ -2454,6 +2463,7 @@
         },
 
         handlePointerUp(e) {
+            if(e.button===2)return;
             if (!this.isPointerDown) return;
 
             const {canvasX,canvasY,worldX,worldY} = this.getCanvasCoords(e);
@@ -2843,7 +2853,7 @@
                 this.selectedBuilding = tile.building;
                 if (this.guidedPlacement) {
                     const isHome = spec.toolId === "residential";
-                    this.spawnFloatingPopup(x, y, isHome ? "+" + spec.popByTier[0] + " residents" : spec.name, "#0b6946");
+                    this.spawnFloatingPopup(x, y, isHome ? Island.active()?spec.popByTier[0]+" empty places":"+" + spec.popByTier[0] + " residents" : spec.name, "#0b6946");
                     if (variantId !== "house_small" || this.countConnectedHouses() >= 3) {
                         this.setTool("select");
                         window.CityQuestManager.state.collapsed = false;
@@ -2983,6 +2993,7 @@
             if (!tile || !tile.building) return false;
 
             const spec = resolveBuildingSpec(tile.building);
+            if(Island.active() && !Island.relocate(tile))return false;
             tile.building = null;
             tile.type = "grass";
             if (tile.decorVariant) delete tile.decorVariant;
@@ -3682,9 +3693,10 @@
             const roadClass = stats.connected ? "text-emerald" : "text-warning";
 
             const outputParts = [];
-            if (stats.pop > 0) outputParts.push(`+${stats.pop} residents`);
-            if (stats.popCapBonus > 0) outputParts.push(`+${stats.popCapBonus} Max residents`);
-            if (stats.coinsPerTick > 0) outputParts.push(`+${stats.coinsPerTick} coins${CityBudget.unit()}`);
+            if(Island.active() && Island.house(building)) outputParts.push(stats.pop+" living here · room for "+(Island.house(building)-stats.pop)+" more");
+            else if (stats.pop > 0) outputParts.push(`+${stats.pop} residents`);
+            if (!Island.active() && stats.popCapBonus > 0) outputParts.push(`+${stats.popCapBonus} Max residents`);
+            if (!Island.active() && stats.coinsPerTick > 0) outputParts.push(`+${stats.coinsPerTick} coins${CityBudget.unit()}`);
             if (goodsProduced > 0) outputParts.push(`+${goodsProduced} goods/10s`);
             if (stats.goodsDeltaPerTick < 0) outputParts.push(`uses ${Math.abs(stats.goodsDeltaPerTick)} goods`);
             if (stats.powerOut > 0) outputParts.push(`+${stats.powerOut} MW`);
@@ -3933,50 +3945,11 @@
         },
 
         drawSky(ctx,width,height) {
-            // Bright Clean Daytime Sky-to-Meadow Horizon Backdrop (Clash of Clans daylight island feel)
-            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-            bgGrad.addColorStop(0, "#7dd3fc");
-            bgGrad.addColorStop(0.28, "#bae6fd");
-            bgGrad.addColorStop(0.47, "#e0f4ed");
-            bgGrad.addColorStop(0.65, "#bfe6c5");
-            bgGrad.addColorStop(1, "#9bd4ac");
-            ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, 0, width, height);
-
-            // Soft sunlit halo behind the island & gentle distant hills (zero heavy blur filters)
-            const sunHalo = ctx.createRadialGradient(width * 0.5, height * 0.44, 30, width * 0.5, height * 0.48, Math.max(width, height) * 0.55);
-            sunHalo.addColorStop(0, "rgba(255, 255, 255, 0.45)");
-            sunHalo.addColorStop(0.55, "rgba(224, 247, 250, 0.16)");
-            sunHalo.addColorStop(1, "rgba(167, 243, 208, 0)");
-            ctx.fillStyle = sunHalo;
-            ctx.fillRect(0, 0, width, height);
-
-            // Faint soft daytime horizon hills
-            ctx.fillStyle = "rgba(116, 186, 138, 0.24)";
-            ctx.beginPath();
-            ctx.moveTo(0, height * 0.48);
-            ctx.quadraticCurveTo(width * 0.24, height * 0.41, width * 0.50, height * 0.46);
-            ctx.quadraticCurveTo(width * 0.78, height * 0.40, width, height * 0.47);
-            ctx.lineTo(width, height);
-            ctx.lineTo(0, height);
-            ctx.closePath();
-            ctx.fill();
-
-            // Subtle high sky clouds
-            ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
-            const cloudBands = [
-                { x: width * 0.16, y: height * 0.14, r: 34 },
-                { x: width * 0.20, y: height * 0.13, r: 42 },
-                { x: width * 0.24, y: height * 0.145, r: 30 },
-                { x: width * 0.78, y: height * 0.12, r: 36 },
-                { x: width * 0.82, y: height * 0.11, r: 44 },
-                { x: width * 0.86, y: height * 0.125, r: 32 }
-            ];
-            cloudBands.forEach(c => {
-                ctx.beginPath();
-                ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-                ctx.fill();
-            });
+            const ocean=ctx.createLinearGradient(0,0,width,height);
+            ocean.addColorStop(0,"#167bab");
+            ocean.addColorStop(1,"#39b5c8");
+            ctx.fillStyle=ocean;
+            ctx.fillRect(0,0,width,height);
         },
 
         render() {
@@ -4012,8 +3985,7 @@
                 this.drawSky(ground,width,height);
                 ground.setTransform(ctx.getTransform());
                 this.objectKey=null;
-                this.drawIslandShadow(ground);
-                this.drawIslandCliffs(ground);
+                this.drawCoast(ground);
                 this.waterTiles = this.drawTerrainTiles(ground);
                 this.drawRoads(ground);
                 this.groundGrid = this.grid;
@@ -4412,93 +4384,47 @@
         },
 
         // --------------------------------------------------------------------
-        // Subtle Floating Island Shadow & Cutaway Base Skirt
-        // --------------------------------------------------------------------
-        drawIslandShadow(ctx) {
-            const top = gridToScreen(0, 0);
-            const right = gridToScreen(this.gridSize - 1, 0);
-            const bottom = gridToScreen(this.gridSize - 1, this.gridSize - 1);
-            const left = gridToScreen(0, this.gridSize - 1);
-
-            const pTop = { x: top.screenX + TILE_WIDTH / 2, y: top.screenY };
-            const pRight = { x: right.screenX + TILE_WIDTH, y: right.screenY + TILE_HEIGHT / 2 };
-            const pBottom = { x: bottom.screenX + TILE_WIDTH / 2, y: bottom.screenY + TILE_HEIGHT };
-            const pLeft = { x: left.screenX, y: left.screenY + TILE_HEIGHT / 2 };
-
-            const layers = [
-                { ox: 6, oy: 26, pad: 8, color: "rgba(21, 68, 42, 0.15)" },
-                { ox: 3, oy: 20, pad: 2, color: "rgba(18, 55, 34, 0.22)" }
-            ];
-
-            layers.forEach(l => {
-                ctx.fillStyle = l.color;
-                ctx.beginPath();
-                ctx.moveTo(pTop.x + l.ox, pTop.y + l.oy - l.pad * 0.6);
-                ctx.lineTo(pRight.x + l.ox + l.pad, pRight.y + l.oy);
-                ctx.lineTo(pBottom.x + l.ox, pBottom.y + l.oy + l.pad * 0.6);
-                ctx.lineTo(pLeft.x + l.ox - l.pad, pLeft.y + l.oy);
-                ctx.closePath();
-                ctx.fill();
-            });
-        },
-
-        drawIslandCliffs(ctx) {
-            const grassLip = 4;
-            const earthDepth = 16;
-
-            for (let y = 0; y < this.gridSize; y++) {
-                const x = this.gridSize - 1;
-                const { screenX, screenY } = gridToScreen(x, y);
-                const pRight = { x: screenX + TILE_WIDTH, y: screenY + TILE_HEIGHT / 2 };
-                const pBottom = { x: screenX + TILE_WIDTH / 2, y: screenY + TILE_HEIGHT };
-
-                ctx.fillStyle = "#4b993f";
-                ctx.beginPath();
-                ctx.moveTo(pBottom.x, pBottom.y); ctx.lineTo(pRight.x, pRight.y);
-                ctx.lineTo(pRight.x, pRight.y + grassLip); ctx.lineTo(pBottom.x, pBottom.y + grassLip);
-                ctx.closePath(); ctx.fill();
-
-                ctx.fillStyle = tileHash(x, y) > 0.5 ? "#574337" : "#614b3e";
-                ctx.beginPath();
-                ctx.moveTo(pBottom.x, pBottom.y + grassLip); ctx.lineTo(pRight.x, pRight.y + grassLip);
-                ctx.lineTo(pRight.x, pRight.y + earthDepth); ctx.lineTo(pBottom.x, pBottom.y + earthDepth);
-                ctx.closePath(); ctx.fill();
+        // Expand the four coastlines outward only. Playable terrain draws over the inner edge.
+        drawCoast(ctx) {
+            const a=this.gridSize*TILE_WIDTH/2,b=this.gridSize*TILE_HEIGHT/2;
+            const corners=[[0,-1],[1,0],[0,1],[-1,0]];
+            ctx.save();
+            ctx.translate(TILE_WIDTH/2,b);
+            ctx.scale(1,b/a);
+            const angle=Math.PI/4;
+            for(let i=0;i<96;i++){
+                const x=Math.sin(i*17.4)*a*1.8,y=Math.cos(i*78.1)*a*1.8;
+                ctx.fillStyle="#acefeb60";
+                ctx.fillRect(x,y,9+i%7*3,2);
             }
-
-            for (let x = 0; x < this.gridSize; x++) {
-                const y = this.gridSize - 1;
-                const edgeTile = this.grid[y] && this.grid[y][x];
-                const { screenX, screenY } = gridToScreen(x, y);
-                const pLeft = { x: screenX, y: screenY + TILE_HEIGHT / 2 };
-                const pBottom = { x: screenX + TILE_WIDTH / 2, y: screenY + TILE_HEIGHT };
-
-                let lipColor = "#5cb24b";
-                let cliffColor = tileHash(x, y) > 0.5 ? "#7a604e" : "#876b58";
-                if (edgeTile && edgeTile.type === "water") {
-                    lipColor = "#147eb3";
-                    cliffColor = "#0a4c78";
-                } else if (edgeTile && edgeTile.type === "beach") {
-                    lipColor = "#dfc286";
-                    cliffColor = "#ab8d5d";
+            for(const [pad,color] of [[155,"#249fbf"],[98,"#3ac2cb"],[55,"#66dcd4"],[32,"#b5f5df"],[26,"#ffedbb"],[8,"#a2cf71"]]){
+                ctx.beginPath();
+                for(let j=0;j<4;j++){
+                    const [x,y]=corners[j],[u,v]=corners[(j+1)%4];
+                    for(let k=0;k<64;k++){
+                        const t=k/64,w=k+64*j;
+                        // The protected x=0 water strip already supplies this side’s shallows.
+                        const inlet=j===3&&pad<55?Math.min(1,k/5,(64-k)/5)*60:0;
+                        const radius=a+pad-inlet+(1+.018*pad)*(10+6*Math.sin(.42*w)+4*Math.sin(.91*w));
+                        ctx.lineTo((x+(u-x)*t)*radius,(y+(v-y)*t)*radius);
+                    }
                 }
-
-                ctx.fillStyle = lipColor;
-                ctx.beginPath();
-                ctx.moveTo(pLeft.x, pLeft.y); ctx.lineTo(pBottom.x, pBottom.y);
-                ctx.lineTo(pBottom.x, pBottom.y + grassLip); ctx.lineTo(pLeft.x, pLeft.y + grassLip);
-                ctx.closePath(); ctx.fill();
-
-                ctx.fillStyle = cliffColor;
-                ctx.beginPath();
-                ctx.moveTo(pLeft.x, pLeft.y + grassLip); ctx.lineTo(pBottom.x, pBottom.y + grassLip);
-                ctx.lineTo(pBottom.x, pBottom.y + earthDepth); ctx.lineTo(pLeft.x, pLeft.y + earthDepth);
-                ctx.closePath(); ctx.fill();
+                ctx.closePath();ctx.fillStyle=color;ctx.fill();
+                if(pad===55){ctx.setLineDash([18,29,6,16]);ctx.strokeStyle="#e1fffab3";ctx.lineWidth=3;ctx.stroke();}
             }
+            for(let j=0;j<4;j++){
+                ctx.rotate(2*angle);
+                for(const t of [.21+.06*j,.78]){
+                    const x=t*(a+69),y=(t-1)*(a+69);
+                    for(const [dx,dy,r] of [[0,0,10],[14,6,6],[-9,13,4]]){
+                        ctx.beginPath();ctx.ellipse(x+dx,y+dy,r,r*.8,0,0,Math.PI*2);
+                        ctx.fillStyle="#577782";ctx.fill();ctx.fillStyle="#9fb2a3";ctx.fillRect(x+dx-r*.6,y+dy-r*.6,r,3);
+                    }
+                }
+            }
+            ctx.restore();
         },
 
-        // --------------------------------------------------------------------
-        // Multi-Tone Meadow Grass, Coastal Sand Blend & Layered Oceanfront
-        // --------------------------------------------------------------------
         drawGrassDetails(ctx, x, y, screenX, screenY) {
             const h = tileHash(x * 7 + 13, y * 11 + 29);
             const h2 = tileHash(x * 17 + 5, y * 23 + 41);
@@ -4683,9 +4609,9 @@
                     const u0 = tileUV(screenX, screenY, 0, 0.5);
                     const u1 = tileUV(screenX, screenY, 1, 0.5);
                     const oceanGrad = ctx.createLinearGradient(u0.x, u0.y, u1.x, u1.y);
-                    oceanGrad.addColorStop(0, "#06406b");
-                    oceanGrad.addColorStop(0.55, "#0d6396");
-                    oceanGrad.addColorStop(1, this.hasWater(1, y) ? "#1994ca" : "#2ec4d6");
+                    oceanGrad.addColorStop(0, "#62d9d2");
+                    oceanGrad.addColorStop(0.55, "#72dfd3");
+                    oceanGrad.addColorStop(1, this.hasWater(1, y) ? "#1994ca" : "#b5f5df");
                     traceTileDiamond(ctx, screenX, screenY);
                     ctx.fillStyle = oceanGrad;
                     ctx.fill();
@@ -4980,6 +4906,29 @@
                     ctx.restore();
                 }
 
+            }
+            // Broken lane dividers leave every graph edge turnable. Skip squares
+            // with competing through directions and mark those as shared junctions.
+            const squares=new Set(joins.map(p=>p.x+","+p.y));
+            const pair=(x,y)=>squares.has(x+","+y);
+            ctx.lineWidth=.042;
+            for(const {x,y} of joins){
+                const east=pair(x-1,y)||pair(x+1,y),south=pair(x,y-1)||pair(x,y+1);
+                ctx.save();ctx.translate(x+1,y+1);
+                if(east!==south){
+                    if(south)ctx.rotate(Math.PI/2);
+                    ctx.fillStyle="#f7d58d";
+                    for(const offset of [-.066,.03])ctx.fillRect(-.35,offset,.7,.036);
+                    ctx.fillStyle="#e9f2ff";
+                    for(const side of [-.49,.46])ctx.fillRect(-.23,side,.46,.03);
+                }else{
+                    ctx.strokeStyle="#b6c6ce";
+                    for(const i of [0,1,2,3]){
+                        ctx.rotate(Math.PI/2);
+                        ctx.beginPath();ctx.moveTo(.16,.31);ctx.lineTo(.31,.31);ctx.lineTo(.31,.16);ctx.stroke();
+                    }
+                }
+                ctx.restore();
             }
             ctx.restore();
         },

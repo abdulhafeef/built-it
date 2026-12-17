@@ -11,7 +11,7 @@ const CityBudget = (() => {
     let visible = true;
 
     function active() {
-        return Boolean(window.CityQuestManager?.state.claimedIds.includes("powering_up"));
+        return Island.active() || Boolean(window.CityQuestManager?.state.claimedIds.includes("powering_up"));
     }
 
     function validate(value) {
@@ -45,6 +45,7 @@ const CityBudget = (() => {
         sample();
         if (elapsed < cycle) return 0;
         elapsed -= cycle;
+        if(Island.active()) return Island.income();
         const { net, collected, expenses } = breakdown(stats);
         if (net || expenses) showToast("reward", "City Budget", "+" + net + " coins collected",
             collected + " after happiness · " + expenses + " maintenance", "🪙");
@@ -52,6 +53,7 @@ const CityBudget = (() => {
     }
 
     function display(stats) {
+        if(Island.active())return (Island.rules.passive-Island.data().passive)+" support coins left";
         return active() ? "+" + breakdown(stats).net + " coins / cycle" : "+" + stats.coinsPerTick + " coins / 10s";
     }
 
@@ -73,7 +75,11 @@ const CityBudget = (() => {
         const panel = document.getElementById("city-budget");
         if (!panel?.open) return;
         const data = breakdown(stats);
-        document.getElementById("budget-details").textContent = active()
+        document.getElementById("budget-details").textContent = Island.active() ?
+            ["Construction · +"+(Island.data().funded||0)+" in public funding and −"+(Island.data().funded||0)+" spent on approved plans.", "Learning grants · "+Island.data().done+" × "+Island.rules.grant+" coins",
+             "Support · "+Island.data().passive+" of "+Island.rules.passive+" paid, up to "+Island.rules.installment+" every 120 active seconds.",
+             "Stock pauses at "+Island.rules.reserve+" General Goods. Use supplies for projects and optional delivery crates.",
+             "Available · "+CityEngine.getCodeCoins()+" coins"].join("\n") : active()
             ? [
                 "Gross income: " + data.gross + " coins",
                 "Housing " + data.revenue.residential + " · Commerce " + data.revenue.commerce +

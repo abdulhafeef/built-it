@@ -79,9 +79,29 @@ const Projects = (() => {
             const a=Supply.availability(key,qty);
             value+=meta(key).coinValue*qty;
             button(panel,meta(key).name+" · "+a.available+"/"+qty+" stored"+(a.missing ?
-                " · Need "+a.missing+" → "+Supply.facility(key).name : " · Ready"),()=>{close();source(key,qty,retry);});
+                " · "+a.pending+" queued · "+a.ready+" ready · "+a.remaining+" to make → "+Supply.facility(key).name : " · Ready"),()=>{close();source(key,qty,retry);});
         }
         line(panel,"General Goods · "+stored("goods")+"/"+d.goods+" stored");
+        if(Island.active()){
+            const a=items(d).map(i=>Supply.availability(i.id,i.qty)).find(i=>i.remaining);
+            if(a){
+                const [raw,amount]=Object.entries(meta(a.id).ingredients)[0];
+                const input=Supply.availability(raw,a.remaining*amount);
+                line(panel,"Next batch · "+input.available+" "+meta(raw).name+" stored · "+input.pending+" pending · "+input.ready+" ready to collect.");
+                button(panel,"Try Python · plan "+meta(raw).name,()=>{
+                    const info=sheet("Shopping list",retry);
+                    line(info,"Guided prediction · "+meta(raw).name+" for "+meta(a.id).name+". Stored and scheduled units count toward this plan.");
+                    node(info,"pre","needed = "+input.qty+"\nplanned = "+(input.available+input.pending+input.ready)+"\nprint(max(0, needed - planned))");
+                    const feedback=line(info,"How many more should you make?");
+                    for(const result of new Set([0,input.remaining,input.remaining+1,input.qty+1])){
+                        button(info,String(result),()=>{
+                            feedback.textContent=result===input.remaining?"Correct. Subtract planned units and stop at zero. Back checks current stock.":"Subtract planned from needed. A surplus means zero missing.";
+                        });
+                    }
+                });
+                if(input.missing)button(panel,(input.remaining?"Make "+input.remaining:"Review queue")+" · "+meta(raw).name,()=>{close();source(raw,input.qty,retry);});
+            }
+        }
         const have=items(d).every(i=>stored(i.id)>=i.qty);
         line(panel,have ? "Use these batches here, keep them for an order or sell them separately for "+value+" coins total." :
             "Each highlighted ingredient opens its producer. Collect the missing batches before you confirm.");
@@ -139,5 +159,24 @@ const Projects = (() => {
             CityCanvas.notifyUser(d.title,d.thanks,"✓");
         },"go");
     }
-    return {design,forItem,unlocked,link,list,preview,pinned};
+    function request(panel){
+        if(Island.needsOrder())return button(panel,"Leena · First order · 2 Wood → 1 Planks",()=>{
+            CityEngine.closeProductionPanel();document.getElementById("city-menu").close();Island.open();
+        });
+        if(Island.active() && CityTrade.getOrder()?.state==="accepted")return button(panel,"Milo · Check the delivery and missing inputs",()=>{
+            CityEngine.closeProductionPanel();document.getElementById("city-menu").close();
+            if(CityTrade.getOrder().isStory)Island.open();else document.getElementById("living-trade-btn").click();
+        });
+        if(!unlocked()) return line(panel,"Leena needs two Wood for a Planks batch. Make both in parallel.");
+        const t=pinned()||tiles().find(t=>!t.building.project&&design(t.building).id==="bench")||tiles().find(t=>!t.building.project);
+        if(!t)return line(panel,"Milo · Keep batches for delivery or sell one from stock.");
+        const d=design(t.building);
+        const b=button(panel,(ready(d)?"Build ":"Help ")+d.title+" · "+d.request,()=>{
+            CityEngine.closeProductionPanel();
+            document.getElementById("city-menu").close();
+            preview(t);
+        });
+        return b;
+    }
+    return {request,design,forItem,unlocked,link,list,preview,pinned};
 })();

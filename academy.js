@@ -68,12 +68,21 @@ const Academy = (() => {
             story.textContent="Chapter "+chapter.number+" · "+practice.textContent;
             story.onclick=()=>[...el("living-actions").querySelectorAll("button")].find(b=>b.textContent===practice.textContent)?.click();
         }
+        const task=el("tracker-action");
+        if (task.textContent && task.onclick) {
+            story.hidden=false;
+            story.textContent=task.textContent;
+            story.onclick=()=>{el("city-menu").close(); task.click();};
+            el("learn-continue").textContent="Independent practice · "+(nextQuestion?.task || "Review");
+        }
+        story.classList.toggle("primary",!story.hidden);
+        el("learn-continue").classList.toggle("primary",story.hidden);
         const list = el("topic-list");
         list.replaceChildren();
         const ledger = ChallengeCredit.getData().filter(r => r.citySeen);
         const seen = new Set(questions().map(q => q.id));
         const records = ledger.filter(r => seen.has(r.id));
-        el("learning-total").textContent = records.filter(r => r.solved).length + " recorded practice exercises solved · " +
+        el("learning-total").textContent = (Island.active()?Island.skillLine()+". ":"")+records.filter(r => r.solved).length + " recorded practice exercises solved · " +
             (records.length ? records.filter(r => r.firstCorrect).length + "/" + records.length + " correct on first try" : "No independent practice recorded yet. Story progress is saved separately") + ". Topic totals include shared Python World answers. Campaign milestones are in Missions.";
         topics.forEach(([name],i) => {
             const group = questions().filter(q => q.index === i);

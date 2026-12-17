@@ -258,5 +258,5 @@ const LivingChapterView = (() => {
             dialog.addEventListener("keydown", event => event.stopPropagation()));
     }
 
-    return { render, init, openRoute, deliveryActions };
+    return { render, init, openRoute, deliveryActions, renderTrade };
 })();

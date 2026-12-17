@@ -52,12 +52,12 @@ const Construction = (() => {
             const amount = spec[key]?.[0];
             if (amount) info.push(name + " " + amount + unit);
         };
-        value("+", "popByTier", " residents");
-        if (spec.popCapBonus) info.push("+" + spec.popCapBonus + " population limit");
-        value("+", "coinsByTier", " coins" + CityBudget.unit());
-        value("+", "coinsPerGoods", " coins" + CityBudget.unit() + " with goods");
+        value("+", "popByTier", Island.active()?" places · empty until approved":" residents");
+        if (!Island.active() && spec.popCapBonus) info.push("+" + spec.popCapBonus + " population limit");
+        if(!Island.active()) value("+", "coinsByTier", " coins" + CityBudget.unit());
+        if(!Island.active()) value("+", "coinsPerGoods", " coins" + CityBudget.unit() + " with goods");
         value("+", "goodsByTier", " goods/10s");
-        value("Uses", "goodsConsumed", " goods/10s");
+        if(!Island.active()) value("Uses", "goodsConsumed", " goods/10s");
         value("Uses", "powerDemand", " MW");
         value("Supplies", "powerOutput", " MW");
         value("Uses", "waterDemand", " kL");
@@ -90,7 +90,7 @@ const Construction = (() => {
             utilities.map(utility => '<span class="capacity-' + utility.tone + '">' + utility.label + ' ' +
                 utility.before + ' → ' + utility.after + ' ' + utility.unit + ' · ' + utility.text + '</span>').join("") +
             '<span>Happiness ' + before.happinessPct + '% → ' + after.happinessPct +
-                '% · ' + (CityBudget.active()
+                '% · ' + (Island.active()? "Room for "+after.maxPopulation+" residents":CityBudget.active()
                     ? 'Net coins/cycle ' + CityBudget.breakdown(before).net + ' → ' + CityBudget.breakdown(after).net
                     : 'Coins/10s ' + before.coinsPerTick + ' → ' + after.coinsPerTick) + '</span>' +
             (spec.id === "community_hospital" ? '<span>Homes served ' + before.coveredHomes + ' → ' + after.coveredHomes + ' · Blue plots gain coverage</span>' : '');

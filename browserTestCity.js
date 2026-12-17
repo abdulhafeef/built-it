@@ -101,6 +101,7 @@ function build(game, variant) {
 async function prepareTestPage() {
     const html = await (await fetch("index.html")).text();
     page = html.replace("<head>", `<head><script>
+        window.legacyFixture = true;
         addEventListener("error", event => {
             if (event.message) parent.reportBrowserError(event.message);
         });

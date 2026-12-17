@@ -98,7 +98,8 @@ const CityTrade = (() => {
 
     function accept(isStory, offer = null, extra = false) {
         if (order && order.state !== "complete") return false;
-        if (isStory && (CityQuestManager.getActiveQuest()?.id !== "industrial_expansion" ||
+        if(Island.active() && (isStory?Island.level()!==13:Island.level()<15))return false;
+        if (isStory && !Island.active() && (CityQuestManager.getActiveQuest()?.id !== "industrial_expansion" ||
             LivingChapters.progress("industrial_expansion") !== 0)) return false;
         const options = isStory ? [] : offers();
         const choice = offer ? options.find(o=>JSON.stringify(o.items) === JSON.stringify(offer.items) &&
@@ -285,7 +286,7 @@ const CityTrade = (() => {
         if (["arrived", "complete"].includes(order.state)) return [
             "Delivered: " + cargo(),
             "Catalog order value: " + order.value + " coins.",
-            order.isStory ? "Story payout: 250 coins and 100 XP at chapter claim." : "Delivery payout: " + payout() + " coins · 0 XP.",
+            order.isStory ? Island.active()?"Confirm the island plan for your "+Island.rules.grant+"-coin learning grant.":"Story payout: 250 coins and 100 XP at chapter claim." : "Delivery payout: " + payout() + " coins · 0 XP.",
             "Crafting used raw stock. The receipt excludes historical production costs."
         ];
         const { stores, graph } = sites();

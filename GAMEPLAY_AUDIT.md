@@ -2,6 +2,16 @@
 
 This audit follows a fresh city through the City Festival and documents the City Reimagined changes. The examples use synthetic browser saves.
 
+## Code Your City
+
+New players start through a local profile selector. The production boot routine starts after choosing a player. The original seven fixtures request classic boot in an isolated srcdoc page. The guided regression page exercises the profile selector with its own storage object. The classic achievement, challenge and production records still persist. Only confirmed guided applications change the island level.
+
+The optional island record holds the completed lesson count, current question, frozen readings, draft, mistakes, review index, first-order receipt, project funding and accumulated passive support. Per-building occupants share the existing saved grid. Empty capacity can be filled at the next approval. Civic plans fund construction directly, so spending down to zero does not block the opening. A blocked road or missing source still requires a real repair or construction decision.
+
+The factory and inventory link to current requests. A learner can deliver one real batch for the first order and use later batches for projects or sales. The final order debits inventory on dispatch. The receipt advances the story without a second payment. The Festival unlocks repeat shipping and free variations.
+
+Verify the opening by entering 55, retrying with 10, comparing string output, then changing the arrival count in the simulation. Close the preview before applying. Check the old headcount, reload, and approve only once. Verify progress through Academy and Missions. Test recovery and competing tabs only in disposable storage.
+
 ## CITY ALIVE review
 
 - Inspect mode tests the last painted sprites from front to back. Each image crop gets a lazy alpha mask. Ground tools bypass sprite picking. The camera, mirroring and displayed canvas size are applied when interpreting input.

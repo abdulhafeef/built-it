@@ -95,6 +95,7 @@ window.CityUI = (() => {
             action.textContent = el("living-festival-btn").hidden ? "Mayor’s Goals" : "City Festival";
             action.onclick = () => el(el("living-festival-btn").hidden ? "living-goals-btn" : "living-festival-btn").click();
         }
+        if(action.textContent==="Learn the Route Algorithm")action.textContent="Find Milo’s shortest route";
         el("mission-now").hidden=!quest;
         el("mission-now").textContent=action.textContent;
         el("mission-now").onclick=()=>action.click();
@@ -190,9 +191,10 @@ window.CityUI = (() => {
     }
 
     function inventory(panel) {
+        if(Island.active()) Projects.request(panel);
         const stats = city().getCityStats();
         add(panel,"General goods · "+engine().getGoods()+" in stock\nAutomatic output every 10s · +"+stats.goodsPerTick+" made · −"+stats.goodsConsumedPerTick+" used · "+Supply.flow(stats)+
-            "\nSome stores use Goods for revenue. Recipes use raw materials. Collecting a product adds one Good once.");
+            (Island.active()?"\nProject and delivery supplies. Automatic output pauses at 15. Each collected product adds one separately.":"\nSome stores use Goods for revenue. Recipes use raw materials. Collecting a product adds one Good once."));
         add(panel,"Reserved cargo · "+(CityTrade.getOrder()?.state==="dispatched" ? CityTrade.cargo()+" · Held separately" : "No shipment in transit"));
         Projects.link(panel);
         for (const site of CityRoads.get().sites.values()) {
@@ -205,9 +207,13 @@ window.CityUI = (() => {
             const entries = Object.values(catalog);
             const have = entries.filter(m=>Supply.stored(m.id));
             WorkshopView.node(list,"summary",name+" · "+(have.map(m=>m.name+" × "+Supply.stored(m.id)).join(", ") || "None stored")+" · Browse");
+            const locked=WorkshopView.node(list,"details","");
+            WorkshopView.node(locked,"summary","Later unlocks");
             for (const item of [...have,...entries.filter(m=>!have.includes(m))]) {
-                add(list,item.name+" · "+Supply.stored(item.id)+" · "+(item.ingredients?"Uses":"Makes"),()=>browse(item.id));
+                const future=Island.active()&&item.unlockLevel>Supply.level()&&!Supply.stored(item.id);
+                add(future?locked:list,item.name+" · "+(future?"Level "+item.unlockLevel:Supply.stored(item.id))+" · "+(item.ingredients?"Uses":"Makes"),()=>browse(item.id));
             }
+            if(locked.children.length===1)locked.remove();else list.append(locked);
             panel.append(list);
         }
     }
@@ -250,9 +256,9 @@ window.CityUI = (() => {
             const list = el("request-list");
             list.replaceChildren();
             const chapter=LivingChapters.active();
-            if (chapter?.number===3 && LivingChapters.progress(chapter.id)<=1) add(list,"Show water use",LivingChapters.markAudit);
+            if (!Island.active() && chapter?.number===3 && LivingChapters.progress(chapter.id)<=1) add(list,"Show water use",LivingChapters.markAudit);
             Projects.link(list);
-            if (CityBudget.active()) {
+            if (CityBudget.active() && (!Island.active() || Island.level()>=5)) {
                 for (const item of LivingChapters.requests()) {
                     add(list,item.text);
                     add(list,item.label,item.run);

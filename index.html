@@ -7,15 +7,11 @@
     <meta name="theme-color" content="#bae6fd">
     <meta name="description"
         content="BUILD IT! — Isometric Python City-Builder. Master Python coding challenges and construct your living metropolis.">
-    <title>BUILD IT! — Metropolis Builder</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Playfair+Display:wght@500;600;700;800&display=swap"
-        rel="stylesheet">
+    <title>BUILD IT! — Code Your City</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="livingCity.css">
     <link rel="stylesheet" href="cityUI.css">
+    <link rel="stylesheet" href="island.css">
 </head>
 
 <body class="coc-body">
@@ -1159,6 +1155,7 @@
     <dialog id="city-menu" class="living-dialog" aria-labelledby="menu-title">
         <header><h2 id="menu-title"></h2><form method="dialog"><button aria-label="Close menu">Close</button></form></header>
         <section id="python-menu" class="menu-list">
+
             <button id="learn-story" hidden></button>
             <button id="learn-continue" class="primary">Next exercise</button>
             <button id="learn-quick">Quick Practice <small>5 questions</small></button>
@@ -1331,6 +1328,32 @@
     <script src="livingChapterView.js"></script>
     <script src="cityUI.js"></script>
     <script src="academy.js"></script>
+    <dialog id="harbor" class="island-panel">
+        <section>
+            <small>PYTHON • ISLAND WORKSHOP</small>
+            <h1>BUILD IT!</h1>
+            <p>Code your city. Help your neighbors.</p>
+            <label>Local player <select id="profiles"></select></label>
+            <input id="mayor-name" maxlength="24" placeholder="Your island name" aria-label="New local player name">
+            <p id="preview"></p>
+            <button id="sail" class="sea-primary"></button>
+            <button id="guest">Guest island</button>
+            <button id="drill">Free practice</button>
+            <details><summary>Help, settings &amp; backups</summary>
+                <p>Saved on this browser means this profile and device only. Export before clearing browser data. Import the file on another device to create a separate copy. Guest progress lasts until reload.</p>
+                <label><input type="checkbox" id="still"> Reduce motion</label>
+                <button id="export-slot">Export backup</button>
+                <button id="recover-slot">Recover last good copy</button>
+                <label>Import as new island <input type="file" id="import-slot" accept=".json"></label>
+            </details>
+            <p role="alert" id="port-error"></p>
+        </section>
+        <canvas id="postcard" width="900" height="740" aria-hidden="true"></canvas>
+    </dialog>
+    <dialog id="lab" class="island-panel" aria-label="Island workshop"></dialog>
+    <button id="save-indicator" hidden></button>
+    <script src="profiles.js"></script>
+    <script src="island.js"></script>
     <script src="script.js"></script>
 
 </body>

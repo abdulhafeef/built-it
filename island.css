@@ -1,0 +1,49 @@
+.island-panel {box-sizing:border-box;font:600 15px/1.45 "DM Sans",system-ui,sans-serif;color:#153656;background:#fffef7;border:1px solid #ebf7e9;border-radius:24px;padding:22px;width:min(425px,95vw);max-height:94dvh;box-shadow:0 16px 48px #042e5545;margin:auto;overflow:auto}
+.island-panel::backdrop {background:#062a473d}
+.island-panel p,.island-panel h2,.island-panel h3 {margin:10px 0;line-height:1.35}
+.island-panel small {font-size:12px;color:#23685f;letter-spacing:.06em}
+.island-panel button,.island-panel select,.island-panel input:not([type=checkbox]),#save-indicator {color:#164469;background:#e2f1f7;border:1px solid #b8dbe5;border-radius:12px;font:inherit;min-height:42px;padding:8px 12px;max-width:100%;margin:4px 0;cursor:pointer}
+.island-panel button:hover {filter:brightness(.95)}
+.island-panel button:disabled {opacity:.55}
+.island-panel .sea-primary,#sail {color:white;background:#087359;border-color:#096b55}
+.island-panel .sea-primary,#lab>button,.island-panel select,.island-panel input:not([type=checkbox]) {width:100%;box-sizing:border-box}
+.island-panel summary {cursor:pointer;padding:10px 0;color:#126859}
+.island-panel button:focus-visible,.island-panel input:focus-visible {outline:3px solid #ed9c24;outline-offset:1px}
+#harbor {width:min(920px,95vw);padding:0;background:linear-gradient(145deg,#93e8df,#2398bb);border:0}
+#harbor[open] {display:grid;grid-template-columns:minmax(320px,42%) 1fr;align-items:center}
+#harbor::backdrop {background:radial-gradient(ellipse at top,#76ddd3,#1677a4)}
+#harbor section {padding:28px;background:#fffdf5;align-self:stretch}
+#harbor h1 {font:1000 clamp(36px,5vw,62px)/1 system-ui;letter-spacing:-.055em;color:#153c63;text-shadow:0 4px #ffd785;margin:12px 0}
+#harbor #postcard {width:100%;height:auto}
+#port-error {color:#9d3e17}
+#lab header,#lab .choices {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#lab .choices button {flex:1}
+#lab pre {padding:15px;background:#10334a;color:#bcf9dd;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:600 15px/1.55 monospace;margin:10px 0}
+#lab [role=status] {color:#0c634f}
+#lab {margin-left:5vw}
+#save-indicator {position:fixed;z-index:21;left:14px;bottom:12px;min-height:32px;padding:4px 10px;font:700 12px system-ui}
+#save-indicator.unsafe {color:white;background:#a02a18}
+.learning #tracker .chevron,.learning #city-quest-pill-badge {display:none}
+@media (max-width:760px) {
+ #harbor[open] {display:flex;flex-direction:column}
+ #harbor #postcard {order:-1;max-height:21dvh;object-fit:contain}
+ #harbor section {padding:15px}
+ #lab {margin:auto;padding:14px}
+ #save-indicator {bottom:82px;left:6px;font-size:10px;max-width:120px}
+}
+@media(max-height:550px){
+ #harbor #postcard {display:none}
+ #harbor[open] {display:block}
+ .island-panel {padding:12px;font-size:14px}
+}
+.island-loading {position:fixed;bottom:90px;right:16px;z-index:120;background:#fffef7;color:#153656;padding:6px 12px;border-radius:12px;font:600 13px system-ui}
+.family-preview {display:flex;align-items:center;gap:10px;background:#e8f4db;border-radius:14px;padding:8px}
+#lab .family-preview canvas {width:88px;flex-shrink:0}
+#city-menu #learn-story.primary {background:#087359;color:white}
+#city-menu #learn-continue:not(.primary) {font-size:14px;min-height:40px}
+@media(max-height:550px) {
+ #lab pre {font-size:13px;padding:9px;line-height:1.35}
+ #lab h2 {font-size:18px}
+ #lab h3 {font-size:15px}
+ #lab p,#lab h2,#lab h3 {margin:6px 0}
+}

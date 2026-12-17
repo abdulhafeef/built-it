@@ -83,12 +83,18 @@ function cityHome(floors) {
         for (const x of [-4,-2,0,2]) block(x,10,2,2,.7,1.7,...teal);
         return canvas;
     }
+    // Glazed entrance, striped canopy and a rooftop water tank.
     block(-5,8,9.45,2.8,6.1,.6,...teal);
+    for(let x=-5;x<4;x+=2)block(x,8,1,2.8,6.7,.12,...trim);
+    for(const x of [-5,4])block(x,10,.32,.32,1,5.1,...stone);
+    for(const z of [8,21,34]) block(11.45,-7,.85,13,z,.35,...trim);
     block(-11.7,-8.7,23.4,17.4,roof,1,...trim);
     block(-10.8,-7.8,21.6,15.6,roof+1,.15,"#585958","#394548","#696968");
     block(-7,-5,6,5,roof+1,2.4,...stone);
     block(-7.3,-5.3,6.6,5.6,roof+3.4,.4,...trim);
     for (let j=0;j<3;j++) block(-6+j*1.5,0,.75,.2,roof+1.4,1.2,...teal);
+    block(4,2,4,3,roof+1,3.6,...teal);
+    block(3.7,1.7,4.6,3.6,roof+4.6,.42,...trim);
     for(let i=0;i<3;i++) block(1+i*2,-5,1.85,5,roof+1,.55,...teal);
     for (let j=0;j<12;j++) {
         const x=j<6 ? -11+j : j;

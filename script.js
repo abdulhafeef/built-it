@@ -2665,7 +2665,7 @@ const CURRENT_SAVE_VERSION = 1;
 const SafeStorage = {
     getItem(key) {
         try {
-            return localStorage.getItem(key);
+            return Profiles.read(key);
         } catch (e) {
             console.warn("BUILD IT! SafeStorage.getItem error:", e);
             return null;
@@ -2673,7 +2673,7 @@ const SafeStorage = {
     },
     setItem(key, value) {
         try {
-            localStorage.setItem(key, value);
+            Profiles.write(key,value);
             return true;
         } catch (e) {
             console.warn("BUILD IT! SafeStorage.setItem error:", e);
@@ -2682,7 +2682,7 @@ const SafeStorage = {
     },
     removeItem(key) {
         try {
-            localStorage.removeItem(key);
+            Profiles.remove(key);
             return true;
         } catch (e) {
             console.warn("BUILD IT! SafeStorage.removeItem error:", e);
@@ -3302,6 +3302,8 @@ function saveGameProgress() {
 
         const saveData = {
             version: CURRENT_SAVE_VERSION,
+            island: Island.data(),
+            profilePreview: Profiles.preview(),
             timestamp: Date.now(),
             unlockedBuildIndex: unlockedIndex,
             completedLevels: completedLevels.slice(0, BUILDS.length),
@@ -3640,7 +3642,9 @@ function syncSettingsModalUI() {
 
     if (saveStatusEl) {
         const ts = window._lastSaveTimestamp;
-        if (ts) {
+        if (Profiles.temporary()) saveStatusEl.textContent="Guest · temporary session";
+        else if (Profiles.failed()) saveStatusEl.textContent="Write failed · keep this tab open";
+        else if (ts) {
             const d = new Date(ts);
             const hh = String(d.getHours()).padStart(2, "0");
             const mm = String(d.getMinutes()).padStart(2, "0");
@@ -7748,6 +7752,7 @@ if (newGameCancelBtn) {
 if (newGameConfirmBtn) {
     newGameConfirmBtn.addEventListener("click", function () {
         AudioManager.playSound("click");
+        if(Island.active())return document.getElementById("save-indicator").click();
         if (!window.confirm("Permanently reset this city, its buildings and progress? This cannot be undone.")) return;
         closeNewGameModal();
         resetWorldProgressForNewRun();
@@ -7802,10 +7807,9 @@ const settingsSaveNowBtn = document.getElementById("settings-save-now-btn");
 if (settingsSaveNowBtn) {
     settingsSaveNowBtn.addEventListener("click", function () {
         AudioManager.playSound("correct");
-        window._lastSaveTimestamp = Date.now();
-        saveGameProgress();
+        const saved=saveGameProgress();
         syncSettingsModalUI();
-        if (window.showToast) {
+        if (window.showToast && saved && !Profiles.temporary()) {
             window.showToast("", "CITY SAVED", "Your progress & production queues are safely stored locally.", "", "💾");
         }
     });
@@ -8723,6 +8727,7 @@ const CityQuestManager = {
     },
 
     claimActiveQuest: function () {
+        if(Island.active())return false;
         const quest = this.getActiveQuest();
         if (!quest) return null;
 
@@ -8764,6 +8769,7 @@ const CityQuestManager = {
     },
 
     refresh: function () {
+        if (Island.active()) return Island.track();
         const card = document.getElementById("city-quest-card");
         const pillBtn = document.getElementById("city-quest-pill-btn");
         const pillIconEl = document.getElementById("city-quest-pill-icon");
@@ -8993,6 +8999,7 @@ const CityCrisisManager = {
     },
 
     checkMilestones: function () {
+        if(Island.active())return false;
         if (this.state.activeCrisisId || Neighborhood.inProgress() || this.state.ticksSinceLastCrisis < 3) return null;
         const triggered = this.state.triggeredMilestones || [];
         const cityLvl = (window.CityEngine && typeof window.CityEngine.getCityLevel === "function") ? window.CityEngine.getCityLevel() : 1;
@@ -9018,6 +9025,7 @@ const CityCrisisManager = {
     },
 
     onEconomyTick: function () {
+        if(Island.active())return;
         if (this.state.activeCrisisId || Neighborhood.inProgress()) return null;
         this.state.ticksSinceLastCrisis = (this.state.ticksSinceLastCrisis || 0) + 1;
         const milestoneTriggered = this.checkMilestones();
@@ -9086,6 +9094,7 @@ window.triggerCityCrisis = function (typeId) {
     return CityCrisisManager.triggerCrisis(typeId, { force: true });
 };
 
+Profiles.start(function bootCity() {
 // The save loader calls both managers. Register them before restoring the city.
 PythonWorkshop.init();
 Construction.init();
@@ -9123,3 +9132,6 @@ if (window.CityEngine && typeof window.CityEngine.init === "function") {
     if (window.CityCanvas) ConstructionPermits.restoreOwned(window.CityCanvas);
 }
 
+
+Island.init();
+});

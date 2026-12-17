@@ -6,7 +6,7 @@ const LivingLessons = (() => {
     function consumption(groups) {
         const values = Object.values(groups);
         const answer = values.reduce((sum, amount) => sum + amount, 0);
-        return lesson("Lists", "water_audit.py", "Add the readings in kL. The map uses H for housing, W for workplaces, S for services and O for other use, in that order.",
+        return lesson("Lists", "water_audit.py", "Add the readings in kL. The map groups homes, workplaces and utilities. Each contributing site counts once.",
             "consumption = [" + values.join(", ") + "]\nprint(sum(consumption))",
             String(answer), "Add each entry once. sum() totals all the numbers in the list.",
             Object.entries(groups).map(([k,v]) => k+" "+v).join(" · ") + ". sum(consumption) gives " + answer + " kL.");
@@ -34,11 +34,13 @@ const LivingLessons = (() => {
     }
 
     function algorithm() {
-        return { ...lesson("Route algorithms", "route_plan.py", "Select the way to find the route with the fewest road segments.",
-            "# Every road connection counts as one step.",
-            1, "Explore places one step away before moving two steps away.",
-            "Breadth-first search visits the road graph one distance at a time. The first visit to the destination gives a shortest route."),
-            options: ["Follow any road until it ends", "Explore all roads in order of distance from the start", "Ignore turns and drive straight to the destination"] };
+        const start=[...CityRoads.get().roads.values()].find(point=>point.links.length>=2);
+        const roads=start?.links.map(r=>[r.x,r.y])||[[1,0],[0,1]];
+        return { ...lesson("Route algorithms","route_plan.py","Milo starts at ("+(start?.x||0)+", "+(start?.y||0)+"). How many roads are one step away?",
+            "next_roads = "+JSON.stringify(roads)+"\nprint(len(next_roads))",
+            1,"Count the coordinate pairs. Each has the same travel cost.",
+            "Breadth-first search tries every road at one step before two. Tied routes may both be shortest."),
+            options:[String(roads.length-1),String(roads.length),String(roads.length+1)] };
     }
 
     function coverage(distance, range) {
