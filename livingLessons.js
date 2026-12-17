@@ -50,7 +50,7 @@ const LivingLessons = (() => {
 
     function inventory(have, needed) {
         const ready = Object.keys(needed).every(id => (have[id] || 0) >= needed[id]);
-        return lesson("Dictionaries", "inventory.py", "Can the recorded raw stock cover every listed ingredient?",
+        return lesson("Dictionaries", "inventory.py", "From scratch, could these raw materials cover the full list? Ignore finished and queued batches for this exercise.",
             `stock = ${JSON.stringify(have)}\nrequired = ${JSON.stringify(needed)}\nready = all(stock.get(item, 0) >= amount\n            for item, amount in required.items())\nprint(ready)`,
             ready ? "TRUE" : "FALSE", "Look up each ingredient by name. all() needs every comparison to pass.",
             ready ? "Every ingredient is available in the required amount." : "At least one ingredient is below its required amount.");

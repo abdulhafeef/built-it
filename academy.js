@@ -58,13 +58,23 @@ const Academy = (() => {
         el("hud-daily-badge").textContent = DailyBuildManager.isCompletedToday() ? "Completed" : "3 questions";
         const nextQuestion = questions().find(q => !solved(q.id));
         el("learn-continue").textContent = nextQuestion ? "Next exercise · "+topics[nextQuestion.index][0] : "Review a random exercise";
+        if (nextQuestion) el("learn-continue").textContent+=" · "+nextQuestion.task;
+        const story=el("learn-story");
+        const chapter=LivingChapters.active();
+        const practice=chapter && [...el("living-actions").querySelectorAll("button")].find(b=>
+            /Audit Water Use|Fix the Calculation|Debug the Signal|Learn the Route Algorithm|Write the Coverage Rule|Check Stock with Python|Check the Loading Script|Try Python/.test(b.textContent));
+        story.hidden=!practice;
+        if (practice) {
+            story.textContent="Chapter "+chapter.number+" · "+practice.textContent;
+            story.onclick=()=>[...el("living-actions").querySelectorAll("button")].find(b=>b.textContent===practice.textContent)?.click();
+        }
         const list = el("topic-list");
         list.replaceChildren();
         const ledger = ChallengeCredit.getData().filter(r => r.citySeen);
         const seen = new Set(questions().map(q => q.id));
         const records = ledger.filter(r => seen.has(r.id));
         el("learning-total").textContent = records.filter(r => r.solved).length + " recorded practice exercises solved · " +
-            (records.length ? records.filter(r => r.firstCorrect).length + "/" + records.length + " correct on first try" : "Choose a topic to begin") + ". Topic totals include shared Python World answers. Campaign milestones are in Missions.";
+            (records.length ? records.filter(r => r.firstCorrect).length + "/" + records.length + " correct on first try" : "No independent practice recorded yet. Story progress is saved separately") + ". Topic totals include shared Python World answers. Campaign milestones are in Missions.";
         topics.forEach(([name],i) => {
             const group = questions().filter(q => q.index === i);
             const btn = document.createElement("button");

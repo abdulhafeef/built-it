@@ -3359,9 +3359,11 @@ function saveGameProgress() {
             }
         };
 
+        if (!SafeStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(saveData))) return false;
         window._lastSaveTimestamp = saveData.timestamp;
-        SafeStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(saveData));
-        updateStartScreenUI(hasSavedProgress());
+        // A failed repaint cannot undo a successful storage write.
+        try { updateStartScreenUI(hasSavedProgress()); }
+        catch (error) { console.warn("Could not refresh the start screen",error); }
         return true;
     } catch (e) {
         console.warn("BUILD IT! saveGameProgress exception:", e);
@@ -8256,8 +8258,15 @@ function applyPythonChallengeRewards(opts) {
     const earnedXp = Math.max(baseXp, Math.round(baseXp * mult));
     const earnedCoins = Math.max(0, Math.round(baseCoins));
 
+    const previousCheckpoint = checkpointXp;
     totalXp = totalXp + earnedXp;
     checkpointXp = Math.max(checkpointXp, totalXp);
+    // Production has prepared the inventory and queue. Save XP with them before publishing rewards.
+    if (opts?.production && !saveGameProgress()) {
+        totalXp -= earnedXp;
+        checkpointXp = previousCheckpoint;
+        return null;
+    }
     window.totalXp = totalXp;
     window.checkpointXp = checkpointXp;
 
@@ -8275,7 +8284,7 @@ function applyPythonChallengeRewards(opts) {
         window.CityEngine.updateHUD();
     }
 
-    saveGameProgress();
+    if (!opts?.production) saveGameProgress();
     return { earnedXp: earnedXp, earnedCoins: earnedCoins, xpMultiplier: mult };
 }
 window.applyPythonChallengeRewards = applyPythonChallengeRewards;

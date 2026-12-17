@@ -74,7 +74,7 @@ const LivingChapterView = (() => {
             if (section.open) {
                 card.setAttribute("aria-current","step");
                 const objective = document.createElement("p");
-                objective.textContent = byId("mission-brief").textContent;
+                objective.textContent = byId("tracker-detail").textContent+" · "+byId("tracker-action").textContent;
                 summary.after(objective);
             } else if (status === "Locked") {
                 const hint = document.createElement("small");
@@ -127,13 +127,27 @@ const LivingChapterView = (() => {
         if (order.state === "accepted") {
             const production = CityTrade.productionAction();
             if (production) actions.push(action(production.label, reopen(production.run)));
+            else if (order.crates > CityEngine.getGoods()) actions.push(action("Restock General Goods",reopen(()=>document.getElementById("hud-goods-status").click())));
             else if (CityTrade.plan()) actions.push(action("Reserve Goods & Dispatch", reopen(() => {
                 if (CityTrade.reserve()) {
                     previewDelivery();
                     CityTrade.launch();
                 }
             })));
-            else actions.push(action("Connect Store and Customer", reopen(LivingChapters.roads)));
+            else if (order.origin && (!CityRoads.get().sites.has(order.origin) || !CityRoads.get().sites.has(order.destination)))
+                actions.push(action("Address removed · Choose another order",CityTrade.change));
+            else {
+                const store = Supply.facility(order.items[0].id);
+                actions.push(Supply.availability(order.items[0].id).site ?
+                    action("Connect Store and Customer", reopen(LivingChapters.roads)) :
+                    action("Find "+store.name,reopen(()=>WorkshopView.source(order.items[0].id))));
+            }
+            const practice = CityTrade.exercise();
+            if (practice) actions.push(action(practice.label,reopen(practice.run)));
+            if (!order.isStory && !actions.some(a=>a.run===CityTrade.change)) actions.push(action("Change order · No reward",()=>{
+                offerIndex++;
+                CityTrade.change();
+            }));
         }
         if (order.state === "dispatched") {
             if (CityLife.inJourney()) actions.push(action("Finish Delivery", CityLife.finish));
@@ -150,12 +164,43 @@ const LivingChapterView = (() => {
         return actions;
     }
 
+    let offerIndex = 0, extra = false;
     function renderTrade() {
         const order = CityTrade.getOrder();
         list(byId("trade-report"), order ? CityTrade.report() : ["Take a local delivery contract. Finished goods are reserved at dispatch."]);
         const actions = deliveryActions();
         if (order?.state === "arrived") actions.unshift(action("Collect Delivery Payment", CityTrade.complete));
-        if (!order || order.state === "complete") actions.push(action("Accept Local Contract", () => CityTrade.accept(false)));
+        if (!order || order.state === "complete") {
+            const choices = CityTrade.offers();
+            const offer = choices[offerIndex % choices.length];
+            const report = byId("trade-report");
+            if (offer) {
+                const {id,qty} = offer.items[0], bundle = CityTrade.bundle;
+                const sites = CityRoads.get().sites;
+                const address = id => {
+                    const site=sites.get(id);
+                    return site.spec.name+" ("+site.x+", "+site.y+")";
+                };
+                WorkshopView.node(report,"li",qty+" "+Supply.meta(id).name+" · "+offer.value+" coins · "+
+                    address(offer.route.origin)+" → "+address(offer.route.destination));
+                const label = WorkshopView.node(WorkshopView.node(report,"li",""),"label",
+                    " Optional supply crate · "+bundle.goods+" General Goods for +"+bundle.premium+" coins");
+                const check = document.createElement("input");
+                check.type="checkbox";
+                check.checked=extra;
+                check.onchange=()=>{extra=check.checked;renderTrade();report.querySelector("input").focus();};
+                label.prepend(check);
+                actions.push(action("Accept · "+(offer.value+(extra?bundle.premium:0))+" coins on receipt",()=>{
+                    const include = extra;
+                    extra=false;
+                    if (!CityTrade.accept(false,offer,include)) renderTrade();
+                }));
+                if (choices.length>1) actions.push(action("Next offer",()=>{offerIndex++;extra=false;renderTrade();}));
+            } else {
+                WorkshopView.node(report,"li","Connect a shop to a different customer by road. Check materials, factories and production costs.");
+                actions.push(action("Review inventory",()=>{byId("living-trade").close();byId("hud-goods-status").click();}));
+            }
+        }
         byId("trade-actions").replaceChildren(...actions.map((item, i) => button(item, i === 0)));
     }
 
@@ -180,7 +225,7 @@ const LivingChapterView = (() => {
         if (!byId("chapter-map-btn")) return;
         byId("chapter-map-btn").onclick = openMap;
         byId("living-goals-btn").onclick = () => MayorGoalsPanel.openStandalone();
-        byId("living-trade-btn").onclick = () => { renderTrade(); byId("living-trade").showModal(); };
+        byId("living-trade-btn").onclick = () => { extra=false; offerIndex=0; renderTrade(); byId("living-trade").showModal(); };
         byId("living-festival-btn").onclick = openFestival;
         byId("route-apply").onclick = () => {
             if (!LivingChapters.storeRoute(byId("route-from").value, byId("route-to").value)) {

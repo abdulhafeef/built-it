@@ -59,6 +59,12 @@ Academy practice previously paid 50 coins for each success. First solutions now 
 - The Trade Desk uses repeatable recipes and reports catalog value. Historical production costs cannot be reconstructed. A shipment keeps its original building IDs until arrival or cargo return.
 - Browser saves belong to a single local profile and origin. There is no cross-tab transaction coordinator. Use one game tab at a time.
 
+## Manufacturing and delivery accounting
+
+A stored Planks batch and a Nails batch can fund a bench with five General Goods, remain available for an order, or sell for 42 + 36 = 78 coins. Dispatch removes products and any selected crate from spendable inventory in the same save. A return restores both. The five-coin premium values each extra Good at one coin, adding about 14% to a single 36-coin Nails shipment. It requires five units and a successful delivery. The chapter payout and municipal budget stay independent.
+
+A missing legacy raw inventory receives starter quantities. A present inventory with missing keys counts those materials as zero. Unnumbered buildings retain their original coordinate-based queue keys. Stationary artwork is cached above 60 objects on canvases up to four million pixels. Courier travel and rotating mill equipment use live depth sorting. A filled road square uses continuous paving because the courier graph has no circular lanes.
+
 ## Verification
 
 A fresh city reached the festival through visible controls, including the production waits, test journey, hospital placement, delivery and chapter claims. The isolated returning-city checks also verified road repair without replacing the active crisis or buying a second tower. At widths from 320 to 1920 pixels, the suite checks the actual element under the center of each primary control. Camera checks derive the percentage from the active renderer and cover the separate SVG fallback.

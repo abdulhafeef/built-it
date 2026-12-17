@@ -14,17 +14,37 @@
 
 ---
 
+## Manufacturing and neighborhood projects
+
+Open **City → Inventory** or tap a factory or store. Choose **Makes** on a material or **Uses** on a product to explore the catalog. A missing ingredient opens a capable factory or shows its price and placement forecast. Use **Back** to return to your recipe. City level unlocks materials, while each factory has its own equipment. The Small Factory makes Metal and Wood. Minerals start at the Basic Factory.
+
+Factory slots run in parallel. A store works through its queue in order and spends inputs when you queue a batch. **Collect ready** collects only finished jobs at the current building. Collection awards XP and adds each product to storage with a one-time General Goods credit. **Sell 1** pays the displayed coins. General Goods, materials, products and dispatched cargo have separate balances.
+
+After claiming **The first order**, open **Neighborhood Projects** in Missions or Inventory, or inspect an eligible lot. Pin one request, compare the two pictures and review the costs. Confirmation spends five General Goods plus the listed products.
+
+| Improvement | Eligible lot | Products |
+|---|---|---|
+| Porch bench | Cottage or Bungalow | 1 Planks and 1 Nails |
+| Brick entrance path | Townhouse or City Apartment | 1 Bricks |
+| Planted courtyard | Flowerbed Garden | 1 Tree Saplings |
+
+The change follows the building through moves and flips. Demolition removes it. The resident thanks you once. Projects give no additional income, XP or happiness.
+
+Chapter 6 needs two batches of Planks and one of Nails. With one of each stored, make two Wood together in 20 seconds, collect both, then craft and collect one Planks batch in 25 seconds. The optional Python shopping exercise uses a snapshot and pays no extra credit. The live list accounts for stored products and jobs already underway.
+
+After Industrial Expansion, choose **City → Trade Desk**. Review the producer, customer and price. Choose another offer for free before dispatch. An optional crate adds five General Goods to the shipment and five coins to the receipt. Dispatch removes the cargo from available inventory. If the route breaks, reconnect the original addresses or return the cargo before arrival. Collect payment once after delivery.
+
 ## CITY ALIVE
 
 Tap a roof, balcony or wall to inspect a building. The gold marker points to the selected sprite. Open **Details** for services, coordinates (if enabled) and adjacency. **Flip** or **R** mirrors the artwork. Moving and placing still use the plot under the pointer.
 
 Choose **Build → Roads & landscaping → Draw road**. A tap lays a single road for 10 coins. For a longer route, drag through neighboring plots, then confirm the quote. The preview marks new tiles with +, existing roads with = and blocked plots with ×. A gap or obstruction blocks the entire purchase. Escape or Cancel discards the plan. Local streets by homes have greener verges and fewer markings. All streets use the same road network.
 
-**City** shows budget, collection time, utility demand and capacity, satisfaction, coverage and goods. A disconnected utility offers a road or a free move. **Missions** shows requests from the same homes marked on the map. The chapter path keeps past chapters available for review. In the water audit, the letters above buildings identify housing (H), workplaces (W), services (S) and other use (O). The readings stay fixed for the exercise. Live capacity determines whether the city passes verification.
+**City** shows budget, collection time, utility demand and capacity, satisfaction, coverage and goods. A disconnected utility offers a road or a free move. **Missions** shows requests from the same homes marked on the map. The chapter path keeps past chapters available for review. During the first two Water for Everyone objectives, choose **Show water use** for a map legend and symbols on participating sites. Select **Done** or press Escape to leave. Yellow exclamation marks open resident requests. The yellow triangle points to the selected building. The readings stay fixed for the exercise. Live capacity determines whether the city passes verification.
 
 ### Save compatibility
 
-The only new persisted field is `livingChapters.audit`. It defaults to null and holds four nonnegative integer readings named Housing, Workplaces, Services and Other after the first audit starts. Earlier saves keep their original chapter progress and service history. Road previews, selection masks and feedback are temporary. Housing still uses one plot per building. The original IDs, costs, quotas, occupancy and production rules are unchanged.
+The save includes frozen water questions in `livingChapters.audit` and `livingChapters.reserve`, optional building fields `project` and `projectPinned`, and the order’s `crates` quantity. Earlier contracts default to zero crates. Earlier saves keep their original chapter progress and service history. Road previews, selection masks and feedback are temporary. Housing still uses one plot per building. The original IDs, costs, quotas, occupancy and production rules are unchanged.
 
 Start with a cottage and a crossroads. Predict the output of a housing budget, use the grant to move two families in, then follow the tracker to a working factory and store. Each chapter uses a Python concept to solve a problem you can see on the map.
 
@@ -124,6 +144,8 @@ After Industrial Expansion, open the **City Festival** to unlock a trophy and th
 built-it/
 ├── assets/                 # IsoCity-adapted sprite sheets, water texture & building sprites
 ├── ATTRIBUTION.md          # Third-party asset and MIT license attribution (IsoCity)
+├── manufacturing.js        # Supply calculations, source guidance and production controls
+├── projects.js             # Resident requests, previews and project purchases
 ├── cityCanvas.js           # Isometric Canvas renderer, Shop logic, Move mode, roads and camera
 ├── cityHomes.js            # Original townhouse and apartment artwork
 ├── cityEngine.js           # City progression, utilities, resources, economy heartbeat & HUD sync
@@ -167,7 +189,9 @@ Open `http://localhost:8000/` in your browser to play. Autosaves belong to the b
 - `http://localhost:8000/legacy_test.html` checks Mayor’s Legacy saves, achievement and goal progression, and Trophy Room layout at desktop and mobile sizes.
 - `http://localhost:8000/reimagined_test.html` checks the returning city, roof selection, road quotes, saved water audits, service recovery, mobile controls, camera, Python Academy, production and navigation.
 
-For development, use an isolated browser profile and run the six suites sequentially.
+- `http://localhost:8000/combined_test.html` checks manufacturing, projects, old queue keys, storage failures, delivery accounting, utility overlays, paved junctions and cached sprites.
+
+For development, use an isolated browser profile and run all seven suites sequentially.
 
 ---
 

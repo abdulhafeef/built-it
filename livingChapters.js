@@ -21,6 +21,8 @@ const LivingChapters = (() => {
         const before = raw?.waterBefore;
         const readings = ["powerDemand", "powerCapacity", "waterDemand", "waterCapacity"];
         return {
+            reserve: ["waterDemand","waterCapacity"].every(key=>Number.isSafeInteger(raw?.reserve?.[key]) && raw.reserve[key]>=0) ?
+                {waterDemand:raw.reserve.waterDemand,waterCapacity:raw.reserve.waterCapacity} : null,
             steps, audit, waterBefore: before && readings.every(key => Number.isSafeInteger(before[key]) && before[key] >= 0)
                 ? Object.fromEntries(readings.map(key => [key, before[key]])) : null,
             from: typeof raw?.from === "string" ? raw.from.slice(0, 120) : "",
@@ -89,13 +91,12 @@ const LivingChapters = (() => {
             canAnswer: () => active()?.id === chapter.id && progress(chapter.id) === step,
             onCorrect: () => {
                 after();
-                if (chapter.number === 3 && step === 0) markAudit();
-                else if (chapter.number === 3) CityLife.audit([]);
+                if (chapter.number === 3) CityLife.audit([]);
                 const target = [...CityRoads.get().sites.values()].find(site => site.spec.id === variant);
                 if (target) city().spawnFloatingPopup(target.x,target.y,"✓ "+puzzle.topic,"#ffe293");
                 return { feedback: "Correct. " + puzzle.explanation,
                 completion: { title: "Objective complete", message: chapter.number === 3 && step === 0 ?
-                    "Look for the group initials above the buildings, then compare supply and demand." :
+                    "Your readings are saved. Use Show water use to see the sites, or check the reserve." :
                     "Report sent to "+chapter.speaker.split(" · ")[0]+".",
                     label: "Continue Assignment", action: PythonWorkshop.close } };
             }
@@ -116,8 +117,14 @@ const LivingChapters = (() => {
         ["industry","commerce"].includes(kind) ? "Workplaces" : kind === "services" ? "Services" : "Other";
 
     function markAudit() {
-        CityLife.audit(city().getCityStats().rates.filter(r => r.stats.waterDemand).map(r =>
-            ({x:r.x,y:r.y,label:groupOf(r.stats.spec.toolId)[0]})));
+        city().setTool("select");
+        city().dismissInspector();
+        CityUI.expand(false);
+        const symbols = {Housing:"⌂",Workplaces:"⚒",Services:"⚡",Other:"◆"};
+        CityLife.audit(city().getCityStats().rates.filter(r=>r.stats.waterDemand).map(r=>{
+            const group=groupOf(r.stats.spec.toolId);
+            return {x:r.x,y:r.y,label:symbols[group],group:group==="Services"?"Utilities":group};
+        }));
         city().render();
     }
 
@@ -170,14 +177,19 @@ const LivingChapters = (() => {
                     data.waterBefore = utility();
                     saveGameProgress();
                 }
-                markAudit();
+                CityLife.audit([]);
                 quiz(chapter, step, LivingLessons.consumption(data.audit), "service_water");
-            })] };
+            }),action("Show water use",markAudit)] };
         }
         if (step === 1) return { notes, actions: [action("Fix the Calculation", () => {
-            const now = utility();
+            if (!data.reserve) {
+                const {waterDemand,waterCapacity}=utility();
+                data.reserve={waterDemand,waterCapacity};
+                saveGameProgress();
+            }
+            const now=data.reserve;
             quiz(chapter, step, LivingLessons.shortage(now.waterDemand, now.waterCapacity), "service_water");
-        })] };
+        }),action("Show water use",markAudit)] };
         if (live.waterCapacity > live.waterDemand) notes.push((live.waterCapacity-live.waterDemand)+" kL spare");
         notes.push(...CityUI.disconnected().map(r => r.text));
         if (data.waterBefore) notes.push("Before: " + utilityReport(data.waterBefore));
@@ -324,6 +336,8 @@ const LivingChapters = (() => {
                 quiz(chapter, step, LivingLessons.loading(order.items.reduce((sum, item) => sum + item.qty, 0)), "shop_supplies",
                     () => CityTrade.loadingCheck())));
             if (queued) actions.push(production);
+            const exercise = CityTrade.exercise();
+            if (exercise) actions.push(exercise);
             if (!production && order?.loadingChecked) actions.push(action("Check Finished Stock", () => advance(chapter.id, step)));
         }
         if (step === 3) {
@@ -383,7 +397,7 @@ const LivingChapters = (() => {
         };
         if (chapter.number === 3) {
             const s = utility(), gap = s.waterCapacity-s.waterDemand;
-            if (step >= 2 && gap >= 0 && s.powerShortage) return "Our taps are running, but the pumps need electricity too. We’re "+(s.powerDemand-s.powerCapacity)+" MW short. Let’s check the grid before we invite anyone else in.";
+            if (step >= 2 && gap > 0 && s.powerShortage) return "Our taps are running, but the pumps need electricity too. We’re "+(s.powerDemand-s.powerCapacity)+" MW short. Let’s check the grid before we invite anyone else in.";
             if (step >= 2 && stable()) return "Leena’s filling the kettle again. Both meters are within their limits. Will you sign off on the readings?";
             if (step === 1 && data.audit) return "We’ve counted the water going out. The controller subtracts the two readings in the wrong order. Can you check the line before we use it?";
             if (gap < 0) return "We’re drawing water faster than we can supply it. Which part of town uses the most? I’ve put the meter readings in a Python list.";
@@ -431,7 +445,7 @@ const LivingChapters = (() => {
         city()?.render();
     }
 
-    return { quests, active, describe, progress, place, roads, storeRoute, routePath, showCoverage, chapterClaimed,
+    return { quests, markAudit, active, describe, progress, place, roads, storeRoute, routePath, showCoverage, chapterClaimed,
         issue, requests, story, title, resident: tile => issue(tile)?.text || "", festivalEligible, finishFestival, validate, getData: () => validate(data),
         setData: value => { data = validate(value); CityLife.reset(); },
         festivalEarned: () => data.festival, routeSelection: () => ({ from: data.from, to: data.to }) };

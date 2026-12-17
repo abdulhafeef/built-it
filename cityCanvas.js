@@ -127,7 +127,8 @@
     // ========================================================================
     // 3. ISOCITY ASSET LOADER & SPRITE SHEET REGISTRY (renderConfig.ts + buildingSprite.ts)
     // ========================================================================
-    const images = { town: cityHome(3), flats: cityHome(6) };
+    const images = { town: cityHome(3), flats: cityHome(6),
+        grove:lotArt("grove"), meadow:lotArt("meadow"), garden:lotArt("garden") };
     const assetSources = {
         sprites_main: "assets/sprites_red_water_new.webp",
         sprites_dense: "assets/sprites_red_water_new_dense.webp",
@@ -158,10 +159,9 @@
                 if (key === "sprites_main" && typeof window.renderStartSpriteGallery === "function") {
                     window.renderStartSpriteGallery();
                 }
+                // The last paint may be the only one after a reduced-motion reload.
+                if (loadedCount >= total) assetsLoaded = true;
                 if (onReady) onReady();
-                if (loadedCount >= total) {
-                    assetsLoaded = true;
-                }
             };
             img.onerror = () => {
                 console.warn(`CityCanvas: Asset ${src} failed to load, will use procedural fallback.`);
@@ -244,10 +244,10 @@
         // --- DECORATIONS ---
         nature_tree:          { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 3, scale: 1.00, rowShift: 0.2080, cropBottom: 0.2236, bottomAnchor: 1.000, anchorTileY: 0.68 },
         tree:                 { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 3, scale: 1.00, rowShift: 0.2080, cropBottom: 0.2236, bottomAnchor: 1.000, anchorTileY: 0.68 },
-        decor_fir:            { sheet: "sprites_parks", cols: 5, rows: 6, col: 4, row: 5, scale: 1.02, rowShift: 0.0352, cropBottom: 0.0420, bottomAnchor: 1.000 },
-        decor_wildflowers:    { sheet: "sprites_farm",  cols: 5, rows: 6, col: 2, row: 0, scale: 1.02, rowShift: 0.0820, cropBottom: 0.0654, bottomAnchor: 1.000 },
+        decor_fir:            { sheet: "grove", cols:1, rows:1, col:0, row:0, scale:1/.96, bottomAnchor:1 },
+        decor_wildflowers:    { sheet: "meadow", cols:1, rows:1, col:0, row:0, scale:1/.96, bottomAnchor:1 },
         garden_plaza:         { sheet: "sprites_main",  cols: 5, rows: 6, col: 0, row: 1, scale: 1.02, rowShift: 0.2012, cropBottom: 0.1650, bottomAnchor: 1.000 },
-        decor_garden_beds:    { sheet: "sprites_parks", cols: 5, rows: 6, col: 0, row: 5, scale: 1.02, rowShift: 0.0350, cropBottom: 0.0450, bottomAnchor: 1.000 },
+        decor_garden_beds:    { sheet: "garden", cols:1, rows:1, col:0, row:0, scale:1/.96, bottomAnchor:1 },
         decor_playground:     { sheet: "sprites_parks", cols: 5, rows: 6, col: 3, row: 0, scale: 1.02, rowShift: 0.1553, cropBottom: 0.1357, bottomAnchor: 1.000 },
         park_tech:            { sheet: "sprites_main",  cols: 5, rows: 6, col: 1, row: 1, scale: 1.02, rowShift: 0.2686, cropBottom: 0.2295, bottomAnchor: 1.000 }
     };
@@ -339,6 +339,31 @@
             destWidth: Math.round(destWidth),
             destHeight: Math.round(destHeight)
         };
+    }
+
+    // Bake each combination once. Catalog, hit mask, placement and inspector share the pixels.
+    const lotVariants = new Map();
+    function lotSprite(id, building) {
+        const spec = ISOCITY_MAIN_SPRITES[id];
+        const detail = id === "shop_supplies" ? "awning" : id === "factory_small" ? "freight" :
+            building?.project && Projects.design(building)?.id === building.project ? building.project : null;
+        if (!detail) return spec;
+        const key = id+"_"+detail;
+        if (lotVariants.has(key)) return lotVariants.get(key);
+        const base = getIsoSpriteLayout(spec,0,0);
+        if (!base) return spec;
+        const canvas = document.createElement("canvas");
+        const rise = Math.max(14,-base.drawY);
+        canvas.width=320;
+        canvas.height=(38+rise)*5;
+        const ctx=canvas.getContext("2d");
+        ctx.scale(5,5);
+        ctx.drawImage(base.img,base.sx,base.sy,base.sw,base.sh,base.drawX,base.drawY+rise,base.destWidth,base.destHeight);
+        ctx.drawImage(lotArt(detail),0,rise-14,64,52);
+        images[key]=canvas;
+        const combined={sheet:key,cols:1,rows:1,col:0,row:0,scale:1/.96,bottomAnchor:1};
+        lotVariants.set(key,combined);
+        return combined;
     }
 
     // Record only painted objects. Read each source crop once, on first tap.
@@ -1190,7 +1215,7 @@
             shopTab: "decorations",
             category: "Decorations",
             name: "Wildflowers",
-            subtitle: "Sunny Sunflower Patch",
+            subtitle: "Mixed Meadow",
             icon: "🌻",
             unlockLevel: 1,
             cost: 35,
@@ -1206,7 +1231,7 @@
             shopTab: "decorations",
             category: "Decorations",
             name: "Flowerbed Garden",
-            subtitle: "Wood-Trim Planters",
+            subtitle: "Bench & Twin Borders",
             icon: "🌷",
             unlockLevel: 1,
             cost: 60,
@@ -2984,6 +3009,7 @@
         // Categorized Construction Shop & Placement Banner Controls
         // --------------------------------------------------------------------
         openShop(tabId = null) {
+            CityLife.audit([]);
             const modal = document.getElementById("city-shop-modal");
             const shopBtn = document.getElementById("hud-shop-btn");
             if (!modal) return;
@@ -3013,7 +3039,7 @@
             else this.openShop();
         },
 
-        renderShopSpriteThumb(canvas, itemId) {
+        renderShopSpriteThumb(canvas, itemId, building = null) {
             if (!canvas || typeof canvas.getContext !== "function") return;
             const ctx = canvas.getContext("2d");
             if (!ctx) return;
@@ -3031,7 +3057,7 @@
             ctx.scale(dpr, dpr);
 
             const mapKey = itemId === "nature_tree" ? "tree" : itemId;
-            const sp = ISOCITY_MAIN_SPRITES[mapKey];
+            const sp = lotSprite(mapKey,building);
             const sheet = sp ? images[sp.sheet] : null;
             if (sp && sheet && (sheet.complete || sheet.getContext) && (sheet.naturalWidth > 0 || sheet.width > 0)) {
                 const sheetW = sheet.naturalWidth || sheet.width;
@@ -3048,6 +3074,7 @@
                 const dx = Math.round((w - dw) / 2);
                 const dy = Math.round((h - dh) / 2);
                 ctx.imageSmoothingEnabled = true;
+                if (building?.rotation % 2) { ctx.translate(w,0); ctx.scale(-1,1); }
                 ctx.drawImage(sheet, sx, sy, sw, sh, dx, dy, dw, dh);
                 return;
             }
@@ -3181,7 +3208,7 @@
             const needs = window.CityEngine.services;
             const recommend = issues.length || needs.waterShortage || needs.powerShortage;
             gridEl.innerHTML = waterToolCardHtml + (recommend ?
-                '<button class="shop-advice" type="button">✓ ' + (issues[0]?.text || "Review shortages before expanding") + ' · Utilities →</button>' : "") +
+                '<button class="shop-advice" type="button">! ' + (issues[0]?.text || "Review shortages before expanding") + ' · Utilities →</button>' : "") +
                 rawItems.map(entry => {
                 if (entry && typeof entry === "object" && entry.header) {
                     return `<div class="shop-section-divider">${entry.header}</div>`;
@@ -3404,6 +3431,7 @@
         },
 
         setTool(tool, guided = false) {
+            CityLife.audit([]);
             RoadPlan.cancel();
             this.cancelGesture();
             Construction.cancel();
@@ -3496,10 +3524,10 @@
             if (this.selectedTool === "road") {
                 const buildActive = this.roadSubMode === "build";
                 const removeActive = this.roadSubMode === "remove";
-                const labelText = buildActive ? `Build Road (${ROAD_BUILD_COST} 🪙)` : "Remove Road (Free)";
+                const labelText = buildActive ? `Tap or drag · ${ROAD_BUILD_COST} coins/tile` : "Remove Road (Free)";
                 subbar.innerHTML = `
                     <div class="dock-subbar-pill coc-placing-pill" role="group" aria-label="Road Tool Mode">
-                        <span class="coc-placing-text">🛣️ Placing: <strong>${labelText}</strong></span>
+                        <span class="coc-placing-text"><strong>${labelText}</strong></span>
                         <button type="button" id="subbar-road-build" class="dock-subbar-btn ${buildActive ? "active" : ""}" aria-pressed="${buildActive}">
                             <span>Build Road</span>
                         </button>
@@ -3641,6 +3669,7 @@
         },
 
         showInspector(building, x, y) {
+            CityLife.audit([]);
             if (!this.inspectorEl) return;
 
             const rate = this.getCityStats().rates.find(entry => entry.x === x && entry.y === y);
@@ -3669,6 +3698,7 @@
             const outputSummary = outputParts.join(" • ") || spec.shortEffect;
             const request = LivingChapters.issue(this.grid[y]?.[x]);
             const resident = request?.text;
+            const project = Projects.unlocked() && Projects.design(building);
 
             const utilParts = [];
             if (stats.powerDemand > 0) utilParts.push(`-${stats.powerDemand} MW`);
@@ -3733,6 +3763,7 @@
                     </div>
                     ${resident ? `<p class="resident-request">${resident}</p>` : ""}
                     <div class="inspector-actions" style="flex-wrap: wrap;">
+                        ${project ? `<button id="inspect-project">${project.title}${building.project ? " · Finished" : " →"}</button>` : ""}
                         ${upgrade ? `<button id="inspect-upgrade">Upgrade · ${upgrade} coins</button>` : ""}
                         ${isProductionBuilding ? `
                         <button type="button" id="inspector-production-btn" class="inspector-action-btn produce">
@@ -3756,7 +3787,8 @@
             this.inspectorEl.scrollTop = 0;
             CityUI.expand(false);
 
-            this.renderShopSpriteThumb(document.getElementById("inspector-thumb"),spec.id);
+            if (project) document.getElementById("inspect-project").onclick = () => Projects.preview(this.grid[y][x]);
+            this.renderShopSpriteThumb(document.getElementById("inspector-thumb"),spec.id,building);
             const panel = this.inspectorEl.getBoundingClientRect();
             const pos = gridToScreen(x,y);
             const cx = this.camera.x + (pos.screenX+32)*this.camera.zoom;
@@ -3900,21 +3932,7 @@
             }
         },
 
-        render() {
-            if (!this.ctx || !this.canvas) return;
-
-            const ctx = this.ctx;
-            const width = this.canvas.width / this.dpr;
-            const height = this.canvas.height / this.dpr;
-
-            // Reset transform & clear
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-
-            // Scale by DPR & preserve IsoCity pixel-crisp sprite rendering
-            ctx.scale(this.dpr, this.dpr);
-            ctx.imageSmoothingEnabled = false;
-
+        drawSky(ctx,width,height) {
             // Bright Clean Daytime Sky-to-Meadow Horizon Backdrop (Clash of Clans daylight island feel)
             const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
             bgGrad.addColorStop(0, "#7dd3fc");
@@ -3959,6 +3977,22 @@
                 ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
                 ctx.fill();
             });
+        },
+
+        render() {
+            if (!this.ctx || !this.canvas) return;
+
+            const ctx = this.ctx;
+            const width = this.canvas.width / this.dpr;
+            const height = this.canvas.height / this.dpr;
+
+            // Reset transform & clear
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+            // Scale by DPR & preserve IsoCity pixel-crisp sprite rendering
+            ctx.scale(this.dpr, this.dpr);
+            ctx.imageSmoothingEnabled = false;
 
             // Apply camera transform
             ctx.save();
@@ -3974,7 +4008,10 @@
                 layer.width = this.canvas.width;
                 layer.height = this.canvas.height;
                 const ground = layer.getContext("2d");
+                ground.scale(this.dpr,this.dpr);
+                this.drawSky(ground,width,height);
                 ground.setTransform(ctx.getTransform());
+                this.objectKey=null;
                 this.drawIslandShadow(ground);
                 this.drawIslandCliffs(ground);
                 this.waterTiles = this.drawTerrainTiles(ground);
@@ -4787,22 +4824,16 @@
             }
             if (roadTiles.length === 0) return;
 
-            // Detect non-overlapping 2x2 road clusters for grassy roundabout islands
-            const roundabouts = [];
-            const roundaboutEdges = new Set();
-            for (let y = 0; y < this.gridSize - 1; y++) {
-                for (let x = 0; x < this.gridSize - 1; x++) {
-                    if (this.hasRoad(x, y) && this.hasRoad(x + 1, y) && this.hasRoad(x, y + 1) && this.hasRoad(x + 1, y + 1)) {
-                        const overlaps = roundabouts.some(rb => Math.abs(rb.x - x) <= 1 && Math.abs(rb.y - y) <= 1);
-                        if (!overlaps) {
-                            roundabouts.push({ x, y, cx: x + 1, cy: y + 1 });
-                            roundaboutEdges.add(`${x},${y}`);
-                            roundaboutEdges.add(`${x + 1},${y}`);
-                            roundaboutEdges.add(`${x},${y + 1}`);
-                            roundaboutEdges.add(`${x + 1},${y + 1}`);
-                        }
-                    }
-                }
+            // Join every fully paved square, including overlaps in long parallel runs.
+            // A loop around an unpaved tile must leave the actual plot untouched.
+            const joins = [];
+            const interior = new Set();
+            const degree = (x,y) => Number(this.hasRoad(x-1,y))+Number(this.hasRoad(x+1,y))+
+                Number(this.hasRoad(x,y-1))+Number(this.hasRoad(x,y+1));
+            for (const {x,y} of roadTiles) {
+                if (!this.hasRoad(x+1,y) || !this.hasRoad(x,y+1) || !this.hasRoad(x+1,y+1)) continue;
+                joins.push({x,y});
+                for (const dx of [0,1]) for (const dy of [0,1]) interior.add((x+dx)+","+(y+dy));
             }
 
             ctx.save();
@@ -4870,30 +4901,16 @@
             ctx.lineWidth = 0.84;
             ctx.stroke();
 
-            // Merge 2x2 intersection plazas cleanly before asphalt overlay
-            for (let i = 0; i < roundabouts.length; i++) {
-                const rb = roundabouts[i];
-                ctx.fillStyle = ROAD_COLORS.CURB_OUTER;
-                ctx.fillRect(rb.x + 0.08, rb.y + 0.08, 1.84, 1.84);
-            }
-
             traceNetworkPaths();
             ctx.strokeStyle = ROAD_COLORS.SIDEWALK;
             ctx.lineWidth = 0.78;
             ctx.stroke();
 
-            for (let i = 0; i < roundabouts.length; i++) {
-                const rb = roundabouts[i];
-                ctx.fillStyle = ROAD_COLORS.SIDEWALK;
-                ctx.fillRect(rb.x + 0.11, rb.y + 0.11, 1.78, 1.78);
-            }
-
-            // ================================================================
             traceNetworkPaths(true);
             ctx.strokeStyle = "#c8d7ad";
             ctx.lineWidth = .76;
             ctx.stroke();
-            // PASS 2: Medium-Grey Asphalt, Crosswalks, Centerlines & Roundabouts
+            // Asphalt and markings follow the same road graph as deliveries.
             // ================================================================
             traceNetworkPaths();
             ctx.strokeStyle = ROAD_COLORS.CURB_INNER;
@@ -4905,11 +4922,8 @@
             ctx.lineWidth = 0.50;
             ctx.stroke();
 
-            for (let i = 0; i < roundabouts.length; i++) {
-                const rb = roundabouts[i];
-                ctx.fillStyle = ROAD_COLORS.ASPHALT;
-                ctx.fillRect(rb.x + 0.25, rb.y + 0.25, 1.50, 1.50);
-            }
+            ctx.fillStyle = ROAD_COLORS.ASPHALT;
+            for (const {x,y} of joins) ctx.fillRect(x+.5,y+.5,1,1);
 
             // Dashed centerlines on straight segments & curves, plus crosswalks at T/4-way junctions
             if (this.camera.zoom >= 0.48) {
@@ -4922,22 +4936,22 @@
                     const s = this.hasRoad(x + 1, y);
                     const w = this.hasRoad(x, y + 1);
                     const conn = (n ? 1 : 0) + (e ? 1 : 0) + (s ? 1 : 0) + (w ? 1 : 0);
-                    const inRoundabout = roundaboutEdges.has(`${x},${y}`);
-
-                    // Zebra crosswalks at T-junctions & 4-way intersections (outside 2x2 roundabout interiors)
-                    if (conn >= 3 && !inRoundabout) {
+                    const joined = interior.has(x+","+y);
+                    // Cross only external approaches, never the shared edge of two junctions.
+                    if (conn >= 3) {
+                        const approach = (a,b) => degree(a,b) < 3 && !interior.has(a+","+b);
                         ctx.fillStyle = ROAD_COLORS.LANE_MARKING;
                         const offsets = [-0.18, -0.075, 0.03, 0.135];
                         offsets.forEach(off => {
-                            if (n) ctx.fillRect(x + 0.04, cy + off, 0.11, 0.055);
-                            if (s) ctx.fillRect(x + 0.85, cy + off, 0.11, 0.055);
-                            if (e) ctx.fillRect(cx + off, y + 0.04, 0.055, 0.11);
-                            if (w) ctx.fillRect(cx + off, y + 0.85, 0.055, 0.11);
+                            if (n && approach(x-1,y)) ctx.fillRect(x + 0.04, cy + off, 0.11, 0.055);
+                            if (s && approach(x+1,y)) ctx.fillRect(x + 0.85, cy + off, 0.11, 0.055);
+                            if (e && approach(x,y-1)) ctx.fillRect(cx + off, y + 0.04, 0.055, 0.11);
+                            if (w && approach(x,y+1)) ctx.fillRect(cx + off, y + 0.85, 0.055, 0.11);
                         });
                         continue;
                     }
 
-                    if (inRoundabout || local(x,y)) continue;
+                    if (joined || local(x,y)) continue;
 
                     ctx.save();
                     ctx.strokeStyle = ROAD_COLORS.CENTER_LINE;
@@ -4966,56 +4980,7 @@
                     ctx.restore();
                 }
 
-                // 2x2 Road Cluster Grassy / Curbed Roundabout Islands
-                for (let i = 0; i < roundabouts.length; i++) {
-                    const { cx, cy } = roundabouts[i];
-
-                    // Subtle circular lane guide on asphalt
-                    ctx.save();
-                    ctx.strokeStyle = "rgba(241, 245, 249, 0.55)";
-                    ctx.lineWidth = 0.036;
-                    ctx.setLineDash([0.11, 0.09]);
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, 0.46, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.restore();
-
-                    // Raised concrete curb ring
-                    ctx.fillStyle = ROAD_COLORS.CURB_OUTER;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, 0.31, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    ctx.fillStyle = ROAD_COLORS.SIDEWALK;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, 0.28, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    ctx.fillStyle = ROAD_COLORS.CURB_INNER;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, 0.22, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // Lush grassy roundabout center
-                    ctx.fillStyle = ROAD_COLORS.ROUNDABOUT_GRASS;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, 0.20, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // Central manicured shrub & blossom
-                    ctx.fillStyle = ROAD_COLORS.ROUNDABOUT_RIM;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, 0.095, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    ctx.fillStyle = "#fde047";
-                    ctx.beginPath();
-                    ctx.arc(cx - 0.03, cy - 0.02, 0.03, 0, Math.PI * 2);
-                    ctx.arc(cx + 0.035, cy + 0.02, 0.028, 0, Math.PI * 2);
-                    ctx.fill();
-                }
             }
-
             ctx.restore();
         },
 
@@ -5062,11 +5027,11 @@
                 const { screenX, screenY } = gridToScreen(this.selectedTile.x, this.selectedTile.y);
 
                 traceTileDiamond(ctx, screenX, screenY, 0.5);
-                ctx.fillStyle = "rgba(100, 200, 255, 0.30)";
+                ctx.fillStyle = "rgba(100, 200, 255, 0.11)";
                 ctx.fill();
 
-                ctx.strokeStyle = "#60a5fa";
-                ctx.lineWidth = 2.0;
+                ctx.strokeStyle = "#fff0a4";
+                ctx.lineWidth = 1.6;
                 ctx.stroke();
             }
 
@@ -5112,7 +5077,39 @@
                 }
             }
 
-            renderQueue.push(...CityLife.drawItems());
+            // A crowded stationary neighborhood is expensive to composite on every
+            // smoke frame. Do not flatten moving equipment or courier depth order.
+            const actors=CityLife.drawItems();
+            const cache=assetsLoaded && renderQueue.length>60 && !actors.length &&
+                this.canvas.width*this.canvas.height<=4000000 &&
+                !renderQueue.some(item=>item.tile.building?.variantId==="factory_feed_mill");
+            const scene=ctx;
+            const composite=()=>{
+                scene.save();
+                scene.resetTransform();
+                scene.drawImage(this.objectLayer,0,0);
+                scene.restore();
+            };
+            if (cache) {
+                const now=Date.now();
+                const state=renderQueue.map(({x,y,tile})=>{
+                    const b=tile.building;
+                    const jobs=window.CityEngine?.productionQueues?.[b?.id];
+                    return [x,y,b?.id,b?.variantId || b?.type || tile.decorVariant,b?.rotation,b?.tier,b?.project,
+                        jobs?.length,jobs?.filter(job=>job.endTimestamp<=now).length];
+                });
+                const key=JSON.stringify([state,this.selectedTile,this.selectedBuilding?.id,CityLife.auditing()]);
+                if (key===this.objectKey) return composite();
+                this.objectKey=key;
+                const layer=this.objectLayer ||= document.createElement("canvas");
+                if (layer.width!==this.canvas.width) layer.width=this.canvas.width;
+                if (layer.height!==this.canvas.height) layer.height=this.canvas.height;
+                ctx=layer.getContext("2d");
+                ctx.resetTransform();
+                ctx.clearRect(0,0,layer.width,layer.height);
+                ctx.setTransform(scene.getTransform());
+            } else this.objectKey=null;
+            renderQueue.push(...actors);
             renderQueue.sort((a, b) => {
                 if (a.depth !== b.depth) return a.depth - b.depth;
                 return a.y - b.y;
@@ -5134,7 +5131,7 @@
             painted = null;
             const picked = this.selectedBuilding && this.painted.find(p =>
                 p.x === this.selectedTile?.x && p.y === this.selectedTile?.y);
-            if (picked && this.selectedTool === "select") {
+            if (picked && this.selectedTool === "select" && !CityLife.auditing()) {
                 ctx.save();
                 ctx.translate(picked.drawX + picked.destWidth/2, picked.drawY);
                 ctx.fillStyle = "#ffd86a";
@@ -5149,6 +5146,7 @@
                 ctx.stroke();
                 ctx.restore();
             }
+            if (cache) composite();
         },
 
         // Soft diamond-clipped contact shadow directly under placed buildings & foliage (never bleeds over adjacent roads)
@@ -5237,7 +5235,7 @@
             if (variantId === "industry_foundry" && tier >= 2) spriteKey = "industry_t2";
             if (variantId === "education_academy" && tier === 3) spriteKey = "education_t3";
 
-            const spriteSpec = ISOCITY_MAIN_SPRITES[spriteKey] || ISOCITY_MAIN_SPRITES.house_small;
+            const spriteSpec = lotSprite(spriteKey,building) || ISOCITY_MAIN_SPRITES.house_small;
             if (drawIsoSheetSprite(ctx, spriteSpec, screenX, screenY, tx, ty, true, rot)) {
                 if (!isPreview && building) {
                     this.drawBuildingProductionBadge(ctx, screenX, screenY, building, tx, ty);
@@ -5273,7 +5271,7 @@
             const spec = resolveBuildingSpec(building);
             if (spec.toolId !== "industry" && spec.toolId !== "commerce") return;
             const key = this.getBuildingQueueKey(building, tx, ty);
-            const summary = window.CityEngine.getQueueSummaryForBuilding(key, spec.id, building.tier || building.level || 1, spec.toolId);
+            const summary = Supply.queue({id:key,spec,tile:{building}});
             this.queueReady ||= new WeakMap();
             const prev = this.queueReady.get(building);
             this.queueReady.set(building,summary?.readyCount || 0);
@@ -5282,7 +5280,8 @@
 
             const isReady = summary.readyCount > 0;
             const cx = screenX + TILE_WIDTH * 0.5;
-            const cy = screenY - 12;
+            if (this.selectedBuilding === building || CityLife.auditing()) return;
+            const cy = (painted?.at(-1)?.drawY ?? screenY)-10;
             const label = isReady ? `✓ ${summary.readyCount}` : `⏳ ${summary.activeCount}`;
 
             ctx.save();
@@ -5523,6 +5522,8 @@
                         if (tile.building && typeof tile.building === "object") {
                             const b = Object.assign({}, tile.building);
                             const spec = resolveBuildingSpec(b);
+                            // Preserve the original queue key when migrating an unnumbered site.
+                            b.id = this.getBuildingQueueKey(b,sx,sy);
                             b.variantId = b.variantId || spec.id;
                             b.type = b.type || spec.id;
                             b.toolId = b.toolId || spec.toolId;

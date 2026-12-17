@@ -9,8 +9,9 @@ const CityBalance = (() => {
     function utility(demand, capacity, unit) {
         const shortage = Math.max(0, demand - capacity);
         const tone = shortage ? "short" : demand >= capacity * 0.9 ? "near" : "healthy";
-        return { shortage, tone, text: shortage ? "Shortage: " + shortage + " " + unit
-            : tone === "near" ? "Near capacity" : "Capacity sufficient" };
+        const reserve = Math.max(0,capacity-demand);
+        return { shortage, reserve, tone, text: shortage ? shortage+" "+unit+" short" :
+            reserve+" "+unit+" spare · "+(tone==="near"?"Near limit":"Healthy") };
     }
 
     function happinessText(stats) {

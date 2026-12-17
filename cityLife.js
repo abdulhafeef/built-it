@@ -108,6 +108,27 @@ const CityLife = (() => {
         ctx.restore();
     }
 
+    const legend = document.getElementById("water-legend");
+    function showAudit(values) {
+        if (!values.length && !audit.length) return;
+        audit=values;
+        pins=[];
+        legend.hidden=!values.length;
+        legend.querySelector("span").textContent=[...new Set(values.map(v=>v.label+" "+v.group))].join(" · ");
+        if (values.length) legend.querySelector("button").focus();
+        window.CityCanvas?.requestRender();
+    }
+    legend.querySelector("button").onclick=()=>showAudit([]);
+    document.addEventListener("keydown",event=>{
+        if (audit.length && event.key==="Escape") {
+            event.preventDefault();
+            showAudit([]);
+        }
+    },true);
+    document.addEventListener("click",event=>{
+        if (audit.length && event.target.closest("button,summary")) showAudit([]);
+    },true);
+
     function labels(ctx, painted, selected) {
         pins = [];
         if (!audit.length && !requests.length) return;
@@ -115,12 +136,23 @@ const CityLife = (() => {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "bold 9px sans-serif";
+        const pointer=selected && painted.find(p=>p.x===CityCanvas.selectedTile?.x && p.y===CityCanvas.selectedTile?.y);
         for (const item of audit.length ? audit : requests) {
             const site = item.home || item;
             if (selected && item.home?.tile.building === selected) continue;
             const art = painted.find(p => p.x === site.x && p.y === site.y);
             if (!art) continue;
-            const x = art.drawX + art.destWidth/2 + 9, y = art.drawY - 4;
+            const x = art.drawX + art.destWidth/2 + (item.home ? 9 : 0);
+            let y = art.drawY - 7;
+            const nearPointer=()=>pointer && Math.abs(pointer.drawX+pointer.destWidth/2-x)<14 && Math.abs(pointer.drawY-6-y)<14;
+            while (nearPointer() || pins.some(p=>Math.hypot(p.x-x,p.y-y)<14)) y-=14;
+            if (y<art.drawY-7) {
+                ctx.strokeStyle="#244258";
+                ctx.beginPath();
+                ctx.moveTo(x,art.drawY);
+                ctx.lineTo(x,y);
+                ctx.stroke();
+            }
             ctx.fillStyle = item.home ? "#ffe18b" : "#d8f6ff";
             ctx.strokeStyle = "#224561";
             ctx.lineWidth = 1;
@@ -194,10 +226,10 @@ const CityLife = (() => {
         window.CityCanvas?.render();
         window.CityQuestManager?.refresh();
     });
-    return { enabled, update, overlay, labels, audit: values => { audit = values; },
-        pinAt: (wx,wy) => pins.findLast(p => Math.hypot(wx-p.x,wy-p.y)<=6)?.site, drawItems, draw, launch, finish, setMode, getMode: () => mode,
+    return { enabled, update, overlay, labels, audit: showAudit, auditing:()=>audit.length>0,
+        pinAt: (wx,wy) => pins.findLast(p => Math.hypot(wx-p.x,wy-p.y)<=Math.max(6,12/CityCanvas.camera.zoom))?.site, drawItems, draw, launch, finish, setMode, getMode: () => mode,
         route: path => { highlight = path; }, mark: values => { marked = values; },
         previewCoverage: values => { previewMarks = values; }, requestPins: values => { requests = values; },
         festival: (value, seconds = Infinity) => { festival = value; festivalEnd = time + seconds; },
-        inJourney: () => Boolean(trip), reset: () => { trip = null; highlight = []; marked = []; previewMarks = null; requests = []; pins = []; audit = []; festival = false; graph = null; } };
+        inJourney: () => Boolean(trip), reset: () => { trip = null; highlight = []; marked = []; previewMarks = null; requests = []; pins = []; showAudit([]); festival = false; graph = null; } };
 })();

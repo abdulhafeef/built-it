@@ -30,7 +30,7 @@ const CityRoads = (() => {
             }
         }
         for (const point of roads.values()) point.links = neighbors(point.x, point.y, roads);
-        const signature = [...roads.keys()].join(";") + "|" + [...sites.values()].map(s => s.id + ":" + key(s.x, s.y)).join(";");
+        const signature = [...roads.keys()].join(";") + "|" + [...sites.values()].map(s => s.id + ":" + s.spec.id + ":" + key(s.x, s.y)).join(";");
         if (cached?.grid === city.grid && cached.signature === signature) {
             dirty = false;
             return cached;
@@ -135,7 +135,7 @@ const RoadPlan = (() => {
     function show(ready) {
         quote = review();
         bar.hidden = !ready && points.length < 2;
-        bar.querySelector("output").textContent = [quote.summary,quote.problem].filter(Boolean).join(" · ");
+        bar.querySelector("output").textContent = [ready ? "Review road" : "Planning road",quote.summary,quote.problem].filter(Boolean).join(" · ");
         bar.querySelector("button").disabled = !ready || !!quote.problem;
         city().requestRender();
     }

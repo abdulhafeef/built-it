@@ -5,7 +5,7 @@ const Neighborhood = (() => {
     const byId = id => document.getElementById(id);
     const hasBuilding = id => window.CityCanvas?.getPlacedVariantCount(id) > 0;
     const homes = () => window.CityCanvas?.countConnectedHouses() || 0;
-    const hasPlanks = () => window.CityEngine?.getFinishedInventory().planks > 0;
+    const hasPlanks = () => Supply.stored("planks")>0;
     const solved = (state, id) => state.solvedMissions.includes(id);
     const quests = [
         {
@@ -139,12 +139,14 @@ const Neighborhood = (() => {
             return action("Your store is cutting planks. Keep building while the crew works.",
                 "View queue · " + engine.formatDurationSec(seconds), open(site));
         }
-        if (engine.getRawInventory().wood < 2) {
-            const factory = buildings("factory_small")[0];
-            if (!factory) return build("factory_small", "Rebuild the sawmill to produce more wood.");
-            return action("You need two wood. Start and collect wood batches at the factory.", "Open factory", open(factory));
+        const wood = Supply.availability("wood",Supply.meta("planks").ingredients.wood);
+        if (wood.missing) {
+            if (!wood.site) return build("factory_small", "Rebuild the sawmill to produce more wood.");
+            return action("Wood · "+wood.available+" stored, "+wood.pending+" pending, "+wood.ready+" ready.",
+                "Open factory",()=>WorkshopView.source("wood",wood.qty,()=>WorkshopView.source("planks")));
         }
-        const store = stores[0];
+        const best=Supply.availability("planks").site;
+        const store = stores.find(s=>s.key===best?.id) || stores[0];
         if (!store) return build("shop_supplies", "Build a store to turn wood into planks.");
         return action("Turn two wood into a batch of planks for the carpenter.", "Craft planks · 2 wood", () => {
             const result = engine.startCommercialCraft(store.key, "shop_supplies", "planks");

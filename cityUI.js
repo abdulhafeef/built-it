@@ -34,7 +34,7 @@ window.CityUI = (() => {
             el(id).classList.toggle("alert",warn);
         };
         set("menu-budget",CityBudget.display(stats));
-        set("menu-stock",engine().getGoods() + " goods · every 10s");
+        set("menu-stock",engine().getGoods()+" in stock · "+Supply.flow(stats));
         set("menu-services",stats.happinessPct + "% happy · " + stats.coveredHomes + " homes covered");
         for (const [key,unit] of [["power","MW"],["water","kL"]]) {
             const used=s[key+"Demand"], cap=s[key+"Capacity"];
@@ -95,6 +95,10 @@ window.CityUI = (() => {
             action.textContent = el("living-festival-btn").hidden ? "Mayor’s Goals" : "City Festival";
             action.onclick = () => el(el("living-festival-btn").hidden ? "living-goals-btn" : "living-festival-btn").click();
         }
+        el("mission-now").hidden=!quest;
+        el("mission-now").textContent=action.textContent;
+        el("mission-now").onclick=()=>action.click();
+        el("view-current").textContent=chapter ? "Read "+chapter.speaker.split(" · ")[0]+"’s story" : "Assignment details";
         expand(expanded);
     }
 
@@ -136,11 +140,24 @@ window.CityUI = (() => {
 
     function utilityReport(panel, stats) {
         const s = stats.services;
-        add(panel,stats.happinessPct + "% happiness · " + CityBalance.happinessText(stats.happiness));
-        for (const [label, key, unit] of [["Power","power","MW"],["Water","water","kL"]]) {
-            const used = s[key+"Demand"], cap = s[key+"Capacity"];
-            add(panel,label + " " + used + "/" + cap + " " + unit + " · " + CityBalance.utility(used,cap,unit).text +
-                (used > cap ? " · −12 happiness" : ""));
+        const {normal,penalty}=stats.happiness;
+        const details=WorkshopView.node(panel,"details","");
+        WorkshopView.node(details,"summary",stats.happinessPct+"% happiness"+(penalty ? " · −"+penalty+" from utilities" : " · No utility penalty"));
+        add(details,"Base "+normal+"% − "+penalty/12+" shortages × 12 points = "+stats.happinessPct+"% (minimum 25%). Syntax Outbreak is separate.");
+        const limited=disconnected(stats);
+        for (const [label,key,unit,id] of [["Power","power","MW","service_solar"],["Water","water","kL","service_water"]]) {
+            const used=s[key+"Demand"], cap=s[key+"Capacity"];
+            const status=CityBalance.utility(used,cap,unit);
+            const offline=limited.some(d=>d.id===id);
+            const box=WorkshopView.node(panel,"section","","meter "+status.tone);
+            WorkshopView.node(box,"strong",label+" · "+status.text);
+            const meter=WorkshopView.node(box,"progress","");
+            meter.max=Math.max(used,cap,1);
+            meter.value=used;
+            meter.setAttribute("aria-label",label+" demand");
+            meter.setAttribute("aria-valuetext",used+" of "+cap+" "+unit);
+            WorkshopView.node(box,"small",used+" demand / "+cap+" capacity in "+unit+
+                (!cap?" · Offline":offline?" · Road-limited":status.shortage?" · Undersupplied":""));
         }
         for (const { site, text } of disconnected(stats)) {
             add(panel,text);
@@ -149,28 +166,49 @@ window.CityUI = (() => {
             if (open) add(panel, "Connect Road · " + city().ROAD_COST + " coins per tile", () => focusSite(site, "road"));
             add(panel,"Move Building · Free", () => focusSite(site, "move"));
         }
+        const compare=WorkshopView.node(panel,"details","");
+        WorkshopView.node(compare,"summary","Compare upgrades and new utilities");
+        const forecast = s => "Power "+s.powerDemand+"/"+s.powerCapacity+" MW · Water "+s.waterDemand+"/"+s.waterCapacity+" kL";
+        const plot=city().grid.flat().find(t=>t.type==="grass" && !t.building && city().isBuildingRoadConnected(t.x,t.y));
+        for (const id of ["service_solar","service_water"]) {
+            const spec=city().CATALOG[id];
+            for (const site of CityRoads.get().sites.values()) {
+                if (site.spec.id!==id) continue;
+                const b=site.tile.building, price=spec.upgradeCosts[b.tier-1];
+                if (!price) continue;
+                const next=city().getCityStats({x:site.x,y:site.y,building:{...b,tier:b.tier+1}});
+                add(compare,"Upgrade "+spec.name+" ("+site.x+", "+site.y+") · "+price+" coins\n"+forecast(next.services));
+                add(compare,city().canSpendCoins(price)?"Inspect upgrade":"Review funding",()=>focusSite(site));
+            }
+            const reason=Construction.eligibility(city(),spec);
+            add(compare,"New "+spec.name+" · "+spec.cost+" coins\n"+(reason || (plot ?
+                "Roadside example · "+forecast(Construction.project(city(),spec,plot.x,plot.y).after.services) : "Check access on an open plot.")));
+            if (!reason) add(compare,"Preview "+spec.name+" placement",()=>city().selectCatalogItem(id,true));
+        }
         add(panel,"Browse Utilities", () => city().openShop("community"));
         add(panel,"Healthcare · " + stats.coveredHomes + " homes within " + CityRoads.range + " road steps", LivingChapters.showCoverage);
     }
 
-    function source(material) {
-        const site = [...CityRoads.get().sites.values()].find(s => s.spec.toolId === "industry" &&
-            engine().getFactoryAllowedMaterials(s.spec.id, s.tile.building.tier || 1).some(m => m.id === material));
-        if (site) engine().openProductionPanel(site.tile.building, site.x, site.y);
-        else city().openShop("factories");
-    }
-
     function inventory(panel) {
-        add(panel,"General goods · " + engine().getGoods() + "\nFactories supply these every 10 seconds. Stores can turn them into revenue.");
-        const stock = (values, catalog) => Object.entries(values).filter(([key,n]) => n && catalog[key])
-            .map(([key,n]) => catalog[key].name + " × " + n).join(" · ") || "None in storage";
-        add(panel,"Raw materials · Collect from factories\n" + stock(engine().getRawInventory(), RAW_MATERIALS));
-        add(panel,"Crafted products · Sell or deliver from stores\n" + stock(engine().getFinishedInventory(), COMMERCIAL_RECIPES));
-        const reserved = CityTrade.getOrder()?.state === "dispatched";
-        add(panel,"Reserved cargo · " + (reserved ? CityTrade.stock().map(i => i.name + " × " + i.qty).join(", ") + "\nHeld separately until arrival or return." : "No shipment in transit"));
+        const stats = city().getCityStats();
+        add(panel,"General goods · "+engine().getGoods()+" in stock\nAutomatic output every 10s · +"+stats.goodsPerTick+" made · −"+stats.goodsConsumedPerTick+" used · "+Supply.flow(stats)+
+            "\nSome stores use Goods for revenue. Recipes use raw materials. Collecting a product adds one Good once.");
+        add(panel,"Reserved cargo · "+(CityTrade.getOrder()?.state==="dispatched" ? CityTrade.cargo()+" · Held separately" : "No shipment in transit"));
+        Projects.link(panel);
         for (const site of CityRoads.get().sites.values()) {
             if (["industry","commerce"].includes(site.spec.toolId)) add(panel,site.spec.name + " · Open queue", () =>
-                engine().openProductionPanel(site.tile.building,site.x,site.y));
+                WorkshopView.openSite(site,null,()=>details("inventory")));
+        }
+        const browse = id => WorkshopView.listItem(id,()=>{WorkshopView.close();details("inventory");});
+        for (const [name,catalog] of [["Raw materials",RAW_MATERIALS],["Crafted products",COMMERCIAL_RECIPES]]) {
+            const list = document.createElement("details");
+            const entries = Object.values(catalog);
+            const have = entries.filter(m=>Supply.stored(m.id));
+            WorkshopView.node(list,"summary",name+" · "+(have.map(m=>m.name+" × "+Supply.stored(m.id)).join(", ") || "None stored")+" · Browse");
+            for (const item of [...have,...entries.filter(m=>!have.includes(m))]) {
+                add(list,item.name+" · "+Supply.stored(item.id)+" · "+(item.ingredients?"Uses":"Makes"),()=>browse(item.id));
+            }
+            panel.append(list);
         }
     }
 
@@ -178,14 +216,17 @@ window.CityUI = (() => {
         if (menu.open && section === "city-menu-links") overview(stats);
         if (!menu.open || section !== "city-details") return;
         const panel = el(section);
-        const index = [...panel.children].indexOf(document.activeElement);
+        const index = [...panel.querySelectorAll("button,summary")].indexOf(document.activeElement);
+        const open = [...panel.querySelectorAll("details")].map(d=>d.open);
         panel.replaceChildren();
         if (panel.dataset.kind === "inventory") inventory(panel);
         else utilityReport(panel,stats);
-        if (index >= 0) panel.children[index]?.focus({preventScroll:true});
+        panel.querySelectorAll("details").forEach((d,i)=>d.open=Boolean(open[i]));
+        if (index >= 0) panel.querySelectorAll("button,summary")[index]?.focus({preventScroll:true});
     }
 
     function details(kind) {
+        el("city-details").replaceChildren();
         el("city-details").dataset.kind = kind;
         show("city-details", kind === "inventory" ? "Inventory" : "Utilities & satisfaction");
         refreshDetails(city().getCityStats());
@@ -208,9 +249,13 @@ window.CityUI = (() => {
         el("nav-missions").onclick = () => {
             const list = el("request-list");
             list.replaceChildren();
+            const chapter=LivingChapters.active();
+            if (chapter?.number===3 && LivingChapters.progress(chapter.id)<=1) add(list,"Show water use",LivingChapters.markAudit);
+            Projects.link(list);
             if (CityBudget.active()) {
                 for (const item of LivingChapters.requests()) {
-                    add(list,item.text + " · " + item.label,item.run);
+                    add(list,item.text);
+                    add(list,item.label,item.run);
                 }
             }
             show("missions-menu","Missions");
@@ -233,5 +278,5 @@ window.CityUI = (() => {
             if (e.key === "Escape") expand(false);
         });
     }
-    return {init, navigation, track, expand, services, disconnected, refreshDetails, source, focusSite};
+    return {init, navigation, track, expand, services, disconnected, refreshDetails, source:WorkshopView.source, focusSite};
 })();

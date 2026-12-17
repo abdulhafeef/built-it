@@ -200,7 +200,7 @@ const PythonWorkshop = (() => {
             if (!dialog.open || !q || check.disabled || !session.canAnswer()) return;
             const correct = chooseAnswer(q, input);
             if (session.academy) ChallengeCredit.record(q.id,q.type,correct);
-            else ChallengeCredit.workshop(q, correct);
+            else if (!session.practiceOnly) ChallengeCredit.workshop(q, correct);
             if (!correct) {
                 const choice = byId("workshop-controls").querySelector('input[name="workshop-option"]:checked')?.value;
                 const answer = q.lines ? lineOrder.map(i => q.lines[i]).join("\n")

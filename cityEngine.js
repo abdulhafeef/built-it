@@ -222,11 +222,11 @@
     const COMMERCIAL_RECIPES = {
         // 1. Building Supplies Store (Lvl 1)
         nails: {
-            id: "nails", name: "Nails", icon: "🪡", storeId: "shop_supplies",
+            id: "nails", name: "Nails", icon: "🔩", storeId: "shop_supplies",
             ingredients: { metal: 2 }, durationSec: 20, coinValue: 36, xpReward: 14, unlockLevel: 1
         },
         planks: {
-            id: "planks", name: "Planks", icon: "🪵", storeId: "shop_supplies",
+            id: "planks", name: "Planks", icon: "▤", storeId: "shop_supplies",
             ingredients: { wood: 2 }, durationSec: 25, coinValue: 42, xpReward: 16, unlockLevel: 1
         },
         bricks: {
@@ -2938,7 +2938,7 @@
             if (elGoods) elGoods.textContent = this.getGoods().toLocaleString();
             if (elIncomeRate) {
                 elIncomeRate.textContent = CityBudget.display(cStats) +
-                    (cStats.goodsPerTick ? ` · +${cStats.goodsPerTick} 📦/10s` : "");
+                    " · Goods "+Supply.flow(cStats);
             }
             CityBudget.render(cStats);
             window.CityUI?.refreshDetails(cStats);
@@ -3096,7 +3096,7 @@
             this.rawInventory = Object.assign({}, DEFAULT_RAW_INVENTORY);
             if (state.rawInventory && typeof state.rawInventory === "object") {
                 Object.keys(RAW_MATERIALS).forEach(matId => {
-                    const v = state.rawInventory[matId];
+                    const v = state.rawInventory[matId] ?? 0;
                     if (typeof v === "number" && Number.isFinite(v) && v >= 0) {
                         this.rawInventory[matId] = Math.floor(v);
                     }
@@ -3511,8 +3511,14 @@
             return { maxSlots, readyCount, activeCount, slots };
         },
 
+        materialDuration(mat, profile) {
+            return Math.max(5, Math.round(mat.durationSec * (profile.speedMultiplier || 1)));
+        },
+
         startFactoryProduction(queueKey, variantId, materialId, tier = 1) {
             const mat = RAW_MATERIALS[materialId];
+            const site = CityRoads.get()?.sites.get(queueKey);
+            if (site && (site.spec.id!==variantId || site.spec.toolId!=="industry")) return {ok:false, reason:"Select a matching factory."};
             if (!mat) return { ok: false, reason: "Unknown raw material." };
             const factoryProfile = this.getFactoryProfile(variantId, tier);
             if (!this.isMaterialAllowedInFactory(variantId, materialId, tier)) {
@@ -3527,12 +3533,13 @@
             if (queue.length >= maxSlots) {
                 return { ok: false, reason: `All ${maxSlots} factory slots are full.` };
             }
-            if (mat.coinCost > 0 && !this.spendCodeCoins(mat.coinCost)) {
+            if (mat.coinCost > this.getCodeCoins()) {
                 return { ok: false, reason: `Requires ${mat.coinCost} CodeCoins.` };
             }
 
             const now = Date.now();
-            const effectiveDurationSec = Math.max(5, Math.round(mat.durationSec * (factoryProfile.speedMultiplier || 1.0)));
+            this.economy.codeCoins -= mat.coinCost;
+            const effectiveDurationSec = this.materialDuration(mat,factoryProfile);
             const entry = {
                 uid: `fac_${materialId}_${now}_${Math.floor(Math.random() * 10000)}`,
                 mode: "factory",
@@ -3545,11 +3552,31 @@
                 poweredCoinBonus: factoryProfile.poweredCoinBonus || 0
             };
             queue.push(entry);
+            if (!window.saveGameProgress()) {
+                queue.pop();
+                this.economy.codeCoins += mat.coinCost;
+                return {ok:false,reason:"Couldn’t save the job. Nothing spent. Try again."};
+            }
             this.updateHUD();
-            if (window.CityCanvas && typeof window.CityCanvas.render === "function") window.CityCanvas.render();
-            if (window.saveGameProgress) window.saveGameProgress();
+            window.CityCanvas?.render();
             if (window.AudioManager) window.AudioManager.playSound("click");
             return { ok: true, slot: entry };
+        },
+
+        _takeBatch(queueKey, queue, idx, inventory) {
+            const before={...inventory}, coins=this.getCodeCoins(), goods=this.getGoods();
+            const [slot]=queue.splice(idx,1);
+            if (!queue.length) delete this.productionQueues[queueKey];
+            return () => {
+                queue.splice(idx,0,slot);
+                this.productionQueues[queueKey]=queue;
+                this.economy.codeCoins=coins;
+                this.economy.goods=goods;
+                for (const id of Object.keys(inventory)) if (!Object.hasOwn(before,id)) delete inventory[id];
+                Object.assign(inventory,before);
+                CityCanvas.notifyUser("Collection paused","Couldn’t save. Your batch is still ready.","!");
+                return {ok:false,reason:"Couldn’t save. Try collecting again."};
+            };
         },
 
         collectFactoryProduction(queueKey, slotUid) {
@@ -3557,13 +3584,13 @@
             const idx = queue.findIndex(s => s.uid === slotUid);
             if (idx < 0) return { ok: false, reason: "Slot not found." };
             const slot = queue[idx];
+            if (!RAW_MATERIALS[slot.itemId]) return {ok:false,reason:"Select a factory job."};
             const now = Date.now();
             if (now < slot.endTimestamp) {
                 return { ok: false, reason: "Still producing." };
             }
 
-            queue.splice(idx, 1);
-            if (queue.length === 0 && this.productionQueues) delete this.productionQueues[queueKey];
+            const rollback=this._takeBatch(queueKey,queue,idx,this.getRawInventory());
             const mat = RAW_MATERIALS[slot.itemId];
             const qty = slot.qty || 1;
             const rawInv = this.getRawInventory();
@@ -3572,18 +3599,17 @@
             const baseXp = mat ? (mat.xpReward || 5) : 5;
             const xp = Math.max(baseXp, Math.round(baseXp * (1 + (slot.bonusPct || 0) / 100)));
             if (slot.poweredCoinBonus > 0) {
-                this.addCodeCoins(slot.poweredCoinBonus);
+                this.economy.codeCoins+=slot.poweredCoinBonus;
             }
             const suffix = slot.poweredCoinBonus > 0 ? ` (+${slot.poweredCoinBonus} 🪙)` : "";
-            this._awardProductionXp(xp, `+${qty} ${mat ? mat.name : slot.itemId}${suffix}`);
-
-            if (window.CityCanvas && typeof window.CityCanvas.render === "function") window.CityCanvas.render();
-            this.updateHUD();
-            if (window.saveGameProgress) window.saveGameProgress();
+            if (!this._awardProductionXp(xp, `+${qty} ${mat ? mat.name : slot.itemId}${suffix}`)) return rollback();
+            window.CityCanvas?.render();
             return { ok: true, itemId: slot.itemId, qty };
         },
 
         startCommercialCraft(queueKey, variantId, recipeId) {
+            const site = CityRoads.get()?.sites.get(queueKey);
+            if (site && (site.spec.id!==variantId || site.spec.toolId!=="commerce")) return {ok:false,reason:"Select a matching store."};
             const resolvedRecipeId = LEGACY_COMMERCIAL_RECIPE_MAP[recipeId] || recipeId;
             const rec = COMMERCIAL_RECIPES[resolvedRecipeId];
             if (!rec) return { ok: false, reason: "Unknown recipe." };
@@ -3606,11 +3632,14 @@
             const rawInv = this.getRawInventory();
             const reqEntries = Object.entries(rec.ingredients || {});
             for (const [matId, needed] of reqEntries) {
-                if ((rawInv[matId] || 0) < needed) {
+                if (Supply.stored(matId) < needed) {
                     const mat = RAW_MATERIALS[matId];
                     return { ok: false, reason: `Need ${needed} ${mat ? mat.name : matId}.` };
                 }
             }
+
+            const warning=Supply.inputWarning(rec);
+            if (warning && !window.confirm(warning+"\nUse these materials anyway?")) return {ok:false,reason:"Materials kept for your order."};
 
             // Consume raw ingredients
             for (const [matId, needed] of reqEntries) {
@@ -3630,9 +3659,13 @@
                 endTimestamp: startTs + rec.durationSec * 1000
             };
             queue.push(entry);
+            if (!window.saveGameProgress()) {
+                queue.pop();
+                for (const [id,n] of reqEntries) rawInv[id]+=n;
+                return {ok:false,reason:"Couldn’t save the job. Nothing spent. Try again."};
+            }
             this.updateHUD();
-            if (window.CityCanvas && typeof window.CityCanvas.render === "function") window.CityCanvas.render();
-            if (window.saveGameProgress) window.saveGameProgress();
+            window.CityCanvas?.render();
             if (window.AudioManager) window.AudioManager.playSound("click");
             return { ok: true, slot: entry };
         },
@@ -3642,23 +3675,23 @@
             const idx = queue.findIndex(s => s.uid === slotUid);
             if (idx < 0) return { ok: false, reason: "Craft job not found." };
             const slot = queue[idx];
+            if (!COMMERCIAL_RECIPES[LEGACY_COMMERCIAL_RECIPE_MAP[slot.itemId] || slot.itemId]) return {ok:false,reason:"Select a store job."};
             const now = Date.now();
             if (now < slot.endTimestamp) {
                 return { ok: false, reason: "Still crafting." };
             }
 
-            queue.splice(idx, 1);
-            if (queue.length === 0 && this.productionQueues) delete this.productionQueues[queueKey];
+            const rollback=this._takeBatch(queueKey,queue,idx,this.getFinishedInventory());
             const recId = LEGACY_COMMERCIAL_RECIPE_MAP[slot.itemId] || slot.itemId;
             const rec = COMMERCIAL_RECIPES[recId];
             const qty = slot.qty || 1;
             const finInv = this.getFinishedInventory();
             finInv[recId] = (finInv[recId] || 0) + qty;
-            this.addGoods(qty);
+            this.economy.goods+=qty;
 
             let bonusNote = "";
             if (rec && rec.bonusCoinsOnCollect > 0) {
-                this.addCodeCoins(rec.bonusCoinsOnCollect);
+                this.economy.codeCoins+=rec.bonusCoinsOnCollect;
                 bonusNote += ` +${rec.bonusCoinsOnCollect} 🪙`;
             }
             if (rec && rec.yieldsBonusItem) {
@@ -3666,17 +3699,14 @@
                 if (pool.length > 0) {
                     const pick = pool[Math.floor(Math.random() * pool.length)];
                     finInv[pick.id] = (finInv[pick.id] || 0) + 1;
-                    this.addGoods(1);
+                    this.economy.goods++;
                     bonusNote += ` + 1 ${pick.icon} ${pick.name}!`;
                 }
             }
 
             const xp = rec ? (rec.xpReward || 10) : 10;
-            this._awardProductionXp(xp, `+${qty} ${rec ? rec.name : recId}${bonusNote}`);
-
-            if (window.CityCanvas && typeof window.CityCanvas.render === "function") window.CityCanvas.render();
-            this.updateHUD();
-            if (window.saveGameProgress) window.saveGameProgress();
+            if (!this._awardProductionXp(xp, `+${qty} ${rec ? rec.name : recId}${bonusNote}`)) return rollback();
+            window.CityCanvas?.render();
             return { ok: true, itemId: recId, qty };
         },
 
@@ -3686,7 +3716,10 @@
             if (!rec) return { ok: false, reason: "Unknown product." };
             const finInv = this.getFinishedInventory();
             const avail = finInv[resolvedId] !== undefined ? finInv[resolvedId] : (finInv[recipeId] || 0);
+            if (!Number.isSafeInteger(count) || count <= 0) return { ok:false, reason:"Invalid quantity." };
             if (avail < count) return { ok: false, reason: "Insufficient stock." };
+            const warning = Supply.storyWarning([{id:resolvedId,qty:count}]);
+            if (warning && !window.confirm(warning+"\nSell anyway?")) return { ok:false, reason:"Cancelled." };
             if (finInv[resolvedId] !== undefined) {
                 finInv[resolvedId] = avail - count;
                 if (finInv[resolvedId] <= 0) delete finInv[resolvedId];
@@ -3695,16 +3728,24 @@
                 if (finInv[recipeId] <= 0) delete finInv[recipeId];
             }
             const earned = (rec.coinValue || 25) * count;
-            this.addCodeCoins(earned);
+            const coins=this.getCodeCoins();
+            this.economy.codeCoins=coins+earned;
+            if (!window.saveGameProgress()) {
+                this.economy.codeCoins=coins;
+                finInv[resolvedId]=avail;
+                return {ok:false,reason:"Sale could not be saved. Your stock is unchanged."};
+            }
+            this.updateHUD();
             if (window.AudioManager) window.AudioManager.playSound("correct");
-            if (window.saveGameProgress) window.saveGameProgress();
             return { ok: true, earned };
         },
 
         _awardProductionXp(baseXp, label) {
             let earned = baseXp;
             if (typeof window.applyPythonChallengeRewards === "function") {
-                earned = window.applyPythonChallengeRewards({ baseXp, baseCoins: 0, quiet:true }).earnedXp;
+                const reward=window.applyPythonChallengeRewards({baseXp,baseCoins:0,quiet:true,production:true});
+                if (!reward) return false;
+                earned=reward.earnedXp;
             } else {
                 window.totalXp = (window.totalXp || 0) + baseXp;
                 window.checkpointXp = Math.max(window.checkpointXp || 0, window.totalXp);
@@ -3714,6 +3755,7 @@
             if (!(window.CityPrefs && window.CityPrefs.floatingPopups === false)) {
                 this.spawnFloatingToast(`Collected ${label} (+${earned} XP)`);
             }
+            return true;
         },
 
         openProductionPanel(building, x, y) {
@@ -3725,6 +3767,7 @@
                 : String(building.id || `${building.type}_${x}_${y}`);
 
             const spec = window.CityCanvas?.CATALOG[building.variantId];
+            this._productionOpener = document.activeElement;
             this._activeProductionContext = {
                 queueKey,
                 variantId: building.variantId || building.type || "factory_small",
@@ -3735,8 +3778,11 @@
                 y
             };
 
-            this.renderProductionPanel();
+            document.getElementById("production-back").hidden = true;
             modal.style.display = "flex";
+            document.getElementById("city-production-body").scrollTop = 0;
+            this.renderProductionPanel();
+            document.getElementById("city-production-close").focus();
 
             if (this._productionTimer) clearInterval(this._productionTimer);
             this._productionTimer = setInterval(() => {
@@ -3758,235 +3804,13 @@
                 this._productionTimer = null;
             }
             this._activeProductionContext = null;
+            const opener = this._productionOpener;
+            this._productionOpener = null;
+            if (opener?.isConnected && opener.getClientRects().length) opener.focus({preventScroll:true});
         },
 
         renderProductionPanel(tick = false) {
-            const ctxObj = this._activeProductionContext;
-            const body = document.getElementById("city-production-body");
-            const badgeEl = document.getElementById("city-production-badge");
-            const titleEl = document.getElementById("city-production-title");
-            if (!ctxObj || !body) return;
-
-            const isCommercial = ctxObj.toolId === "commerce";
-            const storeId = isCommercial ? this.getCommercialStoreIdForBuilding(ctxObj.variantId) : null;
-            const storeProfile = storeId ? COMMERCIAL_STORE_PROFILES[storeId] : null;
-            const factoryProfile = !isCommercial ? this.getFactoryProfile(ctxObj.variantId, ctxObj.tier) : null;
-            const summary = this.getQueueSummaryForBuilding(ctxObj.queueKey, ctxObj.variantId, ctxObj.tier, ctxObj.toolId);
-            const rawInv = this.getRawInventory();
-            const finInv = this.getFinishedInventory();
-            const cityLevel = this.getCityLevel();
-
-            // Keep focused controls and scroll position while only countdowns change.
-            const signature = JSON.stringify([summary.slots.map(s => [s.uid,s.ready]),rawInv,finInv,cityLevel,this.getCodeCoins(),this.getGoods()]);
-            if (tick && ctxObj.signature === signature) {
-                const cards = body.querySelectorAll(".production-slot-card");
-                summary.slots.forEach((slot,i) => {
-                    if (slot.ready) return;
-                    const duration = this.formatDurationSec(slot.remainingSec);
-                    cards[i].querySelector(".production-slot-timer").textContent = slot.started ? duration : "Queued (" + duration + ")";
-                    cards[i].querySelector(".production-slot-progress-fill").style.width = slot.progressPct + "%";
-                });
-                return;
-            }
-            ctxObj.signature = signature;
-            const focus = tick && body.contains(document.activeElement) ? document.activeElement : null;
-            if (badgeEl) {
-                badgeEl.textContent = isCommercial
-                    ? `${storeProfile ? storeProfile.icon : "🛍️"} COMMERCIAL CRAFTING • SEQUENTIAL QUEUE`
-                    : `🏭 ${factoryProfile.tierLabel.toUpperCase()} • ${summary.maxSlots} PARALLEL SLOTS`;
-            }
-            if (titleEl) {
-                titleEl.textContent = ctxObj.name.toUpperCase();
-            }
-
-            const slotsHtml = [];
-            for (let i = 0; i < summary.maxSlots; i++) {
-                const slot = summary.slots[i];
-                if (!slot) {
-                    slotsHtml.push(`
-                        <div class="production-slot-card empty">
-                            <span class="production-slot-icon">${isCommercial ? "🧁" : "⚙️"}</span>
-                            <span class="production-slot-name">Empty Slot</span>
-                            <span style="font-size: 0.7rem;">Select below</span>
-                        </div>
-                    `);
-                } else {
-                    const meta = isCommercial ? COMMERCIAL_RECIPES[slot.itemId] : RAW_MATERIALS[slot.itemId];
-                    const label = meta ? meta.name : slot.itemId;
-                    const icon = meta ? meta.icon : "📦";
-                    slotsHtml.push(`
-                        <div class="production-slot-card ${slot.ready ? "ready" : ""}">
-                            <span class="production-slot-icon">${icon}</span>
-                            <span class="production-slot-name">${label}</span>
-                            <div class="production-slot-progress">
-                                <div class="production-slot-progress-fill" style="width: ${slot.progressPct}%;"></div>
-                            </div>
-                            ${slot.ready
-                                ? `<button type="button" class="production-collect-btn" data-collect-uid="${slot.uid}">Collect ✓</button>`
-                                : `<span class="production-slot-timer">${slot.started ? this.formatDurationSec(slot.remainingSec) : `Queued (${this.formatDurationSec(slot.remainingSec)})`}</span>`
-                            }
-                        </div>
-                    `);
-                }
-            }
-
-            const rawStripHtml = Object.values(RAW_MATERIALS).map(mat => {
-                const qty = rawInv[mat.id] || 0;
-                return `<span class="inv-pill-chip ${qty === 0 ? "empty" : ""}">${mat.icon} ${mat.name}: <strong data-raw-count="${mat.id}">${qty}</strong></span>`;
-            }).join("");
-
-            let catalogHtml = "";
-            if (isCommercial) {
-                const recipes = this.getRecipesForStore(storeId);
-                catalogHtml = recipes.map(rec => {
-                    const unlocked = cityLevel >= rec.unlockLevel;
-                    const ingEntries = Object.entries(rec.ingredients || {});
-                    const hasAll = ingEntries.every(([mId, qty]) => (rawInv[mId] || 0) >= qty);
-                    const queueFull = summary.slots.length >= summary.maxSlots;
-                    const inStock = finInv[rec.id] || 0;
-                    const reqBadges = ingEntries.map(([mId, qty]) => {
-                        const mat = RAW_MATERIALS[mId];
-                        const have = rawInv[mId] || 0;
-                        const label = `${have}/${qty} ${mat ? mat.name : mId}`;
-                        return have < qty && unlocked ? `<button class="req-badge missing" data-source="${mId}">${label} · Find factory</button>`
-                            : `<span class="req-badge">${label}</span>`;
-                    }).join("");
-
-                    return `
-                        <div class="production-item-card ${unlocked ? "" : "locked"}">
-                            <div class="production-item-top">
-                                <span class="item-emoji">${rec.icon}</span>
-                                <div>
-                                    <h5 class="item-title">${rec.name}</h5>
-                                    <span class="item-sub">⏱️ ${rec.durationSec}s • Sells ${rec.coinValue} 🪙 • +${rec.xpReward} XP</span>
-                                </div>
-                            </div>
-                            <div class="production-req-row">${reqBadges}</div>
-                            <div class="production-item-actions">
-                                <button type="button" class="production-start-btn" data-craft-id="${rec.id}" ${(!unlocked || !hasAll || queueFull) ? "disabled" : ""}>
-                                    ${!unlocked ? `🔒 LVL ${rec.unlockLevel}` : (queueFull ? "Queue Full" : (hasAll ? "Craft ➔" : "Missing ingredients"))}
-                                </button>
-                                ${inStock > 0
-                                    ? `<button type="button" class="production-sell-btn" data-sell-id="${rec.id}">Sell (${inStock}) +${rec.coinValue} 🪙</button>`
-                                    : `<span style="font-size:0.72rem;color:#8c5a32;font-weight:700;">Stock: 0</span>`
-                                }
-                            </div>
-                        </div>
-                    `;
-                }).join("");
-            } else {
-                const mats = this.getFactoryAllowedMaterials(ctxObj.variantId, ctxObj.tier);
-                catalogHtml = mats.map(mat => {
-                    const unlocked = cityLevel >= mat.unlockLevel;
-                    const queueFull = summary.slots.length >= summary.maxSlots;
-                    const canAfford = mat.coinCost <= 0 || this.getCodeCoins() >= mat.coinCost;
-                    const inStock = rawInv[mat.id] || 0;
-                    return `
-                        <div class="production-item-card ${unlocked ? "" : "locked"}">
-                            <div class="production-item-top">
-                                <span class="item-emoji">${mat.icon}</span>
-                                <div>
-                                    <h5 class="item-title">${mat.name}</h5>
-                                    <span class="item-sub">⏱️ ${Math.max(5, Math.round(mat.durationSec * (factoryProfile.speedMultiplier || 1.0)))}s • +${Math.max(mat.xpReward, Math.round(mat.xpReward * (1 + (factoryProfile.efficiencyBonusPct || 0) / 100)))} XP • Stock: ${inStock}</span>
-                                </div>
-                            </div>
-                            <div class="production-item-actions">
-                                <button type="button" class="production-start-btn" data-produce-id="${mat.id}" ${(!unlocked || queueFull || !canAfford) ? "disabled" : ""}>
-                                    ${!unlocked ? `🔒 LVL ${mat.unlockLevel}` : (queueFull ? "Slots Full" : (mat.coinCost > 0 ? `Produce (${mat.coinCost} 🪙)` : "Produce Free"))}
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }).join("");
-            }
-
-            body.innerHTML = `
-                <div class="production-hero-bar">
-                    <div class="production-hero-preview">
-                        <canvas id="production-hero-thumb" width="58" height="58"></canvas>
-                    </div>
-                    <div class="production-hero-meta">
-                        <h4>${ctxObj.name} ${storeProfile && ctxObj.variantId !== storeId ? `<small style="font-weight:700;color:#8c5a32;">(${storeProfile.storeName})</small>` : (!isCommercial && factoryProfile ? `<small style="font-weight:700;color:#0284c7;">(${factoryProfile.tierLabel})</small>` : "")}</h4>
-                        <p>${isCommercial
-                            ? `Sequential Crafting Counter (${summary.slots.length}/${summary.maxSlots} queued) • Turn raw materials into high-value goods!`
-                            : `${factoryProfile.roleDesc} (${summary.slots.length}/${summary.maxSlots} active slots)`}</p>
-                    </div>
-                </div>
-
-                <div class="overview-section-box">
-                    <h4 class="overview-section-title">
-                        <span>📦 Raw Material Warehouse</span>
-                        <span>General Goods: ${this.getGoods()}</span>
-                    </h4>
-                    <div class="overview-inventory-strip">${rawStripHtml}</div>
-                </div>
-
-                <div class="overview-section-box">
-                    <h4 class="overview-section-title">
-                        <span>${isCommercial ? "🧁 Crafting Queue" : "⚙️ Factory Production Slots"}</span>
-                        <span>${summary.readyCount > 0 ? `${summary.readyCount} Ready to Collect!` : `${summary.activeCount} In Progress`}</span>
-                    </h4>
-                    <div class="production-queue-grid">${slotsHtml.join("")}</div>
-                </div>
-
-                <div class="overview-section-box">
-                    <h4 class="overview-section-title">
-                        <span>${isCommercial ? "🛍️ Available Store Recipes" : "🔩 Raw Material Batches"}</span>
-                        <span>City Level ${cityLevel}</span>
-                    </h4>
-                    <div class="production-catalog-grid">${catalogHtml}</div>
-                </div>
-            `;
-
-            if (focus) {
-                const key = focus.getAttributeNames().find(name => name.startsWith("data-"));
-                if (key) [...body.querySelectorAll("[" + key + "]")].find(b => b.getAttribute(key) === focus.getAttribute(key))?.focus({preventScroll:true});
-            }
-            const thumb = document.getElementById("production-hero-thumb");
-            if (thumb && window.CityCanvas && typeof window.CityCanvas.renderShopSpriteThumb === "function") {
-                window.CityCanvas.renderShopSpriteThumb(thumb, ctxObj.variantId);
-            }
-
-            body.querySelectorAll("[data-source]").forEach(btn => {
-                btn.onclick = () => { this.closeProductionPanel(); CityUI.source(btn.dataset.source); };
-            });
-            body.querySelectorAll("[data-produce-id]").forEach(btn => {
-                btn.addEventListener("click", () => {
-                    const res = this.startFactoryProduction(ctxObj.queueKey, ctxObj.variantId, btn.getAttribute("data-produce-id"), ctxObj.tier);
-                    if (!res.ok && window.showToast) window.showToast("", "Factory Notice", res.reason, "", "🏭");
-                    this.renderProductionPanel();
-                    this.refreshOpenInspectorIfMatching();
-                });
-            });
-
-            body.querySelectorAll("[data-craft-id]").forEach(btn => {
-                btn.addEventListener("click", () => {
-                    const res = this.startCommercialCraft(ctxObj.queueKey, ctxObj.variantId, btn.getAttribute("data-craft-id"));
-                    if (!res.ok && window.showToast) window.showToast("", "Crafting Notice", res.reason, "", "🛍️");
-                    this.renderProductionPanel();
-                    this.refreshOpenInspectorIfMatching();
-                });
-            });
-
-            body.querySelectorAll("[data-collect-uid]").forEach(btn => {
-                btn.addEventListener("click", () => {
-                    const uid = btn.getAttribute("data-collect-uid");
-                    if (isCommercial) this.collectCommercialCraft(ctxObj.queueKey, uid);
-                    else this.collectFactoryProduction(ctxObj.queueKey, uid);
-                    this.renderProductionPanel();
-                    this.refreshOpenInspectorIfMatching();
-                });
-            });
-
-            body.querySelectorAll("[data-sell-id]").forEach(btn => {
-                btn.addEventListener("click", () => {
-                    const res = this.sellFinishedGood(btn.getAttribute("data-sell-id"), 1);
-                    if (res.ok && !(window.CityPrefs && window.CityPrefs.floatingPopups === false)) {
-                        this.spawnFloatingToast(`🪙 Sold crafted item for +${res.earned} CodeCoins!`);
-                    }
-                    this.renderProductionPanel();
-                });
-            });
+            WorkshopView.render(this,tick);
         },
 
         refreshOpenInspectorIfMatching() {
