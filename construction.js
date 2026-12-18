@@ -10,6 +10,7 @@ const Construction = (() => {
 
     function eligibility(city, spec) {
         if (spec.id === "festival_banner" && !LivingChapters.festivalEarned()) return "Complete the City Festival to unlock this banner.";
+        if(Island.housingGate(spec))return "Finish Leena’s shelter before expanding.";
         const level = window.CityEngine.getCityLevel();
         if (level < spec.unlockLevel) return "Unlocks at City Level " + spec.unlockLevel + ".";
         const limit = quota(city, spec, level);
@@ -122,10 +123,15 @@ const Construction = (() => {
         const risks = project(city, spec, x, y).utilities.filter(utility => utility.worsens);
         const offRoad = !city.isBuildingRoadConnected(x, y) && spec.toolId !== "parks";
         const signature = String(offRoad) + risks.map(risk => risk.label + risk.shortage).join();
-        if ((risks.length || offRoad) && signature !== accepted) {
+        const housing = Island.active() && spec.toolId === "residential";
+        if ((risks.length || offRoad || housing) && signature !== accepted) {
             const dialog = byId("construction-warning");
-            byId("construction-warning-title").textContent = spec.name + (risks.length ? " would strain utilities" : " needs road access");
-            byId("construction-warning-details").textContent = (offRoad ? "This plot delivers only 25% output while using full utilities. Choose a roadside plot or add a road later. " : "") + risks.map(risk => {
+            byId("construction-review").hidden=!risks.length;
+            byId("construction-confirm").textContent=housing?"Build for "+spec.cost+" coins":"Build Anyway";
+            byId("construction-warning-title").textContent = spec.name + (risks.length ? " would strain utilities" : offRoad ? " needs road access" : " · Confirm construction");
+            const money = window.CityEngine.getCodeCoins();
+            const warning = housing?"Adds "+Island.rules.beds[spec.id]+" empty places. Families move in after lessons, only beside a road. Coins "+money+" → "+(money-spec.cost)+". ":"";
+            byId("construction-warning-details").textContent = warning + (offRoad ? "This plot delivers only 25% output while using full utilities. Choose a roadside plot or add a road later. " : "") + risks.map(risk => {
                 const plant = city.CATALOG[risk.plant];
                 const advice = eligibility(city, plant) ? "Review " + plant.name + " availability or upgrade an existing utility."
                     : "A roadside " + plant.name + " can add capacity.";

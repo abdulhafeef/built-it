@@ -139,7 +139,11 @@ const WorkshopView = (() => {
         b.hidden = !back;
         b.onclick = () => { e.closeProductionPanel(); back?.(); };
         const target = focus && el("city-production-body").querySelector('[data-item="'+focus+'"]');
-        if (target) {
+        if (target && Island.needsOrder() && ["wood","planks"].includes(focus)){
+            const body=el("city-production-body");
+            body.scrollTop=0;
+            body.querySelector(".shelter-tip button, .supply-row button:not(:disabled)")?.focus({preventScroll:true});
+        }else if (target) {
             target.focus({preventScroll:true});
             target.scrollIntoView({block:"nearest",behavior:"instant"});
         }
@@ -150,6 +154,7 @@ const WorkshopView = (() => {
         engine().closeProductionPanel();
         if (site) return openSite(site,id,back);
         const spec = facility(id);
+        if(BuildingShelf.count(spec.id))return BuildingShelf.list(spec.id);
         CityCanvas.openShop(spec.toolId === "industry" ? "factories" : "commerce");
         const leave = () => { close(); CityCanvas.closeShop(); };
         const panel = sheet("Make "+meta(id).name,() => { leave(); back?.(); });
@@ -238,11 +243,38 @@ const WorkshopView = (() => {
         const focus = active.closest("[data-item],[data-slot]");
         const attr = active.getAttributeNames().find(k=>k.startsWith("data-"));
         body.replaceChildren();
-        if(Island.active()) Projects.request(body);
+        if(Island.needsOrder()){
+            Island.track();
+            const instruction = node(body,"div","","shelter-tip");
+            node(instruction,"strong","School shelter · 2 Wood → 1 batch of Planks");
+            line(instruction,Island.orderTip());
+            const wood=availability("wood",2), planks=availability("planks");
+            if(!shop && c.variantId==="factory_small"){
+                const count=Math.min(q.maxSlots-q.slots.length,wood.remaining);
+                if(count>0 && planks.remaining){
+                    const queueWood=button(instruction,"Start "+count+" Wood"+(count===2?" together":""),()=>{
+                        if(!live()||!queueWood.isConnected||!availability("planks").remaining)return;
+                        for(let n=0;n<count && availability("wood",2).remaining;n++){
+                            const result=e.startFactoryProduction(site.id,c.variantId,"wood",c.tier);
+                            if(!result.ok){line(instruction,result.reason,"caution");break;}
+                        }
+                        render(e);
+                    },"go");
+                }else if((wood.available>=2||!planks.remaining)&&!planks.available){
+                    button(instruction,"Open Building Supplies",()=>source("planks",1,()=>Island.open()),"go");
+                }
+            }
+            if(shop && c.variantId==="shop_supplies" && wood.available>=2 && planks.remaining && !full){
+                button(instruction,"Craft shelter planks",()=>body.querySelector('[data-craft-id="planks"]')?.click(),"go");
+            }
+            if(planks.available)button(instruction,"Return to Leena",()=>{e.closeProductionPanel();Island.open();},"go");
+        }else if(Island.active()) Projects.request(body);
         el("city-production-title").textContent = site.spec.name;
         el("city-production-badge").textContent = q.maxSlots+(shop ? " sequential positions" : " parallel slots")+" · City level "+Supply.level();
         function flowText() {
             const stats = CityCanvas.getCityStats();
+            if(Island.active() && stored("goods")>=Island.rules.reserve)
+                return "Supplies · "+stored("goods")+" in stock. Automatic supply pauses at "+Island.rules.reserve+". You can still make materials.";
             return "General Goods · "+stored("goods")+" in stock\nCity every 10s · "+stats.goodsPerTick+" produced · "+stats.goodsConsumedPerTick+" used · "+Supply.flow(stats);
         }
         const strip = node(body,"section","","output-strip");
@@ -300,7 +332,7 @@ const WorkshopView = (() => {
             button(name,shop?"Uses":"Makes",()=>listItem(id)).dataset.more = id;
             line(card,"In stock "+have,"stock");
             const duration = shop ? item.durationSec : e.materialDuration(item,profile);
-            line(card,duration+"s · "+item.xpReward+" base XP on collection");
+            line(card,duration+"s · "+(Island.active()?(shop?"Collect to use or sell":"Collect for crafting"):item.xpReward+" base XP on collection"));
             if (!shop && profile.efficiencyBonusPct) line(card,"Factory bonus · "+profile.efficiencyBonusPct+"% XP"+
                 (profile.poweredCoinBonus?" · +"+profile.poweredCoinBonus+" coins":""));
             const locked = item.unlockLevel > Supply.level();

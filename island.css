@@ -47,3 +47,80 @@
  #lab h3 {font-size:15px}
  #lab p,#lab h2,#lab h3 {margin:6px 0}
 }
+
+/* The harbor and Leena's first project */
+#harbor {background:radial-gradient(ellipse at 76% 55%,#8ee5cf,#46b7ca 51%,#087ca4);border:1px solid #e4fff8a6;box-shadow:0 20px 75px #07507655}
+#harbor::backdrop {background:radial-gradient(ellipse at 25% 15%,#a0ecdb,#2597b3 60%,#12618e)}
+#harbor section {position:relative;z-index:1}
+#harbor #preview {font-size:14px;line-height:1.5;color:#29536a;overflow-wrap:anywhere}
+#harbor #profiles {margin-top:6px;background:#eff7f6}
+#harbor #mayor-name {background:white;cursor:text}
+#harbor #sail {min-height:49px;box-shadow:0 3px #024636;margin-bottom:10px}
+#harbor .island-art {position:relative;align-self:stretch;min-width:0;display:grid;place-items:center;overflow:hidden;isolation:isolate}
+#harbor .island-art::before {content:"";position:absolute;inset:7%;border-radius:50%;border:1px solid #fff4;box-shadow:0 0 0 30px #ffffff0d,0 0 0 75px #fff1;transform:scaleY(.61);z-index:-1}
+#harbor .island-art img {position:absolute;bottom:-2%;left:1%;width:35%;max-height:48%;object-fit:contain;object-position:bottom;filter:drop-shadow(1px 5px 5px #02547144)}
+#harbor .island-art span {position:absolute;bottom:8%;right:5%;max-width:58%;background:#fffdf3;color:#19405c;padding:10px 15px;border-radius:15px 15px 15px 2px;box-shadow:0 5px 14px #00537325;font-size:14px}
+#harbor #postcard {transform:translateY(-6%)}
+#lab {width:min(455px,95vw)}
+#lab .leena-note {display:flex;align-items:center;gap:12px;padding:10px 12px 0 0;border-radius:16px;background:#e6f6ef;margin:10px 0;overflow:hidden}
+#lab .leena-note img {width:26%;align-self:flex-end}
+#lab .leena-note strong {color:#006e59}
+#lab .leena-note p {margin:4px 0 12px;font-weight:550}
+#lab .loop-trace {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;font-size:13px;padding:4px 0;color:#15634e}
+#lab [role=status]:not(:empty) {padding:10px;background:#e7f6ec;border-radius:10px}
+#tracker #guide-btn:not([hidden]) {float:left;width:60px;height:64px;margin:6px 8px 4px 0;border:none;border-radius:16px;background:#c8f0e2;cursor:pointer;padding:0;overflow:hidden}
+#guide-btn img {display:block;width:100%;height:100%;object-fit:contain;object-position:bottom}
+#tracker #tracker-action {clear:both}
+#tracker #guide-btn:hover {background:#ffdb8c}
+#tracker #guide-btn:focus-visible {outline:3px solid #086a9e}
+#city-production-body .shelter-tip {background:#e5f5ee;border:1px solid #b1dfcf;border-radius:14px;padding:12px;color:#115342}
+#city-production-body .shelter-tip p {margin:4px 0}
+#city-production-body:has(.shelter-tip) .output-strip {display:none}
+#city-shop-grid .landscape-tools {padding:12px 16px;background:#edf7f7;border-radius:16px}
+.landscape-tools summary {padding:12px 0;cursor:pointer;color:#15506b;font-weight:700}
+#construction-review[hidden] {display:none}
+.studio-intro {display:none}
+@keyframes harbor-sign {0%,58% {visibility:visible;opacity:1}100% {visibility:hidden;opacity:0}}
+@keyframes harbor-sun {from {transform:translateY(12px);opacity:.1}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+ #harbor[open]:not(.intro-skip):not(:has(#still:checked)) .studio-intro {
+    position:absolute;inset:0;display:grid;align-content:center;justify-items:center;
+    pointer-events:none;z-index:3;color:#fffcf0;background:radial-gradient(ellipse at top,#128e99,#0a4265);
+    animation:harbor-sign 1.35s ease-out both;
+ }
+ .studio-intro strong {font:1000 clamp(38px,7vw,78px)/1.3 system-ui;letter-spacing:-.06em;text-shadow:0 4px #07536b}
+ .studio-intro b {border-radius:50%;background:#ffdb80;color:#123d56;font:800 24px/64px monospace;width:64px;text-align:center;animation:harbor-sun .45s ease-out both}
+ .studio-intro span {letter-spacing:.3em;font-size:12px}
+ #harbor[open]:not(.intro-skip):not(:has(#still:checked)) .island-art img {animation:harbor-sun .5s .9s ease-out backwards}
+}
+#shelf {width:min(480px,95vw)}
+#shelf header,#shelf .shelf-row {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#shelf header {position:sticky;top:-4px;background:#fffef7}
+#shelf header h2 {font-size:20px}
+#shelf .shelf-row {padding:8px 12px;border-radius:14px;background:#e5f5ee;margin:10px 0;flex-wrap:wrap}
+#shelf .shelf-row div {flex:1;min-width:96px;overflow-wrap:anywhere}
+#shelf .shelf-row p {font-size:13px;margin:3px 0;color:#30685c}
+#shelf .shelf-row button {width:auto}
+#shelf>button {width:100%}
+#city-contextual-inspector #inspector-store-btn,#stored-btn {background:#d6f2e7;color:#07634e;border:none;border-radius:12px;font:700 14px/1.25 "DM Sans",system-ui;padding:9px 12px;cursor:pointer;min-height:40px}
+#stored-btn:hover,#city-contextual-inspector #inspector-store-btn:hover {background:#b5e8d6}
+#city-contextual-inspector #inspector-store-btn {flex:1 0 100%}
+@media(max-width:760px){
+ #harbor .island-art {order:-1;width:100%;height:21dvh;flex:none}
+ #harbor #postcard {transform:none}
+ #harbor .island-art img {max-height:92%;width:26%}
+ #harbor .island-art span {display:none}
+ #lab .leena-note {font-size:13px}
+ #tracker #guide-btn:not([hidden]) {width:43px;height:46px;margin-top:2px}
+ #stored-btn {padding:5px 8px;font-size:12px;min-height:34px}
+}
+@media(max-height:550px){
+ #harbor .island-art {display:none}
+ #lab .leena-note img {max-width:68px}
+ #tracker #guide-btn:not([hidden]) {float:right;width:38px;height:38px;margin:0}
+ #tracker:has(#guide-btn:not([hidden])) #tracker-action {clear:none;width:calc(100% - 44px)}
+}
+#lab .python-note {margin:8px 0;border:1px solid #d9e9e3;border-radius:12px;padding:0 12px;font-size:14px}
+#lab .python-note p {font-weight:500;margin-top:0}
+#lab .choices {flex-wrap:wrap}
+#lab .choices button {min-width:40px}

@@ -167,7 +167,7 @@ const Projects = (() => {
             CityEngine.closeProductionPanel();document.getElementById("city-menu").close();
             if(CityTrade.getOrder().isStory)Island.open();else document.getElementById("living-trade-btn").click();
         });
-        if(!unlocked()) return line(panel,"Leena needs two Wood for a Planks batch. Make both in parallel.");
+        if(!unlocked()) return Island.active()?null:line(panel,"Leena needs two Wood for a Planks batch. Make both in parallel.");
         const t=pinned()||tiles().find(t=>!t.building.project&&design(t.building).id==="bench")||tiles().find(t=>!t.building.project);
         if(!t)return line(panel,"Milo · Keep batches for delivery or sell one from stock.");
         const d=design(t.building);

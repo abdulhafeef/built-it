@@ -84,6 +84,7 @@ const Academy = (() => {
         const records = ledger.filter(r => seen.has(r.id));
         el("learning-total").textContent = (Island.active()?Island.skillLine()+". ":"")+records.filter(r => r.solved).length + " recorded practice exercises solved · " +
             (records.length ? records.filter(r => r.firstCorrect).length + "/" + records.length + " correct on first try" : "No independent practice recorded yet. Story progress is saved separately") + ". Topic totals include shared Python World answers. Campaign milestones are in Missions.";
+        if(Island.active()) el("learning-total").textContent=Island.skillLine()+" · "+records.filter(r=>r.solved).length+" extra practice questions solved";
         topics.forEach(([name],i) => {
             const group = questions().filter(q => q.index === i);
             const btn = document.createElement("button");

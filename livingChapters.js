@@ -359,6 +359,7 @@ const LivingChapters = (() => {
         if (!tile?.building || !CityBudget.active()) return null;
         const g = CityRoads.get(), home = g?.sites.get(tile.building.id);
         if (home?.spec.toolId !== "residential") return null;
+        if(Island.active() && !Island.occupied(tile.building))return null;
         const person = ["Leena","Amara","Jonah","Sofia"][(tile.x+tile.y)%4];
         const ask = (kind,message,label,run) => ({kind,home,text:person+" · "+message,label,run});
         const access = site => () => CityUI.focusSite(site,"road");
@@ -371,6 +372,7 @@ const LivingChapters = (() => {
                     offline ? "Find "+offline.site.spec.name : "Check "+key,offline ? () => CityUI.focusSite(offline.site) : CityUI.services);
             }
         }
+        if(Island.active() && Island.data().done<8)return null;
         if (!g.hospitals.length) return ask("hospital","There’s no hospital in town yet. Could we have one near our street?", "Plan hospital",() => place("community_hospital"));
         const hospital = g.hospitals.find(h => h.entrances.length);
         if (!hospital) return ask("hospital-road","The hospital’s doors don’t face a road yet. Can we connect them?", "Fix hospital access",access(g.hospitals[0]));

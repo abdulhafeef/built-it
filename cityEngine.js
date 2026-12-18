@@ -3759,7 +3759,7 @@
             }
             if (window.AudioManager) window.AudioManager.playSound("build");
             if (!(window.CityPrefs && window.CityPrefs.floatingPopups === false)) {
-                this.spawnFloatingToast(`Collected ${label} (+${earned} XP)`);
+                this.spawnFloatingToast(Island.active()?"Collected "+label:`Collected ${label} (+${earned} XP)`);
             }
             return true;
         },

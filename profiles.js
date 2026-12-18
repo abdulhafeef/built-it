@@ -29,6 +29,7 @@ const Profiles = (() => {
         if(grid && (!Array.isArray(grid)||grid.length>64||grid.length<1||grid.some(row=>!Array.isArray(row)||row.length!==grid.length||
             row.some(t=>!t||typeof t.type!=="string"||t.building && (typeof t.building!=="object"||
                 t.building.occupants!=null && (!valid(t.building.occupants)||t.building.occupants>16)))))) throw Error("Invalid map data.");
+        if(!BuildingShelf.valid(s.cityCanvasState)) throw Error("Invalid or duplicate stored building.");
         if(s.island && (!grid || !Island.valid(s.island))) throw Error("Invalid island progress.");
         if(importing){
             const map=s.cityCanvasState;
@@ -48,7 +49,7 @@ const Profiles = (() => {
             }
             if(s.island){
                 const pop=grid.flat().reduce((sum,t)=>sum+Island.occupied(t.building),0);
-                if(pop!==Island.rules.targets[s.island.done] || (s.island.step && !s.island.snap) ||
+                if(pop!==Island.rules.populationTarget(s.island) || (s.island.step && !s.island.snap) ||
                     (s.island.done>2 && !s.island.firstOrder))throw Error("Inconsistent learning record.");
             }
             if(s.cityTrade?.order){
@@ -127,7 +128,7 @@ const Profiles = (() => {
         el("export-slot").disabled=fresh;
         el("recover-slot").disabled=fresh||!localStorage.getItem(id+".good");
         if(fresh){
-            el("preview").textContent="Leena needs a home for five new neighbors. Can you help?";
+            el("preview").textContent="Count five arrivals with Python and build their first home.";
             return;
         }
         try{
@@ -161,7 +162,6 @@ const Profiles = (() => {
             name=temp?"Guest":id?player(id):el("mayor-name").value.trim()||"Coral Bay";
             const raw=id?localStorage.getItem(id):null;
             const s=id?validate(parse(raw)):null;
-            if(!id&&!temp&&!confirm("Start "+name+" as a separate island? Existing cities stay saved.")) return;
             if(!temp){
                 if(id===key){
                     if(!localStorage.getItem(key+".original")) localStorage.setItem(key+".original",raw);
@@ -191,6 +191,7 @@ const Profiles = (() => {
             }
             if(!s||el("still").checked) saveGameProgress();
             if(practice) el("nav-python").click();
+            else if(!s && Island.active()) Island.tour();
             else el("tracker-action").focus({preventScroll:true});
         }catch(e){label("Could not open island. "+e.message);if(started)status("Open failed · reload",true);}
     }
@@ -233,6 +234,9 @@ const Profiles = (() => {
         addEventListener("storage",e=>{
             if(started && !guest && e.key===slot && e.newValue!==expected) status("Changed in another tab",true);
         });
+        const skip=()=>title.classList.add("intro-skip");
+        title.addEventListener("pointerdown",skip,{once:true});
+        title.addEventListener("keydown",skip,{once:true});
         title.showModal();
         Island.postcard(el("postcard"));
         el("sail").focus();

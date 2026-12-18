@@ -130,6 +130,7 @@
     const images = { town: cityHome(3), flats: cityHome(6),
         grove:lotArt("grove"), meadow:lotArt("meadow"), garden:lotArt("garden") };
     const assetSources = {
+        flats: "assets/harbor-house.png",
         sprites_main: "assets/sprites_red_water_new.webp",
         sprites_dense: "assets/sprites_red_water_new_dense.webp",
         sprites_shops: "assets/sprites_red_water_new_shops.webp",
@@ -160,6 +161,7 @@
             const img = new Image();
             img.onload = () => {
                 images[key] = img;
+                if(key==="flats")lotVariants.delete("house_apartment_path");
                 loadedCount++;progress();
                 if (key === "sprites_main" && typeof window.renderStartSpriteGallery === "function") {
                     window.renderStartSpriteGallery();
@@ -402,7 +404,8 @@
         const isFlipped = allowFlip && (rot === 1 || rot === 3);
 
         ctx.save();
-        ctx.imageSmoothingEnabled = false;
+        ctx.imageSmoothingEnabled = layout.img === images.flats;
+        if(ctx.imageSmoothingEnabled)ctx.imageSmoothingQuality="high";
         if (painted) painted.push({...layout, x:gridX, y:gridY, flipped:isFlipped});
         if (isFlipped) {
             const centerX = Math.round(layout.drawX + layout.destWidth / 2);
@@ -535,7 +538,7 @@
             shopTab: "houses",
             category: "Housing",
             name: "City Apartment",
-            subtitle: "Six floors",
+            subtitle: "Harbor House",
             icon: "🏢",
             unlockLevel: 4,
             cost: 450,
@@ -1414,6 +1417,7 @@
         },
         activeShopTab: "houses",
         shopOpen: false,
+        storedBuildings: [],
         movingBuilding: null,   // { building, fromX, fromY } | null
         hoveredTile: null,
         selectedTile: null,
@@ -1537,6 +1541,7 @@
         // Grid Initialization (Spacious 24x24 Starter Island + Waterfront)
         // --------------------------------------------------------------------
         initGrid() {
+            this.storedBuildings=[];
             this.guidedPlacement = false;
             this.gridSize = Math.max(GRID_SIZE, this.gridSize || GRID_SIZE);
             this.grid = [];
@@ -1752,7 +1757,7 @@
             const spec = BUILDING_CATALOG[variantId];
             if (!spec) return null;
             const lvl = Math.max(1, Number(cityLevel) || 1);
-            const builtCount = this.getPlacedVariantCount(variantId, spec.shopTab === "decorations");
+            const builtCount = this.getPlacedVariantCount(variantId, spec.shopTab === "decorations") + BuildingShelf.count(variantId,spec.shopTab==="decorations");
             if (spec.cosmetic) return { variantId, builtCount, maxCount: 1, remaining: Math.max(0, 1 - builtCount) };
             if (Array.isArray(spec.quota) && spec.quota.length >= 2) {
                 const baseCap = spec.quota[0];
@@ -1775,7 +1780,7 @@
             else if (variantId === "house_medium") maxCount = lvl >= 3 ? 5 : 3;
             else if (variantId === "house_large") maxCount = lvl >= 4 ? 5 : 3;
             else return this.getBuildingQuotaInfo(variantId, lvl);
-            const builtCount = this.getPlacedVariantCount(variantId);
+            const builtCount = this.getPlacedVariantCount(variantId) + BuildingShelf.count(variantId);
             return { variantId, builtCount, maxCount, remaining: Math.max(0, maxCount - builtCount) };
         },
 
@@ -2778,7 +2783,7 @@
             const tile = this.grid[y][x];
             if (tile.building || tile.type === "road") {
                 if (notifyBlocked) {
-                    this.notifyUser("Tile Occupied", "Remove the building or road first before painting water.", "⚠️");
+                    this.notifyUser("Tile Occupied", "Move or store the building, or clear the road first.", "⚠️");
                 }
                 return;
             }
@@ -2928,6 +2933,7 @@
             if (!this.movingBuilding) return;
             if (!this.isValidTile(targetX, targetY)) return;
 
+            if(this.movingBuilding.stored)return BuildingShelf.restore(this.grid[targetY][targetX],this.movingBuilding.building);
             const { building, fromX, fromY, origType } = this.movingBuilding;
 
             if (targetX === fromX && targetY === fromY) {
@@ -2993,7 +2999,7 @@
             if (!tile || !tile.building) return false;
 
             const spec = resolveBuildingSpec(tile.building);
-            if(Island.active() && !Island.relocate(tile))return false;
+            if(!BuildingShelf.scenery(tile.building))return BuildingShelf.store(tile);
             tile.building = null;
             tile.type = "grass";
             if (tile.decorVariant) delete tile.decorVariant;
@@ -3026,6 +3032,7 @@
             if (!modal) return;
             this.dismissInspector();
             if (tabId) this.activeShopTab = tabId;
+            BuildingShelf.sync();
             this.shopOpen = true;
             window.CityUI?.navigation();
             this.renderShopModal();
@@ -3204,6 +3211,7 @@
                         <span class="coc-shop-card-body"><strong>Roads</strong><br>${ROAD_BUILD_COST} coins per new tile. Tap once or drag to plan.</span>
                         <span class="ts-shop-buy-btn">Draw road</span>
                     </button>
+                    <details class="landscape-tools"><summary>Optional scenery · Rivers &amp; ponds</summary>
                     <button type="button" class="ts-shop-card" data-shop-tool="water">
                         <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#96c96e"/>
                             <path d="M10 64Q5 40 31 34T50 0" stroke="#e6d7ae" stroke-width="36" fill="none"/>
@@ -3211,7 +3219,7 @@
                             <path d="M7 48h12m12-14h9m2-18h11" stroke="#bcf2ff" stroke-width="2"/></svg>
                         <span class="coc-shop-card-body"><strong>Rivers &amp; Ponds</strong><br>Landscaping only. For supply, open Utilities.</span>
                         <span class="ts-shop-buy-btn">Paint free</span>
-                    </button>
+                    </button></details>
                 ` : "";
 
             const rawItems = itemsByTab[this.activeShopTab] || [];
@@ -3226,14 +3234,15 @@
                 }
                 const spec = BUILDING_CATALOG[entry];
                 if (!spec || spec.legacyOnly) return "";
-                const unlocked = cityLevel >= spec.unlockLevel;
+                const guideGate = Island.housingGate(spec);
+                const unlocked = !guideGate && cityLevel >= spec.unlockLevel;
                 const canAfford = coins >= spec.cost;
                 const isActive = this.selectedTool === spec.toolId && this.getActiveVariantForTool(spec.toolId) === spec.id;
                 const quotaInfo = Construction.quota(this, spec, cityLevel);
                 const limited = quotaInfo && !quotaInfo.remaining;
                 const builtCount = quotaInfo ? quotaInfo.builtCount : this.getPlacedVariantCount(spec.id);
                 const maxCount = quotaInfo ? quotaInfo.maxCount : builtCount;
-                const quotaChip = `<span class="coc-shop-quota-chip">Built ${builtCount}${quotaInfo ? "/" + maxCount : ""}</span>`;
+                const quotaChip = `<span class="coc-shop-quota-chip">${BuildingShelf.count(spec.id)?"Owned":"Built"} ${builtCount}${quotaInfo ? "/" + maxCount : ""}</span>`;
                 return `
                     <article class="catalog-entry"><button type="button" class="coc-shop-card ts-shop-card ${isActive ? "selected" : ""} ${unlocked ? "" : "locked"}" data-shop-variant="${spec.id}" data-unlock-level="${spec.unlockLevel}" ${!unlocked || limited ? "disabled" : ""}>
                         <div class="ts-shop-thumb-box">
@@ -3242,17 +3251,17 @@
                         <div class="coc-shop-card-body">
                             <div class="ts-shop-title-row">
                                 <h3 class="coc-shop-card-title">${spec.name}</h3>
-                                <span class="coc-shop-level-pill ${unlocked ? "unlocked" : "locked"}">${unlocked ? `LVL ${spec.unlockLevel}` : `🔒 LVL ${spec.unlockLevel}`}</span>
+                                <span class="coc-shop-level-pill ${unlocked ? "unlocked" : "locked"}">${guideGate ? "Leena’s project" : unlocked ? `LVL ${spec.unlockLevel}` : `🔒 LVL ${spec.unlockLevel}`}</span>
                             </div>
                             <div class="ts-shop-meta-badges">
                                 ${quotaChip}
                                 ${ConstructionPermits.label(spec.id) ? `<span class="permit-status">${ConstructionPermits.label(spec.id)}</span>` : ""}
                             </div>
-                            <p class="coc-shop-card-effect">${spec.subtitle || spec.name} · ${Construction.shopEffects(spec).split(" · ")[0]}</p>
+                            <p class="coc-shop-card-effect">${Island.active() && Island.rules.beds[spec.id] ? "Room for "+Island.rules.beds[spec.id]+" · arrives empty" : (spec.subtitle || spec.name)+" · "+Construction.shopEffects(spec).split(" · ")[0]}</p>
                         </div>
                         <div class="ts-shop-cta-col">
                             <span class="ts-shop-buy-btn ${unlocked ? (canAfford ? "" : "insufficient") : "locked"}">
-                                ${limited ? "Limit reached" : unlocked ? (isActive ? "Placing ✓" : !canAfford ? "Earn coins" : ConstructionPermits.requires(spec.id) ? "Permit" : "Place") : "Locked"}<br>${spec.cost} coins
+                                ${guideGate ? "After shelter" : limited ? "Limit reached" : unlocked ? (isActive ? "Placing ✓" : !canAfford ? (Island.active()?"Need "+(spec.cost-coins)+" more":"Earn coins") : ConstructionPermits.requires(spec.id) ? "Permit" : "Place") : "Locked"}<br>${spec.cost} coins
                             </span>
                         </div>
                     </button>
@@ -3585,10 +3594,10 @@
                 if (removeBtn) removeBtn.addEventListener("click", () => this.setWaterSubMode("remove"));
                 if (cancelBtn) cancelBtn.addEventListener("click", () => this.setTool("select"));
             } else if (this.selectedTool === "move" && this.movingBuilding) {
-                const name = this.movingBuilding.building.name || "Building";
+                const name = resolveBuildingSpec(this.movingBuilding.building).name;
                 subbar.innerHTML = `
                     <div class="dock-subbar-pill move-banner coc-placing-pill">
-                        <span class="move-banner-text">📍 Moving <strong>${name}</strong> — click an open grass tile</span>
+                        <span class="move-banner-text">${this.movingBuilding.stored?"Place free":"Move"} · <strong>${name}</strong> · choose open grass</span>
                         <button type="button" id="subbar-cancel-move" class="dock-subbar-btn cancel-move">
                             <span>✕ Cancel</span>
                         </button>
@@ -3787,10 +3796,8 @@
                         <button type="button" id="inspector-move-btn" class="inspector-action-btn move">
                             <span>Move Building</span>
                         </button>
-                        <button type="button" id="inspector-remove-btn" class="inspector-action-btn remove"
-                            style="flex: 1 1 100%; height: 34px; padding: 0 10px; border: 1.5px solid #fecaca; border-radius: 11px; background: linear-gradient(180deg, #f87171 0%, #ef4444 52%, #dc2626 100%); color: #ffffff; font-family: inherit; font-size: 0.78rem; font-weight: 900; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22); cursor: pointer; box-shadow: 0 3px 0 #991b1b; white-space: nowrap;">
-                            <span>Remove</span>
-                        </button>
+                        <button type="button" id="inspector-store-btn" class="inspector-action-btn">Store</button>
+                        ${BuildingShelf.scenery(building)?'<button type="button" id="inspector-remove-btn" class="inspector-action-btn remove">Remove decoration</button>':""}
                     </div>
                 </div>
             `;
@@ -3852,10 +3859,14 @@
                 });
             }
 
+            document.getElementById("inspector-store-btn").onclick=()=>{
+                const t=this.grid[y]?.[x];
+                if(t?.building===building)BuildingShelf.ask(t);
+            };
             const removeBtn = document.getElementById("inspector-remove-btn");
             if (removeBtn) {
                 removeBtn.addEventListener("click", () => {
-                    if (window.confirm("Remove " + spec.name + "? Construction costs will not be refunded.")) this.removeBuildingAt(x, y);
+                    if (this.grid[y]?.[x]?.building===building && window.confirm("Remove " + spec.name + "? Construction costs will not be refunded.")) this.removeBuildingAt(x, y);
                 });
             }
         },
@@ -3999,6 +4010,7 @@
             if (this.waterTiles.length) this.drawWaterPond(ctx,this.waterTiles);
 
             // 3. Selection highlight underneath buildings (#60a5fa)
+            if(Island.active() && Island.data().firstOrder) this.drawSchoolStop(ctx);
             this.drawTileSelectionHighlight(ctx);
             CityLife.overlay(ctx, gridToScreen, TILE_WIDTH, TILE_HEIGHT);
 
@@ -4404,7 +4416,7 @@
                     for(let k=0;k<64;k++){
                         const t=k/64,w=k+64*j;
                         // The protected x=0 water strip already supplies this side’s shallows.
-                        const inlet=j===3&&pad<55?Math.min(1,k/5,(64-k)/5)*60:0;
+                        const inlet=j===3&&pad<55?Math.min(1,k/4,(64-k)/4)*92:0;
                         const radius=a+pad-inlet+(1+.018*pad)*(10+6*Math.sin(.42*w)+4*Math.sin(.91*w));
                         ctx.lineTo((x+(u-x)*t)*radius,(y+(v-y)*t)*radius);
                     }
@@ -4468,10 +4480,16 @@
             }
         },
 
+        crossShore(ctx,x,y,u0,v0,u1,v1){
+            // Project onto the normal to keep adjacent diamond gradients continuous.
+            const p=tileUV(x,y,u0,v0), q=tileUV(x,y,u1,v1);
+            const nx=(u0===u1?-1:1)*TILE_HEIGHT, ny=TILE_WIDTH;
+            const d=((q.x-p.x)*nx+(q.y-p.y)*ny)/(nx*nx+ny*ny);
+            return ctx.createLinearGradient(p.x,p.y,p.x+d*nx,p.y+d*ny);
+        },
+
         drawBeachTile(ctx, x, y, screenX, screenY, grassTone) {
-            const pSand0 = tileUV(screenX, screenY, 0, 0.5);
-            const pSand1 = tileUV(screenX, screenY, 1, 0.5);
-            const sandGrad = ctx.createLinearGradient(pSand0.x, pSand0.y, pSand1.x, pSand1.y);
+            const sandGrad = this.crossShore(ctx,screenX,screenY,0,.5,1,.5);
             sandGrad.addColorStop(0, BEACH_COLORS.wet);
             sandGrad.addColorStop(0.28, BEACH_COLORS.fill);
             sandGrad.addColorStop(0.72, BEACH_COLORS.highlight);
@@ -4492,10 +4510,8 @@
             // Smooth feathered grass-to-sand blend along landward neighbors (no jagged stair-step seams)
             const isLand = (nx, ny) => this.isValidTile(nx, ny) && !this.hasWater(nx, ny) && !this.hasSandBase(nx, ny);
             const blendEdge = (nx, ny, u0, v0, u1, v1, gStartU, gStartV, gEndU, gEndV) => {
-                const a = tileUV(screenX, screenY, gStartU, gStartV);
-                const b = tileUV(screenX, screenY, gEndU, gEndV);
                 const edgeGrass = this.isValidTile(nx, ny) ? getGrassToneForTile(nx, ny) : grassTone;
-                const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+                const grad = this.crossShore(ctx,screenX,screenY,gStartU,gStartV,gEndU,gEndV);
                 grad.addColorStop(0, edgeGrass);
                 grad.addColorStop(0.45, "rgba(92, 179, 74, 0.58)");
                 grad.addColorStop(1, "rgba(92, 179, 74, 0)");
@@ -4606,9 +4622,7 @@
 
                 // 1. Continuous water fill: outer ocean column x=0 fades deep->turquoise toward shore; inland rivers/ponds share one unified smooth color field
                 if (x === 0) {
-                    const u0 = tileUV(screenX, screenY, 0, 0.5);
-                    const u1 = tileUV(screenX, screenY, 1, 0.5);
-                    const oceanGrad = ctx.createLinearGradient(u0.x, u0.y, u1.x, u1.y);
+                    const oceanGrad = this.crossShore(ctx,screenX,screenY,0,.5,1,.5);
                     oceanGrad.addColorStop(0, "#62d9d2");
                     oceanGrad.addColorStop(0.55, "#72dfd3");
                     oceanGrad.addColorStop(1, this.hasWater(1, y) ? "#1994ca" : "#b5f5df");
@@ -4877,7 +4891,7 @@
                         continue;
                     }
 
-                    if (joined || local(x,y)) continue;
+                    if (joined) continue;
 
                     ctx.save();
                     ctx.strokeStyle = ROAD_COLORS.CENTER_LINE;
@@ -4933,6 +4947,31 @@
             ctx.restore();
         },
 
+        // A roadside landmark, never an obstacle to route finding.
+        drawSchoolStop(ctx) {
+            const site=this.grid[14]?.[12]?.type==="road"?this.grid[14][12]:this.grid.flat().find(t=>t.type==="road");
+            if(!site)return;
+            const {screenX,screenY}=gridToScreen(site.x,site.y);
+            ctx.save();
+            ctx.translate(screenX+45,screenY+27);
+            const face=(color,...points)=>{
+                ctx.fillStyle=color;ctx.beginPath();
+                for(const [x,y] of points)ctx.lineTo(x,y);
+                ctx.closePath();ctx.fill();
+            };
+            face("#33485a55",[-11,2],[3,-6],[12,-1],[-2,8]);
+            face("#a0e1dc",[-8,-6],[4,-13],[4,-3],[-8,4]);
+            ctx.fillStyle="#244861";
+            for(const [x,y] of [[-8,4],[4,-3],[9,0]])ctx.fillRect(x,y-11,1.25,12);
+            face("#aa5827",[-7,1],[4,-5],[7,-3],[-4,3]);
+            face("#bf6b25",[-11,-7],[4,-16],[12,-11],[12,-9],[-3,0],[-11,-5]);
+            face("#ffcb54",[-11,-7],[4,-16],[12,-11],[-3,-2]);
+            ctx.fillStyle="#244861";ctx.fillRect(-12,-6,1.2,12);
+            ctx.fillStyle="#1c5a85";ctx.fillRect(-15,-9,7,7);
+            ctx.fillStyle="white";ctx.fillRect(-14,-8,5,3);ctx.fillRect(-14,-4,1,1);ctx.fillRect(-10,-4,1,1);
+            ctx.restore();
+        },
+
         drawRoadTile() {
             // Two-pass road rendering handled cleanly in drawRoads(ctx)
         },
@@ -4984,7 +5023,7 @@
                 ctx.stroke();
             }
 
-            if (this.selectedTool === "move" && this.movingBuilding) {
+            if (this.selectedTool === "move" && this.movingBuilding && !this.movingBuilding.stored) {
                 const { fromX, fromY } = this.movingBuilding;
                 const { screenX, screenY } = gridToScreen(fromX, fromY);
                 traceTileDiamond(ctx, screenX, screenY, 0.5);
@@ -5393,6 +5432,7 @@
         getState() {
             return {
                 gridSize: this.gridSize,
+                storedBuildings: this.storedBuildings.map(b=>({...b})),
                 grid: this.grid.map(row => row.map(tile => {
                     const out = {
                         x: tile.x,
@@ -5420,6 +5460,7 @@
                 this._pendingState = state;
                 return;
             }
+            this.storedBuildings=(state.storedBuildings||[]).map(b=>({...b}));
             let migratedFromSmallerGrid = false;
             if (Array.isArray(state.grid) && state.grid.length > 0) {
                 const oldRows = state.grid.length;

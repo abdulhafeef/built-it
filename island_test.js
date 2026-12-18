@@ -48,6 +48,21 @@ async function runIsland(){
     await load();
     assert(c.getCityStats().population===5,"One occupied cottage");
     assert(!e.getRawInventory().wood&&!e.getRawInventory().metal,"New island must actually make its raw inputs");
+    assert(lab().open&&lab().textContent.includes("Leena"),"New island opens with a guide");
+    primary();primary();assert(lab().textContent.includes("Level 2"),"Guide explains the first level");
+    lab().close();get("guide-btn").click();assert(lab().open,"Guide replays from the tracker");lab().close();
+    const plot=c.grid.flat().find(t=>t.type==="grass"&&!t.building&&c.isBuildingRoadConnected(t.x,t.y));
+    const initialBudget=e.getCodeCoins();
+    c.placeCatalogBuildingAt(plot.x,plot.y,"house_small");
+    assert(get("construction-warning").open&&!plot.building&&e.getCodeCoins()===initialBudget,"House waits for confirmation before charging");
+    get("construction-cancel").click();
+    assert(!plot.building&&e.getCodeCoins()===initialBudget,"Cancelling a home keeps plot and money");
+    const starter=c.grid.flat().find(t=>t.building?.id==="house_starter_1");
+    c.showInspector(starter.building,starter.x,starter.y);
+    assert(!get("inspector-remove-btn")&&get("inspector-store-btn"),"Homes show Store instead of demolition");
+    get("inspector-store-btn").click();
+    assert(get("shelf").innerText.includes("room for 5")&&get("shelf").querySelector(".sea-primary")?.textContent==="Back to building"&&starter.building,"A full island protects residents");
+    get("shelf").close();c.dismissInspector();
     shot("opening");
     const validate=w.validateBackupForTest;
     const record=saved();
@@ -60,10 +75,17 @@ async function runIsland(){
         assert(rejected,"Invalid backup rejected before creating a slot");
     }
     const start=e.getCodeCoins();
-    get("tracker-action").click();choose(55);
+    frame.width=320;frame.height=430;
+    get("tracker-action").click();
+    const checkLessonTop=()=>assert(lab().scrollHeight>lab().clientHeight && lab().scrollTop===0 &&
+        w.document.activeElement===lab().querySelector("h2"),"Short screens start with Leena’s instructions visible");
+    checkLessonTop();
+    choose(55);
     assert(lab().textContent.includes("strings"),"Text joining explained");
     choose(5);assert(lab().textContent.includes("Worked example"),"Free retries include an example");
-    choose(10);primary();choose(55);primary();
+    choose(10);primary();checkLessonTop();
+    frame.width=1280;frame.height=720;
+    choose(55);primary();
     const input=lab().querySelector("input");
     input.value="8";input.dispatchEvent(new w.Event("input"));
     await load();get("tracker-action").click();
@@ -76,9 +98,18 @@ async function runIsland(){
     assert(c.getCityStats().population===10&&e.getCodeCoins()===start+35,"One grant and one arrival group");
     const first=records["BUILD_IT.last"];
     await load();
-    assert(c.getCityStats().population===10&&e.getCityLevel()===2,"Occupants and level persist");
+    assert(c.getCityStats().population===10&&e.getCityLevel()===1,"First cottage keeps Level 1 after reload");
+    const currentSlot=records[first];
+    const oldSave=saved();
+    delete oldSave.island.guidedStart;
+    delete oldSave.island.loopVersion;
+    records[first]=JSON.stringify(oldSave);
+    await load();
+    assert(e.getCityLevel()===2,"Older islands retain the original level");
+    records[first]=currentSlot;
+    await load();
     const answers=[
-        null,[4,"[0,1,2]",6],null,["False",">=","d <= s"],null,null,null,null,["True","True","8 >= steps"],
+        null,[4,2,6],null,["False",">=","d <= s"],null,null,null,null,["True","True","8 >= steps"],
         ["False",2,"d > 8"],[0,2,"max(1-stock['nails'],0)"],[3,6,"needed[item]"],["False","True","road and ready"],null
     ];
     async function produce(order=["planks","planks","nails"]){
@@ -88,6 +119,10 @@ async function runIsland(){
         for(const id of order){
             for(let j=0;j<2;j++)assert(e.startFactoryProduction(f,"factory_small",id==="nails"?"metal":"wood").ok,"Parallel input "+id);
             const queue=e.productionQueues[f];
+            if(order.length===1){
+                const siteTile=c.grid.flat().find(t=>t.building?.id===f);
+                assert(!c.removeBuildingAt(siteTile.x,siteTile.y)&&siteTile.building&&queue.length===2,"Active production prevents storage");
+            }
             seconds+=Math.round((queue[0].endTimestamp-Date.now())/1000);
             for(const job of [...queue]){
                 job.endTimestamp=Date.now()-1;
@@ -99,13 +134,57 @@ async function runIsland(){
             assert(e.collectCommercialCraft(shop,job.uid).ok,"Collect "+id);
         }
         output.textContent+="Batch duration with parallel inputs and serial crafting, seconds "+seconds+"\n";
-        assert(e.getCityLevel()===(order.length===1?3:13),"Production XP cannot buy skills");
+        assert(e.getCityLevel()===(order.length===1?2:13),"Production XP cannot buy skills");
     }
     for(let i=1;i<14;i++){
         get("tracker-action").click();
+        if(i===1){
+            assert(lab().querySelector(".python-note").textContent.includes("range(3)"),"Loop help explains range before practice");
+            const advance=lab().querySelector(".loop-trace button");
+            advance.click();advance.click();
+            assert(advance.disabled&&lab().textContent.includes("2 + 2 = 4"),"Loop trace matches the order");
+        }
         if(i===2){
+            assert(e.getCityLevel()===2&&lab().textContent.includes("Planks"),"Shelter work begins at level 2");
+            assert(c.getCityStats().population===10&&c.getCityStats().maxPopulation===20,"Rooms reserved until the bus stop is ready");
+            lab().close();
+            const site=c.grid.flat().find(t=>t.building?.variantId==="factory_small");
+            const {x,y,building}=site,oldCoins=e.getCodeCoins();
+            c.rotateBuildingAt(x,y);
+            const rotation=building.rotation;
+            c.showInspector(building,x,y);
+            assert(!get("inspector-remove-btn")&&get("inspector-store-btn"),"Factory inspector has no destructive action");
+            get("inspector-store-btn").click();
+            window.rejectWrites=true;get("shelf").querySelector(".sea-primary").click();window.rejectWrites=false;
+            assert(site.building===building&&!c.storedBuildings.length,"Rejected storage rolls back to factory");
+            const storeButton=get("shelf").querySelector(".sea-primary");
+            storeButton.click();storeButton.click();
+            assert(!site.building&&c.storedBuildings.length===1&&c.storedBuildings[0].id===building.id,"Store exactly once");
+            assert(e.getCodeCoins()===oldCoins&&c.getBuildingQuotaInfo("factory_small",2).builtCount===1,"Stored factory stays owned without refund");
+            const invalid=saved();
+            invalid.cityCanvasState.storedBuildings.push({...invalid.cityCanvasState.storedBuildings[0]});
+            let rejected=false;
+            try{validate(invalid,true);}catch{rejected=true;}
+            assert(rejected,"Duplicate stored IDs rejected");
+            await load();
+            assert(c.storedBuildings.length===1&&c.storedBuildings[0].rotation===rotation,"Factory and orientation survive reload");
+            const place=()=>{c.openShop();get("stored-btn").click();get("shelf").querySelector(".sea-primary").click();};
+            place();c.cancelMoveBuilding();
+            assert(c.storedBuildings.length===1&&c.selectedTool==="select","Cancel retains the building");
+            place();c.handleTileClick(12,11);
+            assert(c.storedBuildings.length===1&&c.grid[11][12].type==="road","Invalid plot leaves storage intact");
+            window.rejectWrites=true;c.handleTileClick(x,y);window.rejectWrites=false;
+            assert(!c.grid[y][x].building&&c.storedBuildings.length===1,"Failed placement save restores storage");
+            c.handleTileClick(x,y);
+            assert(c.grid[y][x].building?.id===building.id&&!c.storedBuildings.length&&e.getCodeCoins()===oldCoins,"Free placement preserves identity");
+            c.dismissInspector();
             await produce(["planks"]);
-            lab().close();get("tracker-action").click();primary();
+            lab().close();get("tracker-action").click();
+            window.rejectWrites=true;primary();window.rejectWrites=false;
+            assert(c.getCityStats().population===10&&e.getFinishedInventory().planks===1&&e.getCityLevel()===2,"Failed handoff returns Planks and holds ferry");
+            primary();
+            assert(c.getCityStats().population===20,"Shelter earns a second ferry");
+            assert(e.getCityLevel()===3,"Delivering the shelter earns Level 3");
             assert(!e.getFinishedInventory().planks&&saved().island.firstOrder,"First order spends a real batch");
             get("tracker-action").click();
         }
@@ -115,6 +194,10 @@ async function runIsland(){
             5:[reads,v.capacity-reads,"used - capacity"],6:[v.waves[1]?.length,JSON.stringify(v.waves[1]?.[0]),"ABC"],
             7:[v.distance,v.waves[2]?.length||0,"len(route) - 1"],13:[v.people+5,15,"helpers + sum(groups)"]};
         for(const a of answers[i]||dynamic[i]){
+            if(a===">=" && lab().querySelector("input")){
+                choose("> =");
+                assert(!lab().textContent.includes("Correct"),"Split comparison operators are not valid Python");
+            }
             choose(a);
             if(!lab().textContent.includes("Correct"))throw Error("Level "+(i+1)+" "+lab().innerText);
             primary();
@@ -131,12 +214,29 @@ async function runIsland(){
             primary();
         }
         primary();
-        assert(e.getCityLevel()===i+2,"Applied learning level "+(i+2));
+        assert(e.getCityLevel()===(i===1?2:i+2),"Applied learning level "+e.getCityLevel());
         assert(validate(saved(),true).island.done===i+1,"Round trip level "+(i+2));
         shot("level");
     }
     assert(get("living-festival").open,"Festival follows the independent task");
     get("festival-finish").click();
+    // Use a disposable copy to exercise relocation with a vacant apartment.
+    const family=c.grid.flat().find(t=>t.building?.id==="house_starter_1");
+    const extra=c.grid.flat().find(t=>t.type==="grass"&&!t.building&&c.isBuildingRoadConnected(t.x,t.y));
+    if(!extra)throw Error("Test needs a vacant plot");
+    const original=records[first];
+    extra.type="residential";
+    extra.building={x:extra.x,y:extra.y,id:"temporary_apartment",variantId:"house_apartment",type:"house_apartment",tier:1,toolId:"residential",rotation:0,occupants:0};
+    c.notifyCityChanged();
+    family.building.project="bench";
+    c.showInspector(family.building,family.x,family.y);get("inspector-store-btn").click();
+    window.rejectWrites=true;get("shelf").querySelector(".sea-primary").click();window.rejectWrites=false;
+    assert(c.getCityStats().population===140&&family.building&&extra.building.occupants===0,"Failed relocation keeps all original residents at home");
+    get("shelf").querySelector(".sea-primary").click();
+    assert(c.getCityStats().population===140&&!family.building&&c.storedBuildings[0].project==="bench","Storage preserves population and improvements");
+    assert(validate(saved(),true).cityCanvasState.storedBuildings.length===1,"Storage round trips in an export");
+    records[first]=original;
+    await load();
     const graduated=summary().join();
     get("tracker-action").click();
     for(const a of [142,2,"n // 5"]){choose(a);primary();}

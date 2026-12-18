@@ -44,6 +44,7 @@
                     <span id="city-quest-pill-icon" hidden></span><span id="tracker-title"></span>
                     <span id="city-quest-pill-badge"></span><span class="chevron">⌄</span>
                 </button>
+                <button id="guide-btn" aria-label="Ask Leena for help" hidden><img src="assets/leena.png" alt=""></button>
                 <p id="tracker-detail"></p>
                 <button id="tracker-action"></button>
                     <section id="city-quest-card" class="city-quest-card collapsed"
@@ -160,6 +161,7 @@
                             </div>
                         </div>
                         <div class="coc-shop-header-right">
+                            <button type="button" id="stored-btn">Stored · 0</button>
                             <span id="city-shop-coins" class="coc-shop-coins-pill">🪙 250</span>
                             <button id="city-shop-close" class="modal-close-btn ts-shop-close" type="button"
                                 aria-label="Close Shop">✕</button>
@@ -1328,12 +1330,13 @@
     <script src="livingChapterView.js"></script>
     <script src="cityUI.js"></script>
     <script src="academy.js"></script>
-    <dialog id="harbor" class="island-panel">
+    <dialog id="harbor" class="island-panel" aria-label="Build It! Choose your island">
+        <div class="studio-intro" aria-hidden="true"><b>&lt;/&gt;</b><strong>BUILD IT!</strong><span>CODE YOUR CITY</span></div>
         <section>
             <small>PYTHON • ISLAND WORKSHOP</small>
             <h1>BUILD IT!</h1>
             <p>Code your city. Help your neighbors.</p>
-            <label>Local player <select id="profiles"></select></label>
+            <label>Your islands <select id="profiles"></select></label>
             <input id="mayor-name" maxlength="24" placeholder="Your island name" aria-label="New local player name">
             <p id="preview"></p>
             <button id="sail" class="sea-primary"></button>
@@ -1348,10 +1351,13 @@
             </details>
             <p role="alert" id="port-error"></p>
         </section>
-        <canvas id="postcard" width="900" height="740" aria-hidden="true"></canvas>
+        <div class="island-art" aria-hidden="true"><canvas id="postcard" width="900" height="740"></canvas>
+            <img src="assets/leena.png" alt=""><span>Meet Leena, your island guide</span></div>
     </dialog>
     <dialog id="lab" class="island-panel" aria-label="Island workshop"></dialog>
     <button id="save-indicator" hidden></button>
+    <dialog id="shelf" class="island-panel" aria-label="Building storage"></dialog>
+    <script src="buildingShelf.js"></script>
     <script src="profiles.js"></script>
     <script src="island.js"></script>
     <script src="script.js"></script>
